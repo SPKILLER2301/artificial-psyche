@@ -1,0 +1,54 @@
+# Lộ trình phát triển
+
+Bản đầu chỉ tập trung vào hội thoại văn bản. Các mốc sau là đề xuất theo thứ tự ưu tiên, chưa có ngày phát hành cam kết.
+
+## 0.1 · Nền tảng hội thoại trong repo
+
+- [x] Chat tiếng Việt với Ollama trên máy cá nhân.
+- [x] Đánh giá cảm xúc có cấu trúc bằng Ollama, Jev tùy chọn hoặc quy tắc.
+- [x] Năm chiều cảm xúc có suy giảm theo thời gian, bảng trạng thái, ghi chú riêng.
+- [x] SQLite, sao lưu có kiểm tra, hướng dẫn đổi máy và đổi model.
+- [x] Hạn mức yêu cầu Jev, chế độ dự phòng cục bộ, kiểm thử offline.
+
+Trước khi chọn cấu hình chuẩn cho một dòng máy, đo độ trễ và bộ nhớ trên chính máy đó. Chất lượng Jev cần thử bằng tài khoản của người dùng với dữ liệu thử không riêng tư.
+
+## 0.2 · Chất lượng giao tiếp
+
+- Trả lời theo luồng, hủy lượt giữa chừng, báo rõ thời gian nạp model.
+- Đo trên CPU và RTX 3050 6 GB với cùng một bộ hội thoại tiếng Việt có dấu, không dấu, phủ định, mỉa mai và chuyển chủ đề.
+- Mở rộng hồ sơ tính cách. So sánh cùng một lịch sử với tính cách khác nhau, tránh để tâm trạng làm sai dữ kiện.
+
+**Tiêu chí hoàn thành** — Hủy không lưu nửa lượt. Báo cáo có độ trễ trung vị, mức dùng bộ nhớ, tỷ lệ lỗi cấu trúc và đánh giá giọng điệu từ người thử.
+
+## 0.3 · Ký ức dài hạn do người dùng kiểm soát
+
+- Đề xuất ký ức từ cuộc trò chuyện, trích nguồn và chỉ ghim sau khi người dùng duyệt.
+- Tìm kiếm ngữ nghĩa cục bộ, tách dữ liệu gốc khỏi chỉ mục embedding để có thể tạo lại.
+- Phát hiện thông tin mâu thuẫn, cho phép sửa và quên cả dữ liệu dẫn xuất. Bổ sung sao lưu mã hóa và công cụ nhập có xem trước.
+
+**Tiêu chí hoàn thành** — Đổi model và dựng lại chỉ mục không làm mất dữ liệu gốc. Ghi chú đã xóa không quay lại từ chỉ mục cũ. Thử khôi phục trên máy thứ hai.
+
+## 0.4 · Thích nghi qua phản hồi
+
+- Cho phép đánh dấu phản hồi hữu ích hoặc chưa phù hợp. Đề xuất điều chỉnh độ dài, mức chủ động và cách xưng hô với lịch sử thay đổi.
+- Cho phép khóa đặc điểm, hoàn tác và so sánh hai model với cùng tập tình huống.
+- Chỉ nghiên cứu huấn luyện adapter sau khi có dữ liệu được đồng ý sử dụng, tập đánh giá tách biệt và phương án quay lại bản cũ.
+
+**Tiêu chí hoàn thành** — Người dùng biết tham số nào thay đổi, vì sao và có thể phục hồi. Không tự huấn luyện trên lịch sử cá nhân.
+
+## 0.5 · Hội thoại bằng giọng nói
+
+Nhấn để nói, nhận dạng tiếng Việt, đọc câu trả lời và ngắt lời. Thử nghiệm chia tải CPU/GPU để giữ đủ bộ nhớ cho model hội thoại. Chỉ bật micro khi có thao tác rõ ràng và hiển thị trạng thái thu. Không lưu âm thanh thô theo mặc định.
+
+**Tiêu chí hoàn thành** — Tắt micro chấm dứt thu, hủy đọc ngay được và mọi chức năng chính vẫn dùng được qua văn bản.
+
+## Sau 0.5 · Trải nghiệm cùng nhau
+
+| Hướng | Bước đầu | Điều kiện mở rộng |
+|---|---|---|
+| Chơi game | Quan sát sự kiện qua API hoặc mod được phép trong môi trường thử riêng | Có nút dừng và danh sách hành động cho phép trước khi điều khiển nhân vật |
+| Xem phim | Người dùng chọn phụ đề hoặc khung hình có quyền sử dụng, Mây đợi lúc tạm dừng để trò chuyện | Nhận biết mốc thời gian, tránh tiết lộ diễn biến tương lai, không vượt bảo vệ nội dung |
+| Avatar | Ánh xạ cảm xúc sang biểu cảm của nhân vật gốc | Cho phép tắt, không gây gián đoạn hội thoại khi thiếu GPU |
+| Chủ động | Nhắc lại một chủ đề vào khung giờ do người dùng chọn | Mặc định tắt, có giờ yên lặng và giới hạn tần suất |
+
+Phần mở rộng nhận sự kiện qua bộ chuyển đổi riêng. Chức năng chat và khả năng đọc bản sao ký ức phải hoạt động cả khi không cài các phần mở rộng.

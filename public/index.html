@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mây · Artificial Psyche</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <svg width="0" height="0" class="symbols" aria-hidden="true">
+    <symbol id="wave" viewBox="0 0 40 40">
+      <path d="M7 19a13 13 0 1 1 26 0" fill="#e39c51" stroke="none"/>
+      <path d="M2 23q7-5 18 0t18 0M4 28q7-5 16 0t16 0M10 32q4-2 10 0t10 1" stroke-width="2.5"/>
+    </symbol>
+    <symbol id="panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 13q0 2 2 2h8q2 0 2-2l1-13M10 10v7m4-7v7"/></symbol>
+    <symbol id="send" viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+    <symbol id="x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+    <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21C-8 9 7-2 12 7c5-9 20 2 0 14Z"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24"><path d="M10 3q1 10 9 10-8 0-9 9-1-9-9-9 8 0 9-10ZM19 2v6m-3-3h6"/></symbol>
+    <symbol id="sprout" viewBox="0 0 24 24"><path d="M12 22v-9q0-9 10-10 0 10-10 10Zm0 4Q2 17 2 8q10 0 10 9Z"/></symbol>
+  </svg>
+  <header>
+    <div class="brand"><svg aria-hidden="true"><use href="#wave"/></svg>Artificial Psyche</div>
+    <span class="device" id="model"></span>
+    <button id="toggle" aria-controls="side" aria-expanded="true" aria-label="Bảng cảm xúc và ký ức" title="Cảm xúc và ký ức">
+      <svg aria-hidden="true"><use href="#panel"/></svg>
+    </button>
+  </header>
+  <div class="layout">
+    <main>
+      <div class="chathead">
+        <h1>Trò chuyện với Mây</h1>
+        <button id="clear" disabled><svg aria-hidden="true"><use href="#trash"/></svg>Xóa trò chuyện</button>
+      </div>
+      <div id="history" tabindex="0" aria-label="Nội dung trò chuyện">
+        <section id="welcome" hidden>
+          <svg class="scene" viewBox="0 0 400 190" aria-hidden="true">
+            <defs>
+              <linearGradient id="sun" x2="0" y2="1">
+                <stop stop-color="#e9893e"/><stop offset="1" stop-color="#ffce78"/>
+              </linearGradient>
+              <linearGradient id="lake" x2="0" y2="1">
+                <stop stop-color="#facd94"/><stop offset="1" stop-color="#fce8c9"/>
+              </linearGradient>
+              <pattern id="hatch" width="5" height="4" patternUnits="userSpaceOnUse">
+                <path d="M-1 4 2 0m2 4 3-4" stroke="#fff" stroke-width=".8" opacity=".32"/>
+              </pattern>
+              <path id="left" d="M7 130q22-4 37-16t40-9q15 4 31 1c21-3 47 22 76 28Q94 140 7 130Z"/>
+              <path id="right" d="M195 135c31-8 51-30 80-27 18 3 36-12 58-4 17 5 33 23 60 26q-109 8-198 5Z"/>
+              <path id="pine" d="M0 0-3 9h1l-3 6h2l-4 7H7l-4-7h2L2 9h1Z"/>
+            </defs>
+            <g fill="none" stroke="#deb07b" stroke-width="1.2" stroke-linecap="round">
+              <path d="M199 5v12m-32-5 5 11m-32 6 9 9m-31 13 12 5m-18 24h13m106-68-4 11m31 6-8 9m31 13-12 5m18 24h-13"/>
+            </g>
+            <circle cx="199" cy="92" r="65" fill="url(#sun)"/>
+            <path d="M58 74h121q-8-8-22-7-13-27-35-7-12-2-20 9H73Z" fill="#f5e9d5"/>
+            <path d="M228 94h125l-29-5q-10-16-26-10-25-24-41 5-13-1-29 10Z" fill="#f4e2c3"/>
+            <path d="M53 117q67-46 105-23t105 3q46-10 90 27l-128 11Z" fill="#d2c6a3"/>
+            <path d="M70 129q61-31 98-15t77-11q28-20 110 24Z" fill="#a4ad94"/>
+            <path d="M29 129h338L192 182Z" fill="url(#lake)"/>
+            <use href="#left" fill="#598780"/><use href="#left" fill="url(#hatch)"/>
+            <use href="#right" fill="#386961"/><use href="#right" fill="url(#hatch)"/>
+            <g fill="#214e48">
+              <use href="#pine" x="45" y="107"/><use href="#pine" x="57" y="97"/>
+              <use href="#pine" x="68" y="100"/><use href="#pine" x="77" y="107"/>
+              <use href="#pine" x="322" y="104"/><use href="#pine" x="333" y="94"/>
+              <use href="#pine" x="345" y="104"/>
+              <path d="M8 131q35-23 69-12t60 17Z M270 135q40-17 77-19l46 14Z"/>
+            </g>
+            <g fill="none" stroke-linecap="round">
+              <path d="M217 65q6-3 11 2 3-9 11-9m-4-10q5 0 6 3 3-5 7-4m-45 4q4-1 7 3 1-5 6-5" stroke="#4a4c3e" stroke-width="2"/>
+              <path d="M40 139h47m12 1h50m129 0h69m-40 6h11M92 146h34m5 9h24m95-5h36m-61 14h22m-76 8h15" stroke="#839e8d" stroke-width="1.7"/>
+              <path d="M174 137h43m-30 6h38m-63 5h45m-24 7h46m-54 7h32" stroke="#fffcf4" stroke-width="2.6"/>
+            </g>
+          </svg>
+          <h2>Chào bạn, mình là Mây.</h2>
+          <p>Hôm nay bạn muốn kể mình nghe chuyện gì?</p>
+          <div class="suggestions">
+            <button data-prompt="Hôm nay mình có một tin vui muốn kể cho bạn."><svg aria-hidden="true"><use href="#spark"/></svg>Chia sẻ tin vui</button>
+            <button data-prompt="Mình vừa trải qua một ngày dài. Bạn lắng nghe mình một chút nhé?"><svg aria-hidden="true"><use href="#heart"/></svg>Tâm sự một chút</button>
+            <button data-prompt="Mình muốn khám phá một chủ đề mới. Bạn có gợi ý gì không?"><svg aria-hidden="true"><use href="#sprout"/></svg>Khám phá điều mới</button>
+          </div>
+        </section>
+        <div id="messages" role="log" aria-label="Tin nhắn"></div>
+        <div id="thinking" role="status" hidden>Mây đang trả lời…</div>
+      </div>
+      <div class="composer">
+        <div id="notice" role="status"></div>
+        <div id="error" role="alert"></div>
+        <form id="chat">
+          <textarea rows="1" id="input" aria-label="Tin nhắn" placeholder="Nhắn cho Mây…" maxlength="1500" required></textarea>
+          <button id="submit" aria-label="Gửi tin nhắn" disabled><svg aria-hidden="true"><use href="#send"/></svg></button>
+        </form>
+        <div class="foot"><small id="privacy">Đang kết nối…</small><small class="hint">Shift + Enter để xuống dòng</small></div>
+      </div>
+    </main>
+    <div id="scrim" hidden></div>
+    <aside id="side" aria-label="Cảm xúc và ký ức" hidden>
+      <div class="section-title">
+        <h2><svg aria-hidden="true"><use href="#heart"/></svg>Cảm xúc của Mây</h2>
+        <button id="close" aria-label="Đóng bảng"><svg aria-hidden="true"><use href="#x"/></svg></button>
+      </div>
+      <p id="method"></p>
+      <div id="levels"></div>
+      <section class="notes">
+        <div class="section-title">
+          <h2><svg aria-hidden="true"><use href="#book"/></svg>Ký ức</h2>
+          <button id="add" aria-label="Thêm ký ức" aria-expanded="false" aria-controls="remember" disabled><svg aria-hidden="true"><use href="#plus"/></svg></button>
+        </div>
+        <p>Lưu điều bạn muốn Mây ghi nhớ cho những lần trò chuyện sau.</p>
+        <form id="remember" hidden>
+          <textarea id="memory" maxlength="160" rows="3" placeholder="Ví dụ, mình thích nghe jazz." aria-label="Nội dung ký ức" required></textarea>
+          <button id="save">Lưu ký ức</button>
+        </form>
+        <div id="side-error" role="alert"></div>
+        <ul id="memories"></ul>
+      </section>
+      <small id="side-model"></small>
+    </aside>
+  </div>
+</body>
+</html>
