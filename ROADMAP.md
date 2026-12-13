@@ -12,11 +12,18 @@ Bản đầu chỉ tập trung vào hội thoại văn bản. Các mốc sau là
 
 Trước khi chọn cấu hình chuẩn cho một dòng máy, đo độ trễ và bộ nhớ trên chính máy đó. Chất lượng Jev cần thử bằng tài khoản của người dùng với dữ liệu thử không riêng tư.
 
-## 0.2 · Chất lượng giao tiếp
+## 0.2 · Cảm xúc ảnh hưởng đến cách trò chuyện
 
-- Trả lời theo luồng, hủy lượt giữa chừng, báo rõ thời gian nạp model.
+- [x] 17 trạng thái và 8 đặc điểm tính cách. Chọn cách phản ứng trước khi viết câu trả lời, hiển thị dự định cùng các xu hướng trên bảng bên.
+- [x] So sánh có và không có hướng dẫn cảm xúc, tính cách trên cùng một lịch sử. Thử nghiệm không làm thay đổi cuộc trò chuyện.
+- [x] Trả lời theo luồng. Nếu Ollama ngắt trước khi hoàn tất, bỏ qua lượt dở dang.
+- [x] Gợi lại một tin cũ theo từ khóa, ưu tiên cường độ phản ứng khi số từ trùng bằng nhau. Giữ lịch sử và ghi chú khi nâng từ 0.1.
+
+## Tiếp theo · Đánh giá chất lượng hội thoại
+
+- Thêm nút hủy lượt giữa chừng và báo rõ thời gian nạp model.
 - Đo trên CPU và RTX 3050 6 GB với cùng một bộ hội thoại tiếng Việt có dấu, không dấu, phủ định, mỉa mai và chuyển chủ đề.
-- Mở rộng hồ sơ tính cách. So sánh cùng một lịch sử với tính cách khác nhau, tránh để tâm trạng làm sai dữ kiện.
+- Kiểm tra xem câu trả lời thực tế có khớp dự định, nhất là khi cần lắng nghe hoặc nêu ý kiến trái chiều. Đối chiếu dữ kiện qua các trạng thái khác nhau.
 
 **Tiêu chí hoàn thành** — Hủy không lưu nửa lượt. Báo cáo có độ trễ trung vị, mức dùng bộ nhớ, tỷ lệ lỗi cấu trúc và đánh giá giọng điệu từ người thử.
 

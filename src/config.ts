@@ -1,3 +1,4 @@
+import { readPersonality } from './personality.ts';
 import type { Provider } from './decision.ts';
 
 function integer(key: string, value: string | undefined, base: number, min: number, max: number) {
@@ -27,6 +28,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
   }
   const model = localName(env.CHAT_MODEL || 'qwen3.5:4b');
   return {
+    personality: readPersonality(),
     model, decisionModel: localName(env.DECISION_MODEL || model),
     provider: provider as Provider, jevKey, ollamaUrl: url.origin,
     numCtx: integer('NUM_CTX', env.NUM_CTX, 4096, 4096, 65536),

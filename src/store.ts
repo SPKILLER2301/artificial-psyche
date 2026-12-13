@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { decay, type Emotions } from './emotion.ts';
+import { decay, type Emotions, type Plan } from './emotion.ts';
 
 export type Message = { role: 'assistant' | 'user'; content: string };
 export type Memory = { id: number; text: string };
@@ -13,7 +13,7 @@ export class Store {
     mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
     this.db = new DatabaseSync(file);
     const version = this.db.prepare('PRAGMA user_version').get()!.user_version;
-    if (version !== 0 && version !== 1) {
+    if (version !== 0 && version !== 1 && version !== 2) {
       this.db.close();
       throw Error('Phiên bản dữ liệu chưa được hỗ trợ. Hãy cập nhật ứng dụng.');
     }
@@ -31,7 +31,8 @@ export class Store {
       CREATE TABLE IF NOT EXISTS usage (
         day TEXT PRIMARY KEY, calls INTEGER NOT NULL
       ) STRICT;
-      PRAGMA user_version=1;
+      ${version === 2 ? '' : 'ALTER TABLE turns ADD COLUMN plan TEXT;'}
+      PRAGMA user_version=2;
       COMMIT;
     `);
   }
@@ -49,10 +50,36 @@ export class Store {
     return row ? decay(JSON.parse(String(row.emotions)), at - Number(row.created)) : decay();
   }
 
-  save(prompt: string, reply: string, emotions: Emotions, at = Date.now()) {
+  latestPlan(): Plan | null {
+    const value = this.db.prepare('SELECT plan FROM turns ORDER BY id DESC LIMIT 1').get()?.plan;
+    return value ? JSON.parse(String(value)) : null;
+  }
+
+  // One related, user-authored episode at most. Require two distinct content words.
+  // No generated reply is treated as a fact or recycled as a memory.
+  recall(text: string) {
+    const stop = new Set('mình bạn không đang được một ngày này hôm nay muốn chuyện nhắc nhớ lại từng những trong tại chính cảm thấy biết rồi cũng rất phải nhỉ chưa từng cho chúng ta cùng the and you with'.split(' '));
+    const tokens = (s: string) => new Set((s.normalize('NFC').toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) ?? [])
+      .filter(word => !stop.has(word)));
+    const search = tokens(text);
+    if (search.size < 2) return;
+    let best: { prompt: string; plan: Plan; score: number } | undefined;
+    const rows = this.db.prepare('SELECT prompt,plan FROM turns ORDER BY id DESC LIMIT 200 OFFSET 6').all();
+    for (const row of rows) {
+      if (!row.plan) continue;
+      const plan: Plan = JSON.parse(String(row.plan));
+      const prompt = String(row.prompt).slice(0, 240);
+      const overlap = [...tokens(prompt)].filter(word => search.has(word)).length;
+      const score = overlap + plan.intensity * 0.5;
+      if (overlap >= 2 && (!best || score > best.score)) best = { prompt, plan, score };
+    }
+    return best;
+  }
+
+  save(prompt: string, reply: string, emotions: Emotions, at = Date.now(), plan?: Plan) {
     // A single insert commits both messages and the emotional transition, or none of them.
-    this.db.prepare('INSERT INTO turns(created,prompt,reply,emotions) VALUES(?,?,?,?)')
-      .run(at, prompt, reply, JSON.stringify(emotions));
+    this.db.prepare('INSERT INTO turns(created,prompt,reply,emotions,plan) VALUES(?,?,?,?,?)')
+      .run(at, prompt, reply, JSON.stringify(emotions), plan ? JSON.stringify(plan) : null);
   }
 
   memories(): Memory[] {

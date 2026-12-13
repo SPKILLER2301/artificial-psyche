@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { decay, react, tone } from '../src/emotion.ts';
+import { decay, react, planResponse } from '../src/emotion.ts';
 import { readConfig } from '../src/config.ts';
 import { Store } from '../src/store.ts';
 import { recent } from '../src/chat.ts';
@@ -18,7 +18,7 @@ test('elapsed time, ambiguity and saturation', () => {
   assert.ok(Math.abs(decay(high, 45 * 60000).joy - (high.joy + base.joy) / 2) < 1e-12);
   assert.deepEqual(decay(high, -1), high);
   assert.deepEqual(decay(high, 1e12), base);
-  assert.match(tone(high, event), /Chia vui/);
+  assert.match(planResponse(high, readConfig({}).personality, 'tin vui', event).instruction, /Chia vui/);
   let state = high;
   for (let i=0; i<100; i++) state = react(state, event);
   assert.ok(state.joy <= 1 && state.joy > high.joy);
@@ -81,7 +81,7 @@ test('memory capacity, daily limit and context selection', () => {
 
 test('a prior celebration never instructs the model to celebrate a loss', () => {
   const state = { ...decay(), joy: 1 };
-  const cue = tone(state, { emotion:'concern', intensity:2, uncertain:false });
+  const cue = planResponse(state, readConfig({}).personality, 'mình buồn', { emotion:'concern', intensity:2, uncertain:false }).instruction;
   assert.match(cue,/lắng nghe/);
   assert.doesNotMatch(cue,/Chia vui/);
 });

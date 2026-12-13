@@ -6,7 +6,15 @@ const side = byId('side');
 const mobile = matchMedia('(max-width:850px)');
 const labels = {
   joy: 'Niềm vui', calm: 'Bình yên', curiosity: 'Tò mò',
-  concern: 'Lo lắng', surprise: 'Bất ngờ'
+  concern: 'Lo lắng', surprise: 'Bất ngờ', sadness: 'Buồn', anger: 'Tức giận',
+  fear: 'Sợ hãi', disgust: 'Ghê tởm', affection: 'Quý mến', disappointment: 'Thất vọng',
+  pride: 'Tự hào', guilt: 'Áy náy', embarrassment: 'Ngượng ngùng', relief: 'Nhẹ nhõm',
+  excitement: 'Hào hứng', frustration: 'Bực bội'
+};
+const traits = {
+  sensitivity: 'Nhạy cảm', curiosity: 'Tò mò', playfulness: 'Tinh nghịch',
+  independence: 'Độc lập', directness: 'Thẳng thắn', expressiveness: 'Biểu cảm',
+  questionFrequency: 'Tần suất hỏi', empathy: 'Đồng cảm'
 };
 let state;
 let busy = false;
@@ -29,7 +37,7 @@ mobile.addEventListener('change', () => showSide(!mobile.matches));
 byId('toggle').onclick = () => showSide(side.hidden);
 byId('close').onclick = byId('scrim').onclick = closeSide;
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !side.hidden) closeSide();
+  if (event.key === 'Escape' && !side.hidden && !byId('lab').open) closeSide();
 });
 
 function controls() {
@@ -37,6 +45,7 @@ function controls() {
   byId('submit').disabled = locked || !input.value.trim();
   byId('clear').disabled = locked || !state.messages.length;
   byId('add').disabled = locked;
+  byId('playground').disabled = locked;
   byId('save').disabled = locked || !byId('memory').value.trim();
   byId('memory').readOnly = input.readOnly = busy;
   document.querySelectorAll('#memories button,.suggestions button').forEach(button => {
@@ -69,14 +78,18 @@ function render() {
   byId('privacy').textContent = state.provider === 'jev'
     ? 'Jev gửi tin nhắn hiện tại tới TypeSafe.'
     : 'Trò chuyện trên thiết bị này';
-  byId('levels').replaceChildren(...Object.entries(labels).map(([key, text]) => {
+  const levels = Object.entries(labels).sort(([a], [b]) => state.emotions[b] - state.emotions[a]);
+  const meters = levels.map(([key, text]) => {
     const label = node('label', text);
     const meter = node('meter');
     meter.className = key;
     meter.value = state.emotions[key];
     label.append(node('span', Math.round(meter.value * 100) + '%'), meter);
     return label;
-  }));
+  });
+  byId('levels').replaceChildren(...meters.slice(0, 4));
+  byId('other-levels').replaceChildren(...meters.slice(4));
+  renderPlan(byId('behavior'), state.plan);
   byId('memories').replaceChildren(...state.memories.map(({id, text}) => {
     const item = node('li', text);
     const remove = node('button', '×');
@@ -119,8 +132,9 @@ async function request(action, data) {
       headers: {'Content-Type':'application/json'},
       body: JSON.stringify(data)
     });
-    const result = await response.json();
-    if (!response.ok) {
+    const streamed = chat && response.ok && response.headers.get('content-type')?.includes('application/x-ndjson');
+    const result = streamed ? await readReply(response) : await response.json();
+    if (!response.ok || result.error) {
       byId(notes ? 'side-error' : 'error').textContent = result.error || 'Có lỗi xảy ra. Bạn thử lại nhé.';
       return;
     }
@@ -135,6 +149,7 @@ async function request(action, data) {
   } catch {
     byId(notes ? 'side-error' : 'error').textContent = 'Không kết nối được với ứng dụng. Hãy kiểm tra máy chủ và tải lại trang.';
   } finally {
+    byId('partial')?.remove();
     if (chat && byId('pending')) {
       byId('pending').remove();
       input.value = data.text;
@@ -183,6 +198,198 @@ input.onkeydown = event => {
 byId('chat').onsubmit = event => {
   event.preventDefault();
   const text = input.value.trim();
-  if (state && text) request('chat', {text, provider: state.provider});
+  if (state && text) request('chat', {text, provider: state.provider, stream: true});
 };
+
+async function readReply(response) {
+  const part = node('article');
+  part.id = 'partial';
+  part.className = 'assistant';
+  const body = node('p');
+  part.append(node('strong', 'Mây'), body);
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = '';
+  try {
+    while (true) {
+      const {done, value = ''} = await reader.read();
+      buffer += value;
+      const lines = buffer.split('\n');
+      buffer = done ? '' : lines.pop();
+      const history = byId('history');
+      const nearEnd = history.scrollHeight - history.scrollTop - history.clientHeight < 80;
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        const item = JSON.parse(line);
+        if (item.error) return item;
+        if (item.state) return item.state;
+        if (item.delta) {
+          byId('thinking').hidden = true;
+          if (!part.isConnected) byId('messages').append(part);
+          body.append(item.delta);
+        }
+      }
+      if (nearEnd) scrollEnd();
+      if (done) return {error:'Kết nối bị ngắt khi Mây đang trả lời. Bạn thử lại nhé.'};
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+const percent = n => Math.round(n * 100) + '%';
+function renderPlan(container, plan) {
+  container.hidden = !plan;
+  container.replaceChildren();
+  if (!plan) return;
+  const heading = container.id === 'behavior' ? 'Dự định lượt trước' : 'Dự định của Mây';
+  const mood = node('strong', heading + ' · ' + plan.mood);
+  const primary = node('div', labels[plan.primary] + ' · ' + percent(plan.intensity)
+    + (plan.secondary ? ' + ' + labels[plan.secondary] : ''));
+  const strategy = node('div', plan.action + (plan.action === 'Hỏi một chi tiết' ? ''
+    : plan.ask ? ' · Hỏi thêm' : ' · Không hỏi thêm'));
+  container.append(mood);
+  if (plan.intensity > 0) container.append(primary);
+  container.append(strategy);
+  const impulses = node('details');
+  impulses.append(node('summary', 'Xu hướng phản ứng'));
+  for (const [name, score] of Object.entries(plan.impulses).sort((a, b) => b[1] - a[1])) {
+    const line = node('div', name);
+    line.append(node('span', percent(score)));
+    impulses.append(line);
+  }
+  container.append(impulses);
+}
+
+const lab = byId('lab');
+const sample = byId('sample');
+const presets = [...document.querySelectorAll('[data-preset]')];
+const mainKeys = presets.map(button => button.dataset.preset);
+const allKeys = Object.keys(labels);
+const traitKeys = Object.keys(traits);
+const slider = (type, key) => byId(type + '-' + key);
+
+function addRanges(target, keys, type, names) {
+  for (const key of keys) {
+    const label = node('label');
+    const range = node('input');
+    const value = node('span');
+    range.id = type + '-' + key;
+    range.type = 'range';
+    range.min = '0';
+    range.max = '1';
+    range.step = '0.01';
+    range.className = key;
+    label.htmlFor = range.id;
+    label.textContent = names[key];
+    range.oninput = () => {
+      value.textContent = percent(range.valueAsNumber);
+      range.setAttribute('aria-valuetext', value.textContent);
+    };
+    byId(target).append(label, range, value);
+  }
+}
+addRanges('main-sliders', mainKeys, 'emotion', labels);
+addRanges('more-sliders', allKeys.filter(key => !mainKeys.includes(key)), 'emotion', labels);
+addRanges('traits', traitKeys, 'trait', traits);
+
+function clearTrial() {
+  byId('answers').hidden = true;
+  byId('trial-help').hidden = false;
+  for (const id of ['baseline', 'variant', 'trial-plan', 'trial-error', 'trial-status']) {
+    byId(id).replaceChildren();
+  }
+  byId('compare').disabled = busy || !sample.value.trim();
+}
+function applyValues(type, keys, values) {
+  for (const key of keys) {
+    const range = slider(type, key);
+    range.value = values[key] ?? 0;
+    range.oninput();
+  }
+}
+function rangeValues(type, keys) {
+  return Object.fromEntries(keys.map(key => [key, slider(type, key).valueAsNumber]));
+}
+function selectPreset(key) {
+  for (const button of presets) {
+    button.setAttribute('aria-pressed', String(button.dataset.preset === key));
+  }
+}
+function resetTrial() {
+  clearTrial();
+  selectPreset('');
+  applyValues('emotion', allKeys, state.emotions);
+  applyValues('trait', traitKeys, state.personality);
+}
+for (const button of presets) {
+  button.onclick = () => {
+    clearTrial();
+    selectPreset(button.dataset.preset);
+    applyValues('emotion', allKeys, {[button.dataset.preset]: 0.95});
+  };
+}
+byId('reset-trial').onclick = resetTrial;
+byId('playground').onclick = () => {
+  sample.value = sample.defaultValue;
+  lab.querySelectorAll('details').forEach(details => details.open = false);
+  resetTrial();
+  lab.showModal();
+  lab.scrollTop = 0;
+};
+byId('close-lab').onclick = () => lab.close();
+byId('trial').oninput = event => {
+  if (event.target.id.startsWith('emotion-')) selectPreset('');
+  clearTrial();
+};
+sample.onkeydown = event => {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    if (!byId('compare').disabled) byId('trial').requestSubmit();
+  }
+};
+
+byId('trial').onsubmit = async event => {
+  event.preventDefault();
+  if (busy || !sample.value.trim()) return;
+  clearTrial();
+  const data = {
+    text: sample.value.trim(),
+    emotions: rangeValues('emotion', allKeys),
+    personality: rangeValues('trait', traitKeys)
+  };
+  busy = true;
+  controls();
+  const fields = [...byId('trial').elements];
+  fields.forEach(field => field.disabled = true);
+  byId('lab-wait').hidden = false;
+  byId('trial-help').hidden = true;
+  byId('trial-status').textContent = 'Mây đang viết hai câu trả lời…';
+  byId('result').scrollIntoView({block:'nearest'});
+  try {
+    const response = await fetch('/api/compare', {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data)
+    });
+    const result = await response.json();
+    if (!lab.open) return;
+    if (!response.ok) {
+      byId('trial-error').textContent = result.error || 'Chưa thể so sánh. Hãy thử lại.';
+      return;
+    }
+    byId('baseline').textContent = result.baseline;
+    byId('variant').textContent = result.variant;
+    renderPlan(byId('trial-plan'), result.plan);
+    byId('answers').hidden = false;
+    byId('answers').focus({preventScroll:true});
+    byId('answers').scrollIntoView({block:'nearest'});
+  } catch {
+    byId('trial-error').textContent = 'Không thể so sánh. Hãy kiểm tra kết nối với ứng dụng.';
+  } finally {
+    byId('lab-wait').hidden = true;
+    byId('trial-status').textContent = '';
+    fields.forEach(field => field.disabled = false);
+    busy = false;
+    controls();
+  }
+};
+
 request('state');

@@ -102,3 +102,29 @@ test('rules handle common negations and diacritics', async () => {
     assert.equal(result.emotion, expected);
   }
 });
+
+test('rules distinguish Mây’s reactions to shared, personal and social events', async () => {
+  const cases = [
+    ['Mình rất vui', 'joy'], ['Bà mình qua đời', 'sadness'], ['Minh bi bat nat', 'anger'],
+    ['Đang gặp nguy hiểm', 'fear'], ['Không ngờ!', 'surprise'], ['Đồ ăn bị thiu', 'disgust'],
+    ['Tại sao?', 'curiosity'], ['Cam on May', 'affection'], ['Dự án bị hủy', 'disappointment'],
+    ['Chung ta da hoan thanh', 'pride'], ['Bạn làm mình tổn thương', 'guilt'],
+    ['Mây gọi nhầm tên rồi', 'embarrassment'], ['An toàn rồi', 'relief'],
+    ['Sắp ra mắt', 'excitement'], ['Mình buồn lắm', 'concern'], ['Lỗi lặp đi lặp lại', 'frustration'],
+    ['Vui lòng xem giúp', 'calm'],
+  ] as const;
+  for (const [text, expected] of cases) {
+    const result = await assess(text, { ...config, provider: 'rules' }, signal);
+    assert.equal(result.emotion, expected, text);
+  }
+});
+
+test('negation, conflict, uncertainty and intensity remain distinct', async () => {
+  const rule = (text: string) => assess(text, { ...config, provider: 'rules' }, signal);
+  for (const message of ['Khong con thay buon', 'Không thất vọng', 'I am not worried', 'Chẳng hề bất ngờ']) {
+    assert.equal((await rule(message)).emotion, 'calm', message);
+  }
+  assert.equal((await rule('Mình vừa vui vừa buồn')).uncertain, true);
+  assert.deepEqual(await rule('Co le minh rat vui'), { emotion: 'joy', intensity: 3, uncertain: true });
+  assert.deepEqual(await rule('Minh hoi vui'), { emotion: 'joy', intensity: 1, uncertain: false });
+});

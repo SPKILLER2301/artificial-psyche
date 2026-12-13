@@ -17,6 +17,8 @@ try {
   if (!message || message.role !== 'assistant') throw Error('Không nhận được phản hồi.');
   console.log(config.model, '·', (Date.now() - started) / 1000, 'giây');
   console.log('Mây:', message.content);
+  const plan = store.latestPlan();
+  if (plan) console.log('Dự định của Mây:', plan.mood, '·', plan.action, '·', plan.ask ? 'Hỏi thêm' : 'Không hỏi thêm');
   console.log('Cảm xúc:', store.emotions());
   if (notice) console.warn(notice);
   if (!message.content.normalize('NFC').toLowerCase().includes('bắp')) {

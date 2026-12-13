@@ -2,21 +2,57 @@
 
 [Trang chính](../README.md) · [Cài đặt](setup.md) · [Kiến trúc](architecture.md)
 
+## Nâng cấp từ v0.1 lên v0.2
+
+1. Dừng Mây bằng Ctrl+C. Nếu đã có `data/psyche.sqlite`, **sao lưu trước khi nâng cấp** bằng `npm run backup` trong thư mục v0.1. Trên PowerShell có thể dùng `npm.cmd` thay cho `npm`. Chỉ tiếp tục khi bản sao đã qua kiểm tra. Cất file `.sqlite` ở nơi riêng tư ngoài thư mục dự án.
+2. Nếu dùng Git, chạy `git pull --ff-only`. Nếu dùng ZIP, giải nén vào thư mục mới và khôi phục bản sao theo hướng dẫn cuối trang.
+3. Chạy `npm run doctor` rồi `npm start`. Lần mở đầu tiên tự nâng cơ sở dữ liệu lên **schema 2**. Lịch sử cũ vẫn còn, các cảm xúc mới bắt đầu từ mức nền. Tải lại trang và kiểm tra ghi chú cùng tin nhắn gần nhất.
+
+Muốn quay lại v0.1, hãy dùng bản sao trước khi nâng cấp trong thư mục v0.1 riêng. V0.1 không đọc được schema 2. Các tin mới sau nâng cấp chỉ có trong dữ liệu v0.2.
+
 ## Dùng hằng ngày
 
 - Nhập tối đa 1.500 ký tự. Enter gửi tin, Shift+Enter xuống dòng. Các gợi ý ở trang chào chỉ điền vào ô soạn, bạn có thể sửa trước khi gửi.
-- Mây trả lời sau khi hoàn tất lượt sinh văn bản. Lượt đầu có thể mất thời gian nạp model. Nếu lỗi, nội dung trở lại ô soạn để bạn thử lại. Đóng trang sau khi gửi không bảo đảm hủy yêu cầu trên máy chủ.
-- Nhấn nút bảng bên cạnh tên model để đóng hoặc mở phần cảm xúc và ký ức. Khi thu nhỏ cửa sổ, bấm nút ở góc trên bên phải để xem bảng.
-- Năm thanh thể hiện phản ứng mô phỏng của Mây. Ví dụ, tin bất ngờ có thể đẩy thanh **Bất ngờ** lên rồi giảm nhanh hơn **Niềm vui**. Giá trị được tính lại mỗi lần tải dữ liệu, không chạy suy luận khi bạn nghỉ.
+- Mây hiển thị câu trả lời từng phần sau bước đánh giá cảm xúc. Lượt đầu có thể mất thời gian nạp model. Máy chủ chỉ lưu cả lượt khi Ollama báo đã kết thúc. Nếu kết nối đứt, tải lại trang để kiểm tra trước khi gửi lại. Khi chạm giới hạn độ dài, phần đã nhận vẫn được lưu và bạn có thể nhắn “Nói tiếp nhé”.
+- Mở bảng ở góc trên bên phải để xem 4 cảm xúc nổi bật nhất, chọn **Xem thêm cảm xúc** để xem đủ 17. Các mức giảm dần về nền theo thời gian và được tính lại khi tải dữ liệu. Mục **Xu hướng phản ứng** cho biết cách hệ thống dự định trả lời ở lượt gần nhất.
+
+Các mức phần trăm biểu thị cường độ mô phỏng của Mây. Chúng có thể cùng cao, không cần cộng thành 100% và không đo tâm trạng của bạn. Mây không tự huấn luyện từ các lượt trò chuyện.
+
+## So sánh hai cách trả lời
+
+1. Mở **Thử cảm xúc**, giữ câu “Tôi về rồi.” hoặc nhập tin nhắn khác. Chọn **Vui** rồi nhấn **So sánh**.
+2. Đọc hai câu trả lời. Cả hai dùng cùng model Ollama, lịch sử và ký ức hiện tại. Chỉ câu thứ hai nhận thêm hướng dẫn về cảm xúc và tính cách. Hai lượt chạy lần lượt nên có thể mất thời gian.
+3. Giữ nguyên câu hỏi, đổi sang **Buồn** hoặc kéo một thanh trong **Thử điều chỉnh tính cách** rồi so sánh lại. **Dùng trạng thái hiện tại** đưa các thanh về cấu hình và cảm xúc đang có.
+
+Thử nghiệm không gọi Jev, không ghi lịch sử và không thay đổi trạng thái hay tính cách lâu dài. Bạn sẽ thấy nguyên văn hai kết quả. Khi trò chuyện bình thường, Mây có thể lược bớt một số câu mời hỏi tiếp ở cuối lời đáp. Model có thể trả lời giống nhau hoặc không làm đúng gợi ý.
+
+## Giữ tính cách sau khi khởi động lại
+
+Sau lần chạy đầu tiên, chép [personality.json](../personality.json) ở thư mục gốc thành `data/personality.json` nếu chưa có. Chỉ sửa bản trong `data`. Giữ đúng 8 khóa, mỗi giá trị là số từ 0 đến 1, dùng dấu chấm thập phân. Ví dụ, thanh 35% tương ứng với `0.35`.
+
+| Khóa | Khi tăng giá trị |
+|---|---|
+| `sensitivity` | Phản ứng mạnh hơn trước sự kiện mới |
+| `curiosity` | Có xu hướng tìm hiểu thêm khi gặp điều thú vị |
+| `playfulness` | Dễ đùa nhẹ khi không khí thoải mái |
+| `independence` | Dễ nêu quan điểm riêng khi được hỏi ý kiến |
+| `directness` | Đi thẳng vào vấn đề và dễ phản biện hơn |
+| `expressiveness` | Thể hiện cảm xúc rõ hơn trong câu chữ |
+| `questionFrequency` | Dễ hỏi thêm khi ngữ cảnh cho phép |
+| `empathy` | Thiên về lắng nghe và an ủi khi có căng thẳng |
+
+Khởi động lại Mây và tải lại trang sau khi sửa. Nếu cấu hình sai, Mây sẽ báo lỗi khi khởi động. Đổi tên file trong `data` để dùng lại mặc định.
 
 ## Phân biệt lịch sử và ký ức
 
 | Dữ liệu | Khi nào được dùng | Cách xóa |
 |---|---|---|
-| Lịch sử | Hiện 50 cặp tin gần nhất. Model nhận tối đa 6 cặp vừa với ngân sách ngữ cảnh | Xóa trò chuyện sẽ xóa tất cả các lượt, kể cả các lượt không hiển thị |
-| Cảm xúc | Cập nhật sau khi có phản hồi thành công | Xóa trò chuyện đưa các thanh về mức nền |
+| Lịch sử | Hiện 50 cặp tin gần nhất. Model nhận tối đa 6 cặp vừa với ngân sách ngữ cảnh và có thể nhận thêm một đoạn tin cũ | Xóa trò chuyện sẽ xóa tất cả các lượt, kể cả các lượt không hiển thị |
+| Cảm xúc và cách đáp | Cập nhật sau khi có phản hồi thành công | Xóa trò chuyện đưa các thanh về mức nền và xóa kế hoạch trả lời |
 | Ký ức | Tối đa 8 ghi chú, mỗi ghi chú 160 ký tự. Tất cả được gửi vào mỗi lượt tạo câu trả lời cục bộ | Bấm dấu × ở từng ghi chú và xác nhận |
 | Lượt Jev | Đếm theo ngày UTC trên từng cơ sở dữ liệu | Không thay đổi khi xóa lịch sử hoặc ghi chú |
+
+Để gợi lại chuyện cũ, hãy dùng hai từ khóa cụ thể như “đàn guitar”. Mây bỏ qua 6 lượt mới nhất, xét tối đa 200 lượt liền trước đó và bỏ qua các lượt từ v0.1 vì chúng thiếu kế hoạch trả lời. Nếu ít nhất hai từ khóa khác nhau trùng khớp, Mây có thể gửi tối đa 240 ký tự đầu của một tin **do bạn viết** cho model. Cách tìm này có thể bỏ sót từ đồng nghĩa hoặc chữ viết không dấu.
 
 Để giữ sở thích qua nhiều lần trò chuyện, nhấn **+** trong mục **Ký ức**, nhập “Mình thích câu trả lời ngắn, có ví dụ” và chọn **Lưu ký ức**. Muốn sửa thì xóa ghi chú cũ và thêm lại. Chỉ nói “hãy nhớ” trong cuộc trò chuyện sẽ không tự tạo ghi chú.
 
@@ -37,9 +73,9 @@ Model mới có thể diễn đạt khác. Để quay lại, đổi tên về mo
 npm run backup
 ```
 
-Lệnh dùng API sao lưu của SQLite để tạo `backups/psyche-<thời điểm>.sqlite`, sau đó chạy `PRAGMA integrity_check`. File chứa toàn bộ lịch sử, cảm xúc, ký ức và số lượt Jev. Nó không gồm model, file cấu hình hoặc khóa API. **Bản sao chưa mã hóa.** Dùng ổ đĩa mã hóa khi di chuyển và giữ bản gốc đến khi kiểm tra xong.
+Lệnh dùng API sao lưu của SQLite để tạo `backups/psyche-<thời điểm>.sqlite`, sau đó chạy `PRAGMA integrity_check`. File chứa toàn bộ lịch sử, cảm xúc, kế hoạch trả lời, ký ức và số lượt Jev. **Chép riêng `data/personality.json` nếu đã tùy chỉnh.** Bản sao không gồm file này, model, `.env` hoặc khóa API. **Bản sao chưa mã hóa.** Dùng ổ đĩa mã hóa khi di chuyển và giữ bản gốc đến khi kiểm tra xong.
 
-Khôi phục trên máy mới với cùng phiên bản ứng dụng hoặc bản hỗ trợ schema 1.
+Mây v0.2 đọc được bản sao schema 1 và 2.
 
 1. Cài Node, Ollama và model, giải nén mã nguồn. Dừng mọi tiến trình Mây trước khi chép file.
 2. Nếu có thư mục `data`, sao lưu dữ liệu hiện tại trước. Dùng một thư mục dự án mới để tránh ghi đè.
@@ -53,6 +89,6 @@ New-Item -ItemType Directory -Path .\data -ErrorAction Stop
 Copy-Item -LiteralPath $source -Destination .\data\psyche.sqlite -ErrorAction Stop
 ```
 
-4. Tạo `.env` mới nếu cần. Chạy `npm run doctor` rồi `npm start`. Đối chiếu các ghi chú và lượt chat gần nhất trước khi dọn máy cũ.
+4. Chép lại `data/personality.json` nếu có và tạo `.env` mới nếu cần. Chạy `npm run doctor` rồi `npm start`. Đối chiếu các ghi chú, tính cách và lượt chat gần nhất trước khi dọn máy cũ.
 
 Không chạy hai bản máy chủ chung một file SQLite. Không đồng bộ nóng thư mục `data` bằng phần mềm đồng bộ đám mây. Sao lưu ra file riêng trước khi di chuyển.

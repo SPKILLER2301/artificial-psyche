@@ -1,6 +1,8 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { readFileSync } from 'node:fs';
-import { chat, ChatError } from './chat.ts';
+import { decay } from './emotion.ts';
+import { isVector } from './personality.ts';
+import { chat, compare, ChatError } from './chat.ts';
 import type { Config } from './config.ts';
 import type { Store } from './store.ts';
 
@@ -37,7 +39,13 @@ export function createApp(config: Config, store: Store) {
     res.setHeader('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
-    const fail = (code: number, error: string) => json(res, code, { error });
+    const controller = new AbortController();
+    res.on('close', () => { if (!res.writableEnded) controller.abort(); });
+    const fail = (code: number, error: string) => {
+      if (res.destroyed) return;
+      if (res.headersSent) res.end(JSON.stringify({error}) + '\n');
+      else json(res, code, {error});
+    };
     const host = req.headers.host;
     const origin = req.headers.origin;
     if (![ '127.0.0.1:' + req.socket.localPort, 'localhost:' + req.socket.localPort ].includes(host ?? '')
@@ -52,15 +60,17 @@ export function createApp(config: Config, store: Store) {
       res.end(asset.data);
       return;
     }
-    const state = (notice = '') => json(res, 200, {
+    const snapshot = (notice = '') => ({
+      personality: config.personality, plan: store.latestPlan(),
       model: config.model, provider: config.provider, notice,
       messages: store.messages(), emotions: store.emotions(), memories: store.memories(),
     });
 
+    const state = (notice = '') => json(res, 200, snapshot(notice));
     let ownsLock = false;
     try {
       if (req.method === 'GET' && route === '/api/state') return state();
-      if (req.method !== 'POST' || !['/api/chat','/api/remember','/api/forget','/api/clear'].includes(route)) {
+      if (req.method !== 'POST' || !['/api/chat','/api/compare','/api/remember','/api/forget','/api/clear'].includes(route)) {
         return fail(404, 'Không tìm thấy.');
       }
       const data = await body(req);
@@ -69,13 +79,29 @@ export function createApp(config: Config, store: Store) {
       busy = ownsLock = true;
       const text = typeof data.text === 'string' ? data.text.trim() : '';
       switch (route) {
+        case '/api/compare':
+          if (!text || text.length > 1500 || !isVector(data.emotions, decay())
+            || !isVector(data.personality, config.personality)) {
+            return fail(400, 'Kiểm tra tin nhắn, cảm xúc và tính cách.');
+          }
+          return json(res, 200, await compare(store, config, text, data.emotions, data.personality, controller.signal));
         case '/api/chat':
           // A tab opened before Jev was enabled must first display its privacy notice.
           if (config.provider === 'jev' && data.provider !== 'jev') {
             return fail(409, 'Cấu hình đã đổi sang Jev. Tải lại trang để xem thay đổi trước khi gửi.');
           }
           if (!text || text.length > 1500) return fail(400, 'Nhập từ 1 đến 1.500 ký tự.');
-          return state(await chat(store, config, text));
+          if (data.stream === true) {
+            res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8' });
+            res.flushHeaders();
+            const notice = await chat(store, config, text, {
+              signal: controller.signal,
+              delta: delta => { res.write(JSON.stringify({delta}) + '\n'); },
+            });
+            res.end(JSON.stringify({state: snapshot(notice)}) + '\n');
+            return;
+          }
+          return state(await chat(store, config, text, { signal: controller.signal }));
         case '/api/remember':
           if (!text || text.length > 160) return fail(400, 'Nhập từ 1 đến 160 ký tự.');
           if (!store.remember(text)) return fail(409, 'Ghi chú đã có hoặc đã đủ 8 ký ức.');

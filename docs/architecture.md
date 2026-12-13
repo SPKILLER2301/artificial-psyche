@@ -1,62 +1,77 @@
-# Kiến trúc phiên bản 0.1
+# Kiến trúc Mây 0.2
 
-Mây phục vụ một người dùng cục bộ, một tiến trình Node và một luồng trò chuyện. Phần giao diện dùng HTML, CSS và JavaScript thuần để chạy ngay sau khi tải mã nguồn. TypeScript chạy trực tiếp trên Node 24. SQLite có sẵn trong Node. Không cần Python, CUDA Toolkit hoặc dịch vụ vector để cài ứng dụng.
+Mây phục vụ một người và một cuộc trò chuyện trên máy cá nhân. Node 24 chạy TypeScript, phục vụ giao diện HTML/CSS/JavaScript và lưu dữ liệu bằng SQLite. Ollama tạo câu trả lời. Đổi model hội thoại vẫn giữ nguyên dữ liệu trên đĩa.
 
 ```mermaid
 flowchart TD
-  UI[Trình duyệt trên máy] --> API[Node HTTP]
-  API --> Check[Kiểm tra model local]
-  Check --> D{Đánh giá tin mới}
-  D --> Local[Ollama JSON]
-  D --> Rules[Quy tắc]
-  D --> Jev[Jev tùy chọn]
-  Local --> A[Appraisal]
-  Jev --> A
-  Rules --> A
-  A --> E[Cập nhật cảm xúc tạm thời]
-  SQL[(SQLite)] --> E
-  E --> Chat[Ollama hội thoại]
-  SQL --> Chat
-  Chat --> Commit[Lưu khi trả lời thành công]
-  Commit --> SQL
-  Commit --> UI
+  UI[Trình duyệt] --> API[Node HTTP]
+  API --> Check[Kiểm tra model trên máy]
+  Check --> D[Đánh giá tin mới bằng Ollama, quy tắc hoặc Jev]
+  D --> E[Cập nhật 17 mức cảm xúc]
+  SQL[(SQLite)] -->|Trạng thái trước| E
+  P[Tính cách] --> E
+  P --> Plan[Chọn cách đáp]
+  E --> Plan
+  Plan --> Chat[Ollama hội thoại]
+  SQL -->|Ghi chú và lịch sử liên quan| Chat
+  Chat -->|Từng đoạn văn bản| UI
+  Chat -->|Lượt hoàn tất| SQL
 ```
 
-## Hai quyết định khác nhau
+## Một lượt trò chuyện
 
-1. **Phản ứng.** `src/decision.ts` nhận tin nhắn mới, trả một `Appraisal`. Trường `emotion` chọn joy, concern, curiosity, surprise hoặc calm. Trường `intensity` từ 0 đến 4. Trường `uncertain` cho biết nên tránh suy đoán ý định. Chọn một phản ứng ở bước này vẫn cho phép nhiều cảm xúc cùng tồn tại trong trạng thái.
-2. **Diễn đạt.** `src/chat.ts` ghép gợi ý giọng điệu từ `src/emotion.ts`, ghi chú, các cặp tin gần đây và tin nhắn hiện tại. Lượt tạo câu trả lời luôn chạy sau đánh giá để có thể sử dụng kết quả. Chia sẻ cùng model giúp máy 6 GB VRAM tránh thay đổi model liên tục.
+1. **Đánh giá sự kiện.** `src/decision.ts` chỉ xét tin mới. Khi người dùng nói “Mình buồn”, Mây có thể thấy lo cho họ. `Appraisal` gồm phản ứng nổi bật của Mây (`emotion`), cường độ nguyên từ 0 đến 4 (`intensity`) và dấu hiệu mơ hồ (`uncertain`). Đây là mô phỏng, không dùng để chẩn đoán người dùng.
+2. **Cập nhật trạng thái.** `src/emotion.ts` tính mức cảm xúc còn lại sau khoảng nghỉ, rồi thêm tác động của sự kiện. Nhiều cảm xúc có thể cùng tồn tại.
+3. **Chọn cách đáp.** `planResponse` kết hợp trạng thái, tính cách, tin mới và việc Mây vừa hỏi ở lượt trước. Kế hoạch gồm cảm xúc chính, sắc thái phụ nếu phù hợp, tâm trạng, cách đáp và quyết định hỏi thêm. Yêu cầu chỉ lắng nghe được ưu tiên. Tâm trạng được tính từ trạng thái hiện tại mỗi lượt.
+4. **Viết và lưu.** `src/chat.ts` gửi cho model hướng dẫn định tính về cách biểu lộ, chẳng hạn “kín đáo, ít lời”. Các mức phần trăm trên giao diện không được đưa vào hướng dẫn. Sau khi Ollama trả lời xong, một lần ghi lưu cả hai tin, trạng thái và kế hoạch. Nếu luồng bị ngắt giữa chừng, phần chữ đã hiện có thể chưa được lưu. Khi Ollama kết thúc vì chạm giới hạn độ dài, Mây lưu phần đã trả lời và báo cho người dùng.
 
-Ollama dùng [Structured Outputs](https://docs.ollama.com/capabilities/structured-outputs). Jev dùng [System One](https://docs.typesafe.ai/introduction/quickstart) với Choice cho phản ứng, Score làm tròn cho cường độ và Noul từ 0,5 cho dấu hiệu mơ hồ. Độ tin cậy của lựa chọn không phải cường độ cảm xúc. Luật từ khóa chỉ là phương án nhẹ, dễ sai khi mỉa mai hoặc dùng nhiều phủ định.
+Nếu dự định là dừng, chat thông thường lọc một số lời mời hỏi thêm ở cuối câu trả lời như “Bạn có muốn kể thêm không?”. Bộ lọc chỉ xét phần sau một câu đã hoàn thành và bỏ qua một số yêu cầu viết, dịch hoặc trích dẫn. Đây là quy tắc theo cụm từ, có thể bỏ sót hoặc nhận nhầm. Chế độ **Thử cảm xúc** giữ nguyên văn kết quả để quan sát tác dụng của hướng dẫn.
 
-## Động học cảm xúc
+### Ba nguồn đánh giá
 
-Với mỗi chiều, gọi b là mức nền, x là cường độ đã lưu, t là số phút trôi qua và h là thời gian bán rã.
+| `DECISION_PROVIDER` | Cách đánh giá |
+|---|---|
+| `ollama` | Mặc định dùng [Structured Outputs](https://docs.ollama.com/capabilities/structured-outputs). Nếu để trống `DECISION_MODEL`, hai bước chạy lần lượt trên cùng model. |
+| `rules` | So khớp cụm từ tiếng Việt và tiếng Anh, có xử lý một số câu phủ định. Dễ sai với lời mỉa mai hoặc câu cần ngữ cảnh cũ. Bước viết câu trả lời vẫn cần Ollama. |
+| `jev` | [TypeSafe System One](https://docs.typesafe.ai/introduction/quickstart) nhận tin hiện tại và ba câu hỏi cố định. Choice chọn phản ứng, Score làm tròn thành cường độ, Noul từ 0,5 đánh dấu mơ hồ. |
+
+Nếu đánh giá lỗi, quá hạn, sai định dạng hoặc hết lượt Jev, ứng dụng chuyển sang quy tắc cục bộ cho lượt đó và hiện thông báo. Jev chỉ được gọi khi bật rõ ràng. Hạn mức mặc định là 20 lần mỗi ngày UTC. Ứng dụng ghi nhận lượt trước khi gửi, kể cả lần gọi thất bại, và không tự thử lại.
+
+## Cảm xúc và tính cách
+
+`personality.json` đặt tám đặc điểm trong khoảng 0–1. Khi khởi động, `src/personality.ts` ưu tiên `data/personality.json` nếu có và kiểm tra đủ tám khóa. Độ nhạy ảnh hưởng trực tiếp tới phản ứng. Bảy đặc điểm còn lại điều chỉnh cách diễn đạt, hỏi thêm, khám phá, hỗ trợ, đùa và phản biện. Trò chuyện không tự thay đổi các tham số này hay huấn luyện lại model.
+
+Mỗi chiều cảm xúc có mức nền b và thời gian bán rã h từ 5 đến 90 phút. Với mức đã lưu x, sau t phút ứng dụng tính lại khi đọc trạng thái, không cần chạy tác vụ nền.
 
 ```text
-sau_khi_nghỉ = b + (x − b) × 2^(−t/h)
-tác_động = (intensity / 4) × (uncertain ? 0.4 : 0.8)
-giá_trị_mới = sau_khi_nghỉ + (1 − sau_khi_nghỉ) × tác_động
+mức sau khi nghỉ = b + (x − b) × 2^(−t/h)
+tác động = (0,42 + 0,5 × độ nhạy) × (cường độ / 4) × hệ số rõ nghĩa
+mức mới của chiều được chọn = mức sau khi nghỉ + (1 − mức sau khi nghỉ) × tác động
 ```
 
-Chỉ chiều vừa được chọn nhận tác động. Thời gian bán rã từ 5 đến 45 phút là thông số thiết kế ban đầu. Ví dụ với niềm vui ở mức nền 0,08 và điểm 3 rõ nghĩa, kết quả là 0,632. Sau 45 phút không có kích thích, giá trị còn 0,356. Các số này không phải phép đo tâm lý người dùng.
+Hệ số rõ nghĩa là 0,5 khi mơ hồ và 1 khi rõ nghĩa. Với độ nhạy mặc định 0,76, niềm vui ở nền 0,08 nhận điểm 3 rõ nghĩa sẽ tăng lên 0,632. Sau 45 phút nghỉ, mức này còn 0,356. Các chiều khác được nhân với `1 − 0,24 × tác động`. Khi phản ứng mới là bình yên, hệ số 0,24 tăng lên 0,55.
 
-## Ranh giới dữ liệu
+## Trí nhớ và quyền riêng tư
 
-- `src/store.ts` lưu schema 1. Một dòng trong `turns` chứa cả cặp tin và ảnh chụp cảm xúc. Nếu model chat lỗi, ứng dụng không lưu nửa lượt. Ghi chú nằm trong `memories`. Bảng `usage` trừ lượt Jev trước khi gửi để lần thử lỗi không bị bỏ qua.
-- Ollama nhận tin mới ở bước đánh giá cục bộ, rồi nhận ngữ cảnh hội thoại ở bước trả lời. `/api/show` kiểm tra model trước khi gửi nội dung. Chỉ chấp nhận máy chủ loopback tin cậy, từ chối model có cờ remote hoặc tên chứa cloud. Cấu hình Ollama của mỗi máy vẫn cần được kiểm tra riêng.
-- Jev chỉ nhận tin nhắn mới và ba câu hỏi tĩnh. Không chuyển tiếp HTTP redirect, không tự thử lại. Quy tắc xử lý cục bộ thay thế khi lỗi, quá hạn hoặc kết quả sai cấu trúc. Không gọi Jev nếu chọn cách khác.
-- `src/server.ts` kiểm tra Host, Origin và kiểu JSON. Chỉ phục vụ ba tài nguyên web cố định. Không có API thực thi lệnh hoặc đọc đường dẫn tùy ý. Cơ chế này không chống được ứng dụng độc hại đã chạy trên máy.
-- Lịch sử đưa vào prompt được giới hạn theo số ký tự ước tính. Token thực tế phụ thuộc model, nên thông tin rất dài có thể bị cắt. Ký ức do người dùng nhập là dữ liệu chưa xác minh. Model có thể hiểu sai và không nên được cấp quyền hành động chỉ dựa vào câu trả lời.
+- `src/store.ts` lưu `data/psyche.sqlite`. Phiên bản lược đồ 2 thêm cột kế hoạch vào `turns` khi mở dữ liệu cũ. Các chiều còn thiếu trong trạng thái năm chiều cũ nhận giá trị nền.
+- Giao diện lấy tối đa 50 lượt gần nhất. Model nhận tối đa sáu cặp tin gần nhất theo ngân sách ký tự ước tính, cùng tối đa tám ghi chú do người dùng nhập. Token thực tế tùy model.
+- Sau khi bỏ qua sáu lượt mới nhất, Mây tìm trong tối đa 200 lượt cũ có thể xét. Với mỗi lượt có kế hoạch, Mây xét 240 ký tự đầu của tin người dùng. Cần ít nhất hai từ có nghĩa trùng nhau. Điểm bằng số từ khác nhau trùng khớp cộng nửa cường độ cảm xúc chính lúc đó. Mây chỉ đưa vào ngữ cảnh tối đa một tin cũ và không dùng câu trả lời trước làm dữ kiện ở bước này.
+- Xóa lịch sử đặt lại cảm xúc và kế hoạch, giữ ghi chú và bộ đếm Jev. Xóa một ghi chú không xóa những chỗ từng đề cập tới nội dung đó trong lịch sử. Bản sao SQLite trong `backups/` không mã hóa, cần giữ riêng tư. Tệp tính cách tùy chỉnh cần sao lưu riêng.
+- Máy chủ chỉ lắng nghe trên `127.0.0.1`, kiểm tra Host, Origin và kiểu JSON. Mây kiểm tra model qua `/api/show`, từ chối cờ model từ xa và tên chứa `cloud`. Chỉ nên dùng máy chủ Ollama cục bộ đáng tin cậy. Ứng dụng không cách ly dữ liệu khỏi các chương trình khác chạy dưới cùng tài khoản.
+
+## So sánh cách đáp
+
+`/api/compare` nhận một trạng thái cảm xúc và bộ tính cách thử nghiệm. Hai lượt sinh chạy lần lượt với cùng model, ngữ cảnh gần đây và seed 2301. Lượt đầu dùng chỉ dẫn chung, lượt sau thêm hướng dẫn từ kế hoạch. Phép thử bỏ qua bước đánh giá sự kiện, không gọi Jev và không ghi lịch sử. Cùng seed vẫn có thể cho kết quả khác tùy môi trường chạy.
 
 ## HTTP cho giao diện
 
 | Phương thức | Đường dẫn | Dữ liệu |
 |---|---|---|
-| GET | /api/state | Trạng thái hiện tại |
-| POST | /api/chat | `{ "text": "Xin chào", "provider": "ollama" }`, dùng provider từ state |
-| POST | /api/remember | `{ "text": "Mình thích nhạc jazz" }` |
-| POST | /api/forget | `{ "id": 1 }` |
-| POST | /api/clear | `{}`, xóa toàn bộ lượt và cảm xúc, giữ ghi chú |
+| GET | `/api/state` | Model, nguồn đánh giá, lịch sử, ghi chú, cảm xúc, tính cách, kế hoạch gần nhất và thông báo |
+| POST | `/api/chat` | `text` từ 1–1.500 ký tự, `provider` lấy từ trạng thái, tùy chọn `stream` |
+| POST | `/api/compare` | `text`, đủ 17 giá trị `emotions` và tám giá trị `personality` trong khoảng 0–1. Trả về `baseline`, `variant` và `plan` |
+| POST | `/api/remember` | `text` từ 1–160 ký tự |
+| POST | `/api/forget` | `id` của ghi chú |
+| POST | `/api/clear` | `{}` để xóa các lượt trò chuyện |
 
-Mỗi phản hồi thành công trả về model, provider, messages, memories, emotions và notice. Chỉ xử lý một yêu cầu ghi tại một thời điểm. Khi bận trả 409. Lỗi dữ liệu trả 400, lỗi truy cập 403 và sự cố model trả 502. Giao diện hiển thị văn bản thuần, không diễn giải HTML do model tạo.
+Các yêu cầu POST dùng JSON và chạy lần lượt. Nếu máy chủ đang bận, yêu cầu tiếp theo nhận 409. Với `stream: true`, mỗi dòng NDJSON mang một đoạn `delta`, rồi kết thúc bằng `state` hoặc `error`. Giao diện cần đọc dòng cuối ngay cả khi HTTP đã trả 200.

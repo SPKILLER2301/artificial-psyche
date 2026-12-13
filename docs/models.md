@@ -93,4 +93,4 @@ Tham khảo [ngữ cảnh Ollama](https://docs.ollama.com/context-length), [phâ
 
 ## Kết quả thử chức năng ban đầu
 
-Trong môi trường Linux dùng CPU, Ollama 0.11.10 và ngữ cảnh 4096, `qwen3:0.6b` nhận được ghi chú nhưng có lần bỏ qua khi trả lời. Sau khi chỉnh cách đưa ghi chú vào prompt, `qwen3:1.7b` nhắc đúng tên Bắp trong hai lần thử liên tiếp. Đây là ví dụ kiểm tra đường truyền dữ liệu, chưa đủ để suy ra tỷ lệ chính xác. Chưa đo bản 4B trên RTX 3050 Laptop. Hãy thử nhiều câu khác nhau, bao gồm câu hỏi không có đáp án trong ghi chú.
+Trong môi trường Linux dùng CPU, Ollama 0.11.10 và ngữ cảnh 4096, `qwen3:0.6b` nhận được ghi chú nhưng có lần bỏ qua khi trả lời. Khi thử v0.2 với `qwen3:1.7b`, cùng câu “Tôi về rồi.” cho lời đáp khác nhau khi chọn Vui, Buồn và Tò mò. Model đôi lúc vẫn hỏi thêm dù kế hoạch là dừng, hoặc nhầm chủ thể của ghi chú. Hãy kiểm tra cả dữ kiện lẫn giọng điệu bằng nhiều câu khác nhau trên máy của bạn. Chưa đo v0.2 với model 4B trên RTX 3050 Laptop.
