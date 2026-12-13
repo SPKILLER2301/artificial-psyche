@@ -90,3 +90,7 @@ $body = [Text.Encoding]::UTF8.GetBytes($payload)
 Nếu gặp lỗi thiếu bộ nhớ, đóng ứng dụng dùng GPU, giảm tải bằng `rules` hoặc chọn model nhẹ hơn. Tăng `NUM_CTX` giúp chứa thêm ngữ cảnh mỗi lần gọi và tốn thêm bộ nhớ. Nó không thay đổi lượng ký ức lưu trên ổ đĩa.
 
 Tham khảo [ngữ cảnh Ollama](https://docs.ollama.com/context-length), [phân bổ CPU/GPU](https://docs.ollama.com/faq) và [đơn vị thời gian trong API chat](https://docs.ollama.com/api/chat).
+
+## Kết quả thử chức năng ban đầu
+
+Trong môi trường Linux dùng CPU, Ollama 0.11.10 và ngữ cảnh 4096, `qwen3:0.6b` nhận được ghi chú nhưng có lần bỏ qua khi trả lời. Sau khi chỉnh cách đưa ghi chú vào prompt, `qwen3:1.7b` nhắc đúng tên Bắp trong hai lần thử liên tiếp. Đây là ví dụ kiểm tra đường truyền dữ liệu, chưa đủ để suy ra tỷ lệ chính xác. Chưa đo bản 4B trên RTX 3050 Laptop. Hãy thử nhiều câu khác nhau, bao gồm câu hỏi không có đáp án trong ghi chú.
