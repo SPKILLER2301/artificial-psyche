@@ -40,6 +40,7 @@ test('disk state survives restarts and a portable SQLite snapshot, independently
   t.after(() => rmSync(dir, { recursive: true }));
   const file = join(dir, 'data/psyche.sqlite');
   const first = new Store(file);
+  first.setVoice('tsundere');
   first.save('xin chào', 'chào bạn', { ...decay(), surprise: 0.83 }, 100);
   assert.ok(first.remember('Mèo tên Bắp'));
   assert.ok(first.reserve(1));
@@ -48,6 +49,7 @@ test('disk state survives restarts and a portable SQLite snapshot, independently
   const output = execFileSync(process.execPath, [fileURLToPath(new URL('../src/backup.ts', import.meta.url))],
     { cwd:dir, encoding:'utf8' });
   const copy = new Store(join(dir, output.match(/backups\/[^ ]+\.sqlite/)![0]));
+  assert.equal(copy.voice(),'tsundere');
   assert.equal(copy.memories()[0]?.text,'Mèo tên Bắp');
   assert.equal(copy.messages()[1]?.content,'chào bạn');
   copy.db.close();
@@ -84,4 +86,23 @@ test('a prior celebration never instructs the model to celebrate a loss', () => 
   const cue = planResponse(state, readConfig({}).personality, 'mình buồn', { emotion:'concern', intensity:2, uncertain:false }).instruction;
   assert.match(cue,/lắng nghe/);
   assert.doesNotMatch(cue,/Chia vui/);
+});
+
+test('an existing version 2 database without preferences keeps its turns and notes', t => {
+  const dir = mkdtempSync(join(tmpdir(),'may-version2-'));
+  t.after(() => rmSync(dir,{recursive:true}));
+  const file = join(dir,'psyche.sqlite');
+  const before = new Store(file);
+  before.remember('Một ghi chú cũ');
+  const plan = planResponse(decay(), readConfig({}).personality, 'Tôi về rồi.');
+  before.save('Tôi về rồi.', 'Chào bạn!',decay(),100,plan);
+  before.db.exec('DROP TABLE preferences');
+  before.db.close();
+  const after = new Store(file);
+  assert.equal(after.voice(),'classic');
+  after.setVoice('tsundere');
+  assert.deepEqual(after.latestPlan(),plan);
+  assert.equal(after.memories()[0]?.text,'Một ghi chú cũ');
+  assert.equal(after.messages()[1]?.content,'Chào bạn!');
+  after.db.close();
 });

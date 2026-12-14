@@ -23,7 +23,7 @@ export type Appraisal = {
   intensity: number;
   uncertain: boolean;
 };
-export type Provider = 'rules' | 'ollama' | 'jev';
+export type Provider = 'rules' | 'ollama' | 'jev' | 'systemone';
 
 type DecisionConfig = {
   provider: Provider;
@@ -75,18 +75,20 @@ const cues: Partial<Record<Appraisal['emotion'], string[]>> = {
   sadness: ['qua doi', 'mat nguoi than', 'chia tay', 'vinh biet', 'passed away', 'lost my friend'],
   frustration: ['van khong chay duoc', 'loi lap di lap lai', 'thu mai khong duoc', 'still broken', 'same error again'],
   disappointment: ['du an bi huy', 'that vong', 'lo hen', 'project was cancelled', 'fell through'],
-  concern: ['buon', 'met moi', 'hoi met', 'minh met', 'toi met', 'lo lang', 'that bai', 'stress', 'sad', 'worried', 'lost'],
+  concern: ['buon', 'met moi', 'hoi met', 'minh met', 'toi met', 'anh met', 'em met', 'rat met',
+    'met qua', 'met lam', 'kiet suc', 'phien phuc', 'ganh nang', 'vo dung', 'lo lang',
+    'that bai', 'stress', 'sad', 'worried', 'lost'],
   disgust: ['ghe tom', 'kinh tom', 'do an bi thiu', 'disgusting', 'rotten food'],
   relief: ['an toan roi', 'thoat nan', 'nhe nhom', 'qua khoi', 'safe now', 'out of danger'],
   pride: ['chung ta lam duoc', 'chung ta da lam duoc', 'chung ta da hoan thanh', 'we did it', 'we finished'],
   affection: ['cam on may', 'cam on ban', 'quy ban', 'la ban tot', 'thank you', 'dear friend'],
   excitement: ['hao huc', 'nong long', 'sap ra mat', 'excited', 'can t wait'],
   surprise: ['bat ngo', 'khong ngo', 'surprise', 'unexpected'],
-  joy: ['vui', 'thanh cong', 'hoan thanh', 'lam duoc roi', 'thi dau roi', 'happy', 'succeeded', 'won'],
+  joy: ['vui', 'thanh cong', 'hoan thanh', 'lam duoc roi', 'vua lam duoc', 'da lam duoc', 'tuyet voi', 'thi dau roi', 'happy', 'succeeded', 'won'],
   curiosity: ['tai sao', 'the nao', 'to mo', 'why', 'how'],
 };
 
-function byRules(text: string): Appraisal {
+function byRules(text: string, previous?: string): Appraisal {
   const words = ' ' + text.normalize('NFD').toLowerCase().replace(/đ/g, 'd')
     .replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ') + ' ';
   const unknown: Appraisal = { emotion: 'calm', intensity: 0, uncertain: true };
@@ -94,8 +96,9 @@ function byRules(text: string): Appraisal {
   if (/ (?:vui long|neu nhu|gia su|khong phai la khong|khong phai khong|not unhappy|what if) /.test(words)) {
     return unknown;
   }
-  const negated = / (?:khong|chang|chua|dau co|not|never|isn t|wasn t|didn t) (?:he |con |thay |cam thay |the |phai |duoc |really |at all ){0,3}$/;
+  const negated = / (?:khong|chang|chua|dau co|not|never|isn t|wasn t|didn t) (?:he |con |thay |cam thay |the |phai |duoc |minh |la |mot |nguoi |rat |cuc ky |really |at all ){0,5}$/;
   const matches = new Set<Appraisal['emotion']>();
+  if (/ (?:khong|chua|chang) (?:the )?lam duoc /.test(words)) matches.add('concern');
   for (const [emotion, phrases] of Object.entries(cues)) {
     for (const phrase of phrases) {
       const pos = words.indexOf(' ' + phrase + ' ');
@@ -112,6 +115,14 @@ function byRules(text: string): Appraisal {
   if (matches.has('pride')) matches.delete('joy');
   if (matches.has('sadness')) matches.delete('concern');
   const first = matches.values().next().value;
+  // Only look back for a playful change of subject. A refusal alone is not an invitation.
+  if (!first && previous && / (?:khong (?:ke|noi)|bi mat|do em|doan xem) /.test(words)
+    && /[:=]\)+|😄|😂|😜|🤭|\b(?:haha|hihi)\b/iu.test(text)) {
+    const prior = byRules(previous);
+    if (!prior.uncertain && ['joy', 'pride', 'excitement'].includes(prior.emotion)) {
+      return { emotion: 'curiosity', intensity: 1, uncertain: false };
+    }
+  }
   if (!first) return text.includes('?') ? { emotion: 'curiosity', intensity: 1, uncertain: true } : unknown;
   const uncertain = matches.size > 1 || / (?:co le|hinh nhu|maybe|perhaps) /.test(words)
     || (text.includes('?') && first !== 'curiosity');
@@ -146,15 +157,15 @@ function validate(data: unknown): Appraisal {
   return { emotion: emotion as Appraisal['emotion'], intensity, uncertain };
 }
 
-function parseJev(data: unknown): Appraisal {
+function parseSystemOne(data: unknown): Appraisal {
   const answers = record(record(data).answers);
   const choice = record(answers.emotion);
   const score = record(answers.intensity);
   const noul = record(answers.uncertain);
   if (choice.type !== 'choice' || score.type !== 'score' || noul.type !== 'noul') {
-    throw new Error('Jev trả về sai loại câu trả lời.');
+    throw new Error('System One trả về sai loại câu trả lời.');
   }
-  // Jev's score is continuous. Confidence is not emotional intensity.
+  // The score is continuous. Confidence is not emotional intensity.
   return validate({
     emotion: choice.choice,
     intensity: Math.round(bounded(score.score, levels.length - 1)),
@@ -162,16 +173,25 @@ function parseJev(data: unknown): Appraisal {
   });
 }
 
-export async function assess(text: string, config: DecisionConfig, signal: AbortSignal): Promise<Appraisal> {
+export async function assess(text: string, config: DecisionConfig, signal: AbortSignal,
+  previous?: string): Promise<Appraisal> {
   signal.throwIfAborted();
-  if (config.provider === 'rules') return byRules(text);
+  if (config.provider === 'rules') return byRules(text, previous);
   const jev = config.provider === 'jev';
   if (jev && !config.jevKey.trim()) throw new Error('Thiếu khóa API Jev.');
 
-  const endpoint = jev ? 'https://api.typesafe.ai/v1/systemone' : config.ollamaUrl + '/api/chat';
+  const systemOne = jev || config.provider === 'systemone';
+  const endpoint = (jev ? 'https://api.typesafe.ai' : config.ollamaUrl)
+    + (systemOne ? '/v1/systemone' : '/api/chat');
+  // The previous user message is local-only. Keep both turns separate from instructions.
+  const state = !jev && previous
+    ? JSON.stringify({ previousUserMessageForContextOnly: previous, currentUserMessageToEvaluate: text })
+    : text;
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (jev) headers.Authorization = 'Bearer ' + config.jevKey;
-  const payload = jev ? { model: 'jev-latest', state: text, questions } : {
+  const payload = systemOne ? {
+    model: jev ? 'jev-latest' : config.decisionModel, state, questions,
+  } : {
     model: config.decisionModel,
     stream: false,
     think: false,
@@ -184,7 +204,7 @@ export async function assess(text: string, config: DecisionConfig, signal: Abort
           + '. Rate intensity independently of confidence on an integer scale from 0 (neutral) to 4 (exceptionally strong). '
           + 'Set uncertain to true when the intent is ambiguous.',
       },
-      { role: 'user', content: text },
+      { role: 'user', content: state },
     ],
   };
   try {
@@ -193,7 +213,7 @@ export async function assess(text: string, config: DecisionConfig, signal: Abort
     });
     if (!response.ok) throw new Error('HTTP ' + response.status);
     const data: unknown = await response.json();
-    if (jev) return parseJev(data);
+    if (systemOne) return parseSystemOne(data);
     const content = record(record(data).message).content;
     if (typeof content !== 'string') throw new Error('Thiếu nội dung.');
     return validate(JSON.parse(content));

@@ -43,7 +43,7 @@ test('Ollama receives local schema, no key, and validates the result', async t =
 test('Jev sends the current text and static questions only; rounds score separately', async t => {
   const network = t.mock.method(globalThis, 'fetch', async () => Response.json({ answers }));
   const extra = { ...jev, history: ['private'], memory: 'private' };
-  assert.deepEqual(await assess('tin vui', extra, signal), good);
+  assert.deepEqual(await assess('tin vui', extra, signal, 'private prior message'), good);
   const [url, options] = network.mock.calls[0]!.arguments;
   assert.equal(url, 'https://api.typesafe.ai/v1/systemone');
   assert.equal(new Headers(options?.headers).get('Authorization'), 'Bearer test-only');
@@ -127,4 +127,57 @@ test('negation, conflict, uncertainty and intensity remain distinct', async () =
   assert.equal((await rule('Mình vừa vui vừa buồn')).uncertain, true);
   assert.deepEqual(await rule('Co le minh rat vui'), { emotion: 'joy', intensity: 3, uncertain: true });
   assert.deepEqual(await rule('Minh hoi vui'), { emotion: 'joy', intensity: 1, uncertain: false });
+});
+
+test('rules distinguish good news, teasing, refusal and self-doubt in anh/em chat', async () => {
+  const rule = (text: string, previous?: string) => assess(text, { ...config, provider: 'rules' }, signal, previous);
+  const news = 'Anh vừa làm được một chuyện cực kỳ tuyệt vời';
+  assert.deepEqual(await rule(news), { emotion: 'joy', intensity: 3, uncertain: false });
+  const teasing = 'Thôi, không kể đâu :))';
+  assert.equal((await rule(teasing, news)).emotion, 'curiosity');
+  assert.equal((await rule(teasing, 'Anh không vui')).emotion, 'calm');
+  assert.equal((await rule('Anh không kể đâu', news)).emotion, 'calm');
+  for (const text of ['Anh mệt', 'Anh thay minh phien phuc', 'Anh buồn', 'Em mệt quá']) {
+    assert.equal((await rule(text, news)).emotion, 'concern', text);
+  }
+  for (const text of ['Anh không mệt', 'Anh không buồn', 'Anh chẳng thấy mình phiền phức']) {
+    assert.equal((await rule(text, news)).emotion, 'calm', text);
+  }
+  assert.notEqual((await rule('Anh không làm được chuyện gì tuyệt vời')).emotion, 'joy');
+});
+
+test('local System One uses Tev1 with the same questions as Jev, local context and no key', async t => {
+  const local = { ...config, provider: 'systemone', decisionModel: 'tev1' } as const;
+  const network = t.mock.method(globalThis, 'fetch', async () => Response.json({ answers }));
+  assert.deepEqual(await assess('new', local, signal, 'earlier'), good);
+  await assess('new', jev, signal, 'earlier');
+  const [url, options] = network.mock.calls[0]!.arguments;
+  assert.equal(url, config.ollamaUrl + '/v1/systemone');
+  assert.equal(options?.method, 'POST');
+  assert.equal(options?.redirect, 'error');
+  assert.equal(new Headers(options?.headers).has('Authorization'), false);
+  const body = JSON.parse(String(options?.body));
+  const external = JSON.parse(String(network.mock.calls[1]!.arguments[1]?.body));
+  assert.equal(body.model, 'tev1');
+  assert.equal(external.state, 'new');
+  assert.deepEqual(body.questions, external.questions);
+  assert.deepEqual(Object.values(JSON.parse(body.state)), ['earlier', 'new']);
+  assert.doesNotMatch(String(options?.body), /test-only/);
+});
+
+test('Ollama local chat also receives the previous user text as data', async t => {
+  const network = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ message: { content: JSON.stringify(good) } }));
+  await assess('new', config, signal, 'earlier');
+  const body = JSON.parse(String(network.mock.calls[0]!.arguments[1]?.body));
+  assert.deepEqual(Object.values(JSON.parse(body.messages[1].content)), ['earlier', 'new']);
+});
+
+test('local System One rejects malformed responses without retrying through Jev', async t => {
+  const local = { ...config, provider: 'systemone', jevKey: '' } as const;
+  const network = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ answers: { ...answers, intensity: { type: 'score', score: 5 } } }));
+  await assert.rejects(assess('new', local, signal), /Ollama/);
+  assert.equal(network.mock.callCount(), 1);
+  assert.equal(network.mock.calls[0]!.arguments[0], config.ollamaUrl + '/v1/systemone');
 });

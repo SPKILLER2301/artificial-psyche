@@ -1,3 +1,4 @@
+import { fold, isWritingRequest, refusesTopic, type Rapport } from './voice.ts';
 import type { Appraisal } from './decision.ts';
 import { defaultPersonality, type Personality } from './personality.ts';
 
@@ -61,11 +62,14 @@ const upbeat: Emotion[] = ['joy', 'excitement', 'pride', 'relief'];
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 
 export type Plan = {
+  rapport?: Rapport;
+  voiceStyle?: string;
   primary: Emotion;
   intensity: number;
   secondary: Emotion | null;
   action: 'Chỉ lắng nghe' | 'Nêu quan điểm riêng' | 'Lắng nghe và chia sẻ' | 'Hỏi một chi tiết'
-    | 'Trả lời trực tiếp' | 'Đùa nhẹ' | 'Bày tỏ cảm xúc' | 'Đáp ngắn gọn';
+    | 'Trả lời trực tiếp' | 'Đùa nhẹ' | 'Bày tỏ cảm xúc' | 'Đáp ngắn gọn'
+    | 'Trêu nhẹ' | 'Gợi chuyện' | 'Tôn trọng ý muốn' | 'Trấn an';
   ask: boolean;
   mood: string;
   impulses: Record<string, number>;
@@ -74,11 +78,13 @@ export type Plan = {
 
 export function planResponse(s: Emotions, p: Personality, text: string, event?: Appraisal,
   lastAsked = false): Plan {
-  const words = text.normalize('NFD').toLowerCase().replace(/đ/g,'d').replace(/\p{M}/gu,'');
-  const listen = /\b(?:chi (?:can |muon )?(?:(?:ban|may) )?(?:lang nghe|nghe (?:minh|toi|tui|thoi)|tam su|duoc lang nghe)|dung (?:dua )?(?:loi khuyen|khuyen)|khong (?:can|muon) (?:nghe )?loi khuyen|just listen)\b/.test(words);
-  const invites = /hoi (minh|toi|tui|them)|dat (mot )?cau hoi|ask me/.test(words);
-  const refuses = /(?:dung|khoi|khong (?:can|duoc|muon)) (?:ban )?(?:dat cau )?hoi|(?:do not|don't) ask/.test(words);
-  const opinion = /\b(?:(?:ban|may) nghi (?:sao|gi|the nao|rang|la)|theo (?:ban|may)|dong y khong|y kien|phan bien|co nen|what do you think)\b/.test(words);
+  const words = fold(text);
+  const personal = !isWritingRequest(text);
+  const listen = personal && /\b(?:chi (?:can |muon )?(?:(?:ban|em|may|co nguoi) )?(?:lang nghe|nghe (?:minh|toi|tui|anh|thoi)|tam su|duoc lang nghe|ngoi (?:ben|canh)|o ben)|nghe anh ke (?:thoi|mot chut)|dung (?:dua )?(?:loi khuyen|khuyen)|khong (?:can|muon) (?:nghe )?loi khuyen|just listen)\b/.test(words);
+  const invites = /\b(?:hoi (?:minh|toi|tui|anh|them)|dat (?:mot )?cau hoi|ask me)\b/.test(words);
+  const decline = personal && refusesTopic(words);
+  const refuses = decline || /(?:dung|khoi|khong (?:can|duoc|muon)) (?:(?:ban|em|may) )?(?:dat cau )?hoi|(?:do not|don't) ask/.test(words);
+  const opinion = /\b(?:(?:ban|em|may) nghi (?:sao|gi|the nao|rang|la)|theo (?:ban|em|may)|dong y khong|y kien|phan bien|co nen|what do you think)\b/.test(words);
   const question = text.includes('?') || /\b(?:ten gi|co nho|bao nhieu|khi nao|o dau|tai sao|la gi|cach nao)\b/.test(words);
   const current = event && event.intensity > 0 && event.emotion !== 'calm' ? event.emotion : undefined;
   const rank = (k: Emotion) => s[k] * (k === 'calm' ? 0.65 : 1) + (current === k ? 0.38 : 0);
@@ -102,26 +108,26 @@ export function planResponse(s: Emotions, p: Personality, text: string, event?: 
     : energy > 0.62 ? 'Sôi nổi' : warmth > 0.42 ? 'Ấm áp' : 'Bình thản';
 
   const expression = clamp(intensity * (0.32 + p.expressiveness * 0.68) * (0.85 + 0.2 * p.sensitivity) * (event?.uncertain ? 0.65 : 1));
-  const play = delicate || question || opinion ? 0 : p.playfulness * warmth * (1 - tension);
+  const play = refuses || delicate || question || opinion ? 0 : p.playfulness * warmth * (1 - tension);
   const explore = clamp(p.curiosity * s.curiosity + 0.2 * s.surprise);
   const support = listen ? 1 : clamp(p.empathy * (tension + 0.15));
   const challenge = opinion && !listen ? clamp(0.55 * p.independence + 0.3 * p.directness + 0.15 * s.frustration) : 0;
   const query = refuses || listen ? 0 : invites ? 1 : lastAsked || question ? 0 :
     clamp(p.questionFrequency * 0.55 + 0.58 * explore - 0.35 * support);
   const ask = query >= 0.55;
-  const action = listen ? 'Chỉ lắng nghe' : challenge > 0.55 ? 'Nêu quan điểm riêng'
+  const action = listen ? 'Chỉ lắng nghe' : decline ? 'Tôn trọng ý muốn' : challenge > 0.55 ? 'Nêu quan điểm riêng'
     : delicate && support > 0.4 ? 'Lắng nghe và chia sẻ'
     : ask ? 'Hỏi một chi tiết' : question ? 'Trả lời trực tiếp' : play > 0.46 ? 'Đùa nhẹ'
     : expression > 0.52 ? 'Bày tỏ cảm xúc' : 'Đáp ngắn gọn';
   const impulses = { 'Biểu cảm': expression, 'Hỏi thêm': query, 'Khám phá': explore,
     'An ủi': support, 'Tinh nghịch': play, 'Phản biện': challenge };
-  const greeting = /^(?:(?:minh|toi|tui|to) (?:da )?(?:ve|den|toi|ve nha) roi|(?:xin )?chao(?: ban| may)?|hello|hi|ngu ngon|tam biet)[.!…\s]*$/.test(words);
+  const greeting = /^(?:(?:minh|toi|tui|to|anh) (?:da )?(?:ve|den|toi|ve nha) roi|(?:xin )?chao(?: ban| may| em)?|hello|hi|ngu ngon|tam biet)[.!…\s]*$/.test(words);
   const brief = listen || greeting;
   const tone = listen ? 'Chỉ lắng nghe. Đáp lại thật ngắn để bạn biết mình đang nghe, không đưa lời khuyên.'
     : primary === 'joy' && question ? 'Chia vui và trả lời thẳng vào câu hỏi.'
     : primary === 'joy' && action === 'Đùa nhẹ' && expression > 0.65 ? 'Chia vui, đáp hồ hởi, tinh nghịch như bạn thân.'
     : cues[primary][1];
-  const instruction = [
+  const instruction = decline && !listen ? 'Dừng chủ đề này. Đáp ngắn, không dò hỏi, không gây áp lực.' : [
     tone,
     !listen && expression < 0.33 && 'Biểu lộ kín đáo.',
     !listen && expression > 0.65 && action !== 'Đùa nhẹ' && !ask && 'Thể hiện rõ qua nhịp câu.',

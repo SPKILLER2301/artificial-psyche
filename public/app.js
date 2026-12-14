@@ -3,6 +3,11 @@
 const byId = id => document.getElementById(id);
 const input = byId('input');
 const side = byId('side');
+const voice = byId('voice');
+const familiarity = { new: 'Mới quen', familiar: 'Đã quen', close: 'Thân thiết' };
+const welcomeCopy = [...document.querySelectorAll('[data-tsundere]')].map(element => ({
+  element, classic: element.dataset.prompt ?? element.textContent
+}));
 const mobile = matchMedia('(max-width:850px)');
 const labels = {
   joy: 'Niềm vui', calm: 'Bình yên', curiosity: 'Tò mò',
@@ -42,6 +47,7 @@ document.addEventListener('keydown', event => {
 
 function controls() {
   const locked = busy || !state;
+  voice.disabled = locked;
   byId('submit').disabled = locked || !input.value.trim();
   byId('clear').disabled = locked || !state.messages.length;
   byId('add').disabled = locked;
@@ -72,8 +78,16 @@ function renderMessages() {
   byId('messages').replaceChildren(...messages);
 }
 function render() {
+  voice.value = state.voice ?? 'classic';
+  byId('familiarity').hidden = state.voice !== 'tsundere';
+  byId('familiarity').textContent = familiarity[state.familiarity] ?? familiarity.new;
+  for (const {element, classic} of welcomeCopy) {
+    const copy = state.voice === 'tsundere' ? element.dataset.tsundere : classic;
+    if (element.hasAttribute('data-prompt')) element.dataset.prompt = copy;
+    else element.textContent = copy;
+  }
   byId('model').textContent = byId('side-model').textContent = state.model;
-  const methods = { rules: 'Quy tắc cục bộ', ollama: 'Ollama', jev: 'Jev' };
+  const methods = { rules: 'Quy tắc cục bộ', ollama: 'Ollama', systemone: 'Ollama · System One', jev: 'Jev' };
   byId('method').textContent = 'Mô phỏng cảm xúc · ' + methods[state.provider];
   byId('privacy').textContent = state.provider === 'jev'
     ? 'Jev gửi tin nhắn hiện tại tới TypeSafe.'
@@ -113,7 +127,9 @@ async function request(action, data) {
   controls();
   const chat = action === 'chat';
   const notes = action === 'remember' || action === 'forget';
-  byId('error').textContent = byId('side-error').textContent = '';
+  const changingVoice = action === 'voice';
+  const error = byId(changingVoice ? 'voice-error' : notes ? 'side-error' : 'error');
+  byId('voice-error').textContent = byId('error').textContent = byId('side-error').textContent = '';
   byId('notice').textContent = '';
   if (chat) {
     byId('welcome').hidden = true;
@@ -135,7 +151,7 @@ async function request(action, data) {
     const streamed = chat && response.ok && response.headers.get('content-type')?.includes('application/x-ndjson');
     const result = streamed ? await readReply(response) : await response.json();
     if (!response.ok || result.error) {
-      byId(notes ? 'side-error' : 'error').textContent = result.error || 'Có lỗi xảy ra. Bạn thử lại nhé.';
+      error.textContent = result.error || 'Có lỗi xảy ra. Bạn thử lại nhé.';
       return;
     }
     state = result;
@@ -147,7 +163,7 @@ async function request(action, data) {
     render();
     renderMessages();
   } catch {
-    byId(notes ? 'side-error' : 'error').textContent = 'Không kết nối được với ứng dụng. Hãy kiểm tra máy chủ và tải lại trang.';
+    error.textContent = 'Không kết nối được với ứng dụng. Hãy kiểm tra máy chủ và tải lại trang.';
   } finally {
     byId('partial')?.remove();
     if (chat && byId('pending')) {
@@ -158,8 +174,12 @@ async function request(action, data) {
     byId('thinking').hidden = true;
     if (!state || !state.messages.length) byId('welcome').hidden = false;
     controls();
+    if (changingVoice) {
+      voice.value = state.voice ?? 'classic';
+      if (!side.hidden && document.activeElement === document.body) voice.focus();
+    }
     if (chat && !mobile.matches) input.focus();
-    if (!notes && state?.messages.length) scrollEnd();
+    if (!notes && !changingVoice && state?.messages.length) scrollEnd();
   }
 }
 
@@ -170,6 +190,7 @@ function showEditor(open) {
   byId('add').querySelector('use').setAttribute('href', open ? '#x' : '#plus');
   if (open) byId('memory').focus();
 }
+voice.onchange = () => request('voice', {voice: voice.value});
 byId('add').onclick = () => showEditor(byId('remember').hidden);
 byId('memory').oninput = input.oninput = controls;
 byId('remember').onsubmit = event => {
@@ -178,7 +199,7 @@ byId('remember').onsubmit = event => {
   if (text) request('remember', {text});
 };
 byId('clear').onclick = () => {
-  if (confirm('Xóa toàn bộ trò chuyện và đặt lại cảm xúc của Mây? Ký ức bạn đã lưu vẫn được giữ lại.')) {
+  if (confirm('Xóa toàn bộ trò chuyện và đặt lại cảm xúc, mức thân thiết và lựa chọn trêu đùa? Mây vẫn giữ cách xưng hô và ký ức bạn đã lưu.')) {
     request('clear', {});
   }
 };
@@ -330,7 +351,7 @@ for (const button of presets) {
 }
 byId('reset-trial').onclick = resetTrial;
 byId('playground').onclick = () => {
-  sample.value = sample.defaultValue;
+  sample.value = state.voice === 'tsundere' ? 'Anh về rồi.' : sample.defaultValue;
   lab.querySelectorAll('details').forEach(details => details.open = false);
   resetTrial();
   lab.showModal();

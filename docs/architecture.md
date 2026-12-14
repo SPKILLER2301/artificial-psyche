@@ -1,4 +1,4 @@
-# Kiến trúc Mây 0.2
+# Kiến trúc Mây 0.3
 
 Mây phục vụ một người và một cuộc trò chuyện trên máy cá nhân. Node 24 chạy TypeScript, phục vụ giao diện HTML/CSS/JavaScript và lưu dữ liệu bằng SQLite. Ollama tạo câu trả lời. Đổi model hội thoại vẫn giữ nguyên dữ liệu trên đĩa.
 
@@ -6,33 +6,39 @@ Mây phục vụ một người và một cuộc trò chuyện trên máy cá nh
 flowchart TD
   UI[Trình duyệt] --> API[Node HTTP]
   API --> Check[Kiểm tra model trên máy]
-  Check --> D[Đánh giá tin mới bằng Ollama, quy tắc hoặc Jev]
+  Check --> D[Đánh giá tin mới bằng Ollama, System One, quy tắc hoặc Jev]
   D --> E[Cập nhật 17 mức cảm xúc]
   SQL[(SQLite)] -->|Trạng thái trước| E
   P[Tính cách] --> E
   P --> Plan[Chọn cách đáp]
+  SQL -->|Cách xưng hô và mức thân thiết| Plan
   E --> Plan
   Plan --> Chat[Ollama hội thoại]
   SQL -->|Ghi chú và lịch sử liên quan| Chat
-  Chat -->|Từng đoạn văn bản| UI
+  Chat -->|Lời đáp| UI
   Chat -->|Lượt hoàn tất| SQL
 ```
 
 ## Một lượt trò chuyện
 
-1. **Đánh giá sự kiện.** `src/decision.ts` chỉ xét tin mới. Khi người dùng nói “Mình buồn”, Mây có thể thấy lo cho họ. `Appraisal` gồm phản ứng nổi bật của Mây (`emotion`), cường độ nguyên từ 0 đến 4 (`intensity`) và dấu hiệu mơ hồ (`uncertain`). Đây là mô phỏng, không dùng để chẩn đoán người dùng.
+1. **Đánh giá sự kiện.** `src/decision.ts` đánh giá tin hiện tại. Các nguồn cục bộ có thể dùng thêm tin ngay trước đó của người dùng làm ngữ cảnh. Khi người dùng nói “Mình buồn”, Mây có thể phản ứng bằng sự lo lắng. `Appraisal` gồm phản ứng nổi bật của Mây (`emotion`), cường độ nguyên từ 0 đến 4 (`intensity`) và dấu hiệu mơ hồ (`uncertain`). Đây là mô phỏng, không dùng để chẩn đoán người dùng.
 2. **Cập nhật trạng thái.** `src/emotion.ts` tính mức cảm xúc còn lại sau khoảng nghỉ, rồi thêm tác động của sự kiện. Nhiều cảm xúc có thể cùng tồn tại.
-3. **Chọn cách đáp.** `planResponse` kết hợp trạng thái, tính cách, tin mới và việc Mây vừa hỏi ở lượt trước. Kế hoạch gồm cảm xúc chính, sắc thái phụ nếu phù hợp, tâm trạng, cách đáp và quyết định hỏi thêm. Yêu cầu chỉ lắng nghe được ưu tiên. Tâm trạng được tính từ trạng thái hiện tại mỗi lượt.
+3. **Chọn cách đáp.** `planResponse` kết hợp trạng thái, tính cách, tin mới và việc Mây vừa hỏi ở lượt trước. Kế hoạch gồm cảm xúc chính, sắc thái phụ nếu phù hợp, tâm trạng, cách đáp và quyết định hỏi thêm. `stylePlan` trong `src/voice.ts` điều chỉnh kế hoạch cho chế độ Anh / em. Yêu cầu chỉ lắng nghe được ưu tiên.
 4. **Viết và lưu.** `src/chat.ts` gửi cho model hướng dẫn định tính về cách biểu lộ, chẳng hạn “kín đáo, ít lời”. Các mức phần trăm trên giao diện không được đưa vào hướng dẫn. Sau khi Ollama trả lời xong, một lần ghi lưu cả hai tin, trạng thái và kế hoạch. Nếu luồng bị ngắt giữa chừng, phần chữ đã hiện có thể chưa được lưu. Khi Ollama kết thúc vì chạm giới hạn độ dài, Mây lưu phần đã trả lời và báo cho người dùng.
 
-Nếu dự định là dừng, chat thông thường lọc một số lời mời hỏi thêm ở cuối câu trả lời như “Bạn có muốn kể thêm không?”. Bộ lọc chỉ xét phần sau một câu đã hoàn thành và bỏ qua một số yêu cầu viết, dịch hoặc trích dẫn. Đây là quy tắc theo cụm từ, có thể bỏ sót hoặc nhận nhầm. Chế độ **Thử cảm xúc** giữ nguyên văn kết quả để quan sát tác dụng của hướng dẫn.
+Nếu dự định là dừng, chat thông thường lọc một số lời mời hỏi thêm ở cuối câu trả lời như “Anh có muốn kể thêm không?”. Bộ lọc chỉ xét phần sau một câu đã hoàn thành và bỏ qua một số yêu cầu viết, dịch hoặc trích dẫn. Đây là quy tắc theo cụm từ, có thể bỏ sót hoặc nhận nhầm.
 
-### Ba nguồn đánh giá
+Trong chế độ Anh / em, Mây đặt chỉ dẫn cho lượt hiện tại cạnh tin nhắn mới nhất khi gửi cho model chat. Một số chỉ dẫn có câu ví dụ. Nếu model vừa dùng nguyên câu đó trong ngữ cảnh gần nhất, Mây bỏ ví dụ ở lần sau. Chỉ dẫn không thay đổi nội dung tin gốc lưu trong lịch sử.
+
+Với tin trò chuyện thường ngày dài tối đa 200 ký tự ở chế độ này, Mây kiểm tra bản nháp trước khi hiển thị. Khi kế hoạch là lắng nghe, trấn an, trêu nhẹ hoặc tôn trọng ý muốn, bộ lọc giữ câu đầu kèm thán từ mở đầu nếu có. Nếu phát hiện một số lỗi như hỏi tiếp trái dự định, xưng hô sai hoặc liệt kê máy móc, ứng dụng có thể yêu cầu model chat viết lại tối đa một lần. Bước này không gọi lại nguồn đánh giá. Các bản nháp bị loại không hiện trên giao diện và không lưu vào SQLite. Chế độ **Thử cảm xúc** giữ nguyên văn hai kết quả.
+
+### Bốn nguồn đánh giá
 
 | `DECISION_PROVIDER` | Cách đánh giá |
 |---|---|
 | `ollama` | Mặc định dùng [Structured Outputs](https://docs.ollama.com/capabilities/structured-outputs). Nếu để trống `DECISION_MODEL`, hai bước chạy lần lượt trên cùng model. |
-| `rules` | So khớp cụm từ tiếng Việt và tiếng Anh, có xử lý một số câu phủ định. Dễ sai với lời mỉa mai hoặc câu cần ngữ cảnh cũ. Bước viết câu trả lời vẫn cần Ollama. |
+| `systemone` | Gọi [System One của Ollama](https://docs.ollama.com/capabilities/decision) tại `/v1/systemone` trên máy với cùng ba câu hỏi có kiểu dữ liệu như Jev. Model mặc định là `tev1:0.8b`. Không dùng khóa Jev. |
+| `rules` | So khớp cụm từ tiếng Việt và tiếng Anh, có xử lý một số câu phủ định. Có thể xét tin vui ở lượt trước khi người dùng đùa rằng họ không kể nữa. Dễ sai với lời mỉa mai. Bước viết câu trả lời vẫn cần Ollama. |
 | `jev` | [TypeSafe System One](https://docs.typesafe.ai/introduction/quickstart) nhận tin hiện tại và ba câu hỏi cố định. Choice chọn phản ứng, Score làm tròn thành cường độ, Noul từ 0,5 đánh dấu mơ hồ. |
 
 Nếu đánh giá lỗi, quá hạn, sai định dạng hoặc hết lượt Jev, ứng dụng chuyển sang quy tắc cục bộ cho lượt đó và hiện thông báo. Jev chỉ được gọi khi bật rõ ràng. Hạn mức mặc định là 20 lần mỗi ngày UTC. Ứng dụng ghi nhận lượt trước khi gửi, kể cả lần gọi thất bại, và không tự thử lại.
@@ -51,23 +57,32 @@ mức mới của chiều được chọn = mức sau khi nghỉ + (1 − mức 
 
 Hệ số rõ nghĩa là 0,5 khi mơ hồ và 1 khi rõ nghĩa. Với độ nhạy mặc định 0,76, niềm vui ở nền 0,08 nhận điểm 3 rõ nghĩa sẽ tăng lên 0,632. Sau 45 phút nghỉ, mức này còn 0,356. Các chiều khác được nhân với `1 − 0,24 × tác động`. Khi phản ứng mới là bình yên, hệ số 0,24 tăng lên 0,55.
 
+## Cách trò chuyện và mức thân thiết
+
+`preferences` lưu lựa chọn `classic` (mình / bạn, mặc định) hoặc `tsundere` (anh / em). Trong chế độ Anh / em, `identity` dùng mức thân thiết từ lượt đã lưu gần nhất để hướng dẫn cách xưng hô. `stylePlan` có thể chọn trấn an, trêu nhẹ hoặc gợi chuyện tùy tin nhắn và phản ứng gần nhất. Gợi chuyện chỉ diễn ra trong lời đáp.
+
+`nextRapport` tính trạng thái dự kiến từ dấu hiệu thân thiện trong tin nhắn, bỏ qua tin lặp liên tiếp, một số câu từ chối và yêu cầu soạn văn bản. `plan.rapport` lưu số lượt thân thiện, số ngày UTC có các lượt đó, ngày gần nhất và cờ tạm dừng trêu. Chỉ khi ghi được cả lượt thì trạng thái mới có hiệu lực. Chuyển về `classic` giữ nguyên các giá trị này.
+
+`familiarity` trả về `new` lúc bắt đầu, `familiar` từ 3 lượt và `close` từ 9 lượt trên ít nhất 3 ngày UTC khác nhau. Mức thân thiết không giảm theo thời gian. Đây là quy tắc điều chỉnh giọng điệu, có thể hiểu sai sắc thái hoặc bỏ sót cách diễn đạt.
+
 ## Trí nhớ và quyền riêng tư
 
 - `src/store.ts` lưu `data/psyche.sqlite`. Phiên bản lược đồ 2 thêm cột kế hoạch vào `turns` khi mở dữ liệu cũ. Các chiều còn thiếu trong trạng thái năm chiều cũ nhận giá trị nền.
 - Giao diện lấy tối đa 50 lượt gần nhất. Model nhận tối đa sáu cặp tin gần nhất theo ngân sách ký tự ước tính, cùng tối đa tám ghi chú do người dùng nhập. Token thực tế tùy model.
 - Sau khi bỏ qua sáu lượt mới nhất, Mây tìm trong tối đa 200 lượt cũ có thể xét. Với mỗi lượt có kế hoạch, Mây xét 240 ký tự đầu của tin người dùng. Cần ít nhất hai từ có nghĩa trùng nhau. Điểm bằng số từ khác nhau trùng khớp cộng nửa cường độ cảm xúc chính lúc đó. Mây chỉ đưa vào ngữ cảnh tối đa một tin cũ và không dùng câu trả lời trước làm dữ kiện ở bước này.
-- Xóa lịch sử đặt lại cảm xúc và kế hoạch, giữ ghi chú và bộ đếm Jev. Xóa một ghi chú không xóa những chỗ từng đề cập tới nội dung đó trong lịch sử. Bản sao SQLite trong `backups/` không mã hóa, cần giữ riêng tư. Tệp tính cách tùy chỉnh cần sao lưu riêng.
+- Xóa lịch sử đặt lại cảm xúc, kế hoạch, mức thân thiết và cờ tạm dừng trêu. Cách xưng hô, ghi chú và bộ đếm Jev vẫn còn. Xóa một ghi chú không xóa những chỗ từng đề cập tới nội dung đó trong lịch sử. Bản sao SQLite trong `backups/` không mã hóa, cần giữ riêng tư. Tệp tính cách tùy chỉnh cần sao lưu riêng.
 - Máy chủ chỉ lắng nghe trên `127.0.0.1`, kiểm tra Host, Origin và kiểu JSON. Mây kiểm tra model qua `/api/show`, từ chối cờ model từ xa và tên chứa `cloud`. Chỉ nên dùng máy chủ Ollama cục bộ đáng tin cậy. Ứng dụng không cách ly dữ liệu khỏi các chương trình khác chạy dưới cùng tài khoản.
 
 ## So sánh cách đáp
 
-`/api/compare` nhận một trạng thái cảm xúc và bộ tính cách thử nghiệm. Hai lượt sinh chạy lần lượt với cùng model, ngữ cảnh gần đây và seed 2301. Lượt đầu dùng chỉ dẫn chung, lượt sau thêm hướng dẫn từ kế hoạch. Phép thử bỏ qua bước đánh giá sự kiện, không gọi Jev và không ghi lịch sử. Cùng seed vẫn có thể cho kết quả khác tùy môi trường chạy.
+`/api/compare` nhận một trạng thái cảm xúc và bộ tính cách thử nghiệm. Hai lượt sinh chạy lần lượt với cùng model, cách xưng hô, mức thân thiết, ngữ cảnh gần đây và seed 2301. Lượt đầu dùng chỉ dẫn chung, lượt sau thêm hướng dẫn từ kế hoạch. Phép thử bỏ qua bước đánh giá sự kiện, không gọi Jev, không ghi lịch sử và không cập nhật mức thân thiết. Cùng seed vẫn có thể cho kết quả khác tùy môi trường chạy.
 
 ## HTTP cho giao diện
 
 | Phương thức | Đường dẫn | Dữ liệu |
 |---|---|---|
-| GET | `/api/state` | Model, nguồn đánh giá, lịch sử, ghi chú, cảm xúc, tính cách, kế hoạch gần nhất và thông báo |
+| GET | `/api/state` | Model, nguồn đánh giá, lịch sử, ghi chú, cảm xúc, tính cách, `voice`, `familiarity`, kế hoạch gần nhất và thông báo |
+| POST | `/api/voice` | `voice` nhận `classic` hoặc `tsundere`. Trả về trạng thái sau khi đổi |
 | POST | `/api/chat` | `text` từ 1–1.500 ký tự, `provider` lấy từ trạng thái, tùy chọn `stream` |
 | POST | `/api/compare` | `text`, đủ 17 giá trị `emotions` và tám giá trị `personality` trong khoảng 0–1. Trả về `baseline`, `variant` và `plan` |
 | POST | `/api/remember` | `text` từ 1–160 ký tự |

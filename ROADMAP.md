@@ -19,15 +19,21 @@ Trước khi chọn cấu hình chuẩn cho một dòng máy, đo độ trễ v�
 - [x] Trả lời theo luồng. Nếu Ollama ngắt trước khi hoàn tất, bỏ qua lượt dở dang.
 - [x] Gợi lại một tin cũ theo từ khóa, ưu tiên cường độ phản ứng khi số từ trùng bằng nhau. Giữ lịch sử và ghi chú khi nâng từ 0.1.
 
+## 0.3 · Cách xưng hô và mức thân thiết
+
+- [x] Giữ cách xưng mình, gọi bạn làm mặc định. Thêm lựa chọn xưng em, gọi anh, có chính kiến, biết trêu nhẹ và gợi chuyện khi phù hợp.
+- [x] Điều chỉnh cách xưng hô theo các lượt thân thiện qua nhiều ngày. Ghi nhận yêu cầu dừng trêu, giữ mức thân thiết khi đổi model và đặt lại khi xóa trò chuyện.
+- [x] Hỗ trợ System One cục bộ với Tev1. Các cách đánh giá trên máy có thể xét thêm tin ngay trước đó của người dùng. Jev vẫn chỉ nhận tin hiện tại cùng ba câu hỏi cố định.
+
 ## Tiếp theo · Đánh giá chất lượng hội thoại
 
 - Thêm nút hủy lượt giữa chừng và báo rõ thời gian nạp model.
 - Đo trên CPU và RTX 3050 6 GB với cùng một bộ hội thoại tiếng Việt có dấu, không dấu, phủ định, mỉa mai và chuyển chủ đề.
-- Kiểm tra xem câu trả lời thực tế có khớp dự định, nhất là khi cần lắng nghe hoặc nêu ý kiến trái chiều. Đối chiếu dữ kiện qua các trạng thái khác nhau.
+- Kiểm tra xem câu trả lời thực tế có khớp dự định, nhất là khi cần lắng nghe hoặc nêu ý kiến trái chiều. Đếm số lần đổi sai đại từ, hỏi tiếp sau khi bị từ chối hoặc trêu khi người dùng muốn dừng. Đối chiếu dữ kiện qua các trạng thái khác nhau.
 
 **Tiêu chí hoàn thành** — Hủy không lưu nửa lượt. Báo cáo có độ trễ trung vị, mức dùng bộ nhớ, tỷ lệ lỗi cấu trúc và đánh giá giọng điệu từ người thử.
 
-## 0.3 · Ký ức dài hạn do người dùng kiểm soát
+## 0.4 · Ký ức dài hạn do người dùng kiểm soát
 
 - Đề xuất ký ức từ cuộc trò chuyện, trích nguồn và chỉ ghim sau khi người dùng duyệt.
 - Tìm kiếm ngữ nghĩa cục bộ, tách dữ liệu gốc khỏi chỉ mục embedding để có thể tạo lại.
@@ -35,7 +41,7 @@ Trước khi chọn cấu hình chuẩn cho một dòng máy, đo độ trễ v�
 
 **Tiêu chí hoàn thành** — Đổi model và dựng lại chỉ mục không làm mất dữ liệu gốc. Ghi chú đã xóa không quay lại từ chỉ mục cũ. Thử khôi phục trên máy thứ hai.
 
-## 0.4 · Thích nghi qua phản hồi
+## 0.5 · Thích nghi qua phản hồi
 
 - Cho phép đánh dấu phản hồi hữu ích hoặc chưa phù hợp. Đề xuất điều chỉnh độ dài, mức chủ động và cách xưng hô với lịch sử thay đổi.
 - Cho phép khóa đặc điểm, hoàn tác và so sánh hai model với cùng tập tình huống.
@@ -43,13 +49,13 @@ Trước khi chọn cấu hình chuẩn cho một dòng máy, đo độ trễ v�
 
 **Tiêu chí hoàn thành** — Người dùng biết tham số nào thay đổi, vì sao và có thể phục hồi. Không tự huấn luyện trên lịch sử cá nhân.
 
-## 0.5 · Hội thoại bằng giọng nói
+## 0.6 · Hội thoại bằng giọng nói
 
 Nhấn để nói, nhận dạng tiếng Việt, đọc câu trả lời và ngắt lời. Thử nghiệm chia tải CPU/GPU để giữ đủ bộ nhớ cho model hội thoại. Chỉ bật micro khi có thao tác rõ ràng và hiển thị trạng thái thu. Không lưu âm thanh thô theo mặc định.
 
 **Tiêu chí hoàn thành** — Tắt micro chấm dứt thu, hủy đọc ngay được và mọi chức năng chính vẫn dùng được qua văn bản.
 
-## Sau 0.5 · Trải nghiệm cùng nhau
+## Sau 0.6 · Trải nghiệm cùng nhau
 
 | Hướng | Bước đầu | Điều kiện mở rộng |
 |---|---|---|

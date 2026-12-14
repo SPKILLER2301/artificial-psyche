@@ -22,6 +22,30 @@ NUM_CTX=4096
 
 Nếu máy phản hồi chậm, thử `DECISION_PROVIDER=rules` trước. Nếu vẫn thiếu bộ nhớ, chạy `ollama pull qwen3:4b-instruct` rồi đổi `CHAT_MODEL=qwen3:4b-instruct`. Giữ nguyên các biến khác để so sánh từng thay đổi.
 
+## Nocta
+
+Nếu đang dùng [Nocta Qwen3.5 4B RP](https://huggingface.co/Vzdorrr/Nocta-Qwen3.5-4B-RP-GGUF) để chat, bạn có thể giữ Nocta và giao phần đánh giá cho [Tev1](https://ollama.com/library/tev1:0.8b). Trong PowerShell, kiểm tra Ollama từ 0.35.0 trở lên. Bỏ qua lệnh tải nếu model tương ứng đã có trên máy.
+
+```powershell
+ollama --version
+ollama list
+ollama pull hf.co/Vzdorrr/Nocta-Qwen3.5-4B-RP-GGUF
+ollama pull tev1:0.8b
+```
+
+Đặt các giá trị sau trong `.env`. Nếu đã tải một bản Nocta có tag riêng, dùng đúng tên trong `ollama list` cho `CHAT_MODEL`.
+
+```dotenv
+CHAT_MODEL=hf.co/Vzdorrr/Nocta-Qwen3.5-4B-RP-GGUF
+DECISION_PROVIDER=systemone
+DECISION_MODEL=tev1:0.8b
+NUM_CTX=4096
+```
+
+Chạy `npm.cmd run doctor` rồi `npm.cmd start`. Trên GPU 6 GB, theo dõi `ollama ps` trong lúc chat. Nếu máy nạp lại hai model liên tục hoặc trả lời quá chậm, giữ Nocta, đặt `DECISION_PROVIDER=rules`, xóa giá trị của `DECISION_MODEL` và khởi động lại.
+
+Trong bảng bên phải, vào **Cách trò chuyện** và chọn **Mây · Anh / em**. Thử lần lượt “Anh về rồi, hôm nay em có gì vui?” và “Anh đang mệt, đừng trêu hay hỏi thêm nhé.” Kiểm tra xem Mây có xưng em, gọi bạn là anh rồi dừng trêu và tôn trọng yêu cầu ở lượt sau. Thử lại với vài cách diễn đạt để đánh giá model.
+
 ## Chọn theo phần cứng
 
 Các mức dưới đây là điểm bắt đầu thử nghiệm. Dung lượng gói tải không cho biết chính xác VRAM cần dùng. Model còn cần bộ nhớ cho ngữ cảnh, tính toán và các ứng dụng chạy cùng lúc.
@@ -41,10 +65,11 @@ Hai mức dung lượng của Qwen3.5 tương ứng với các bản llama.cpp v
 | `DECISION_PROVIDER` | Khi nên dùng | Đánh đổi |
 |---|---|---|
 | `ollama` | Muốn đánh giá theo ngữ cảnh ngay trên máy | Thêm một lượt suy luận. JSON đúng cấu trúc vẫn có thể sai về ngữ nghĩa |
+| `systemone` | Muốn model chuyên đánh giá trên máy, mặc định `tev1:0.8b` | Cần thêm bộ nhớ. Dùng tin hiện tại và tối đa một tin trước của bạn, không cần khóa và không gọi Jev |
 | `rules` | CPU yếu, cần phản hồi nhanh hoặc đang đo riêng phần hội thoại | Luật cố định có thể bỏ sót mỉa mai và tiếng Việt không dấu |
 | `jev` | Muốn thử đánh giá có kiểu dữ liệu của TypeSafe | Cần Internet và khóa API. Dữ liệu trong yêu cầu đánh giá được gửi ra ngoài máy và có thể phát sinh [chi phí](https://typesafe.ai/pricing) |
 
-Để thử model phụ, tải `qwen3:1.7b` và đặt `DECISION_MODEL=qwen3:1.7b` với `DECISION_PROVIDER=ollama`. Kiểm tra `ollama ps` trong lúc chat. Nếu hai model phải nạp lại luân phiên, để trống `DECISION_MODEL` thường hiệu quả hơn. Biến này chỉ chọn tên model, không chỉ định CPU hay GPU.
+Với `DECISION_PROVIDER=ollama`, có thể thử `qwen3:1.7b` làm model phụ hoặc để trống `DECISION_MODEL` để dùng chung model chat. Với `systemone`, để trống sẽ chọn Tev1. Biến này chỉ chọn tên model, không chỉ định CPU hay GPU.
 
 ## Đo trên chính máy của bạn
 
@@ -94,3 +119,5 @@ Tham khảo [ngữ cảnh Ollama](https://docs.ollama.com/context-length), [phâ
 ## Kết quả thử chức năng ban đầu
 
 Trong môi trường Linux dùng CPU, Ollama 0.11.10 và ngữ cảnh 4096, `qwen3:0.6b` nhận được ghi chú nhưng có lần bỏ qua khi trả lời. Khi thử v0.2 với `qwen3:1.7b`, cùng câu “Tôi về rồi.” cho lời đáp khác nhau khi chọn Vui, Buồn và Tò mò. Model đôi lúc vẫn hỏi thêm dù kế hoạch là dừng, hoặc nhầm chủ thể của ghi chú. Hãy kiểm tra cả dữ kiện lẫn giọng điệu bằng nhiều câu khác nhau trên máy của bạn. Chưa đo v0.2 với model 4B trên RTX 3050 Laptop.
+
+Với v0.3, đã chạy thử trên CPU Linux bằng Ollama 0.40.22, Tev1 0.8B để đánh giá và Qwen3 1.7B để chat. Trong bài thử có ghi chú, Mây trả lời đúng tên mèo là Bắp. Khi thử thêm với chế độ quy tắc, model nhỏ đôi lúc dùng nguyên câu ví dụ, nhầm chủ thể, hiểu sai lời phủ định không dấu hoặc vẫn hỏi thêm. Hãy thử lại đoạn hội thoại trên model của bạn. Chưa đo cấu hình Nocta và Tev1 trên RTX 3050 Laptop.

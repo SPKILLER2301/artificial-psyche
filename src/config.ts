@@ -16,8 +16,8 @@ function localName(name: string) {
 
 export function readConfig(env: NodeJS.ProcessEnv = process.env) {
   const provider = env.DECISION_PROVIDER ?? 'ollama';
-  if (provider !== 'ollama' && provider !== 'rules' && provider !== 'jev') {
-    throw Error('DECISION_PROVIDER phải là ollama, rules hoặc jev.');
+  if (provider !== 'ollama' && provider !== 'rules' && provider !== 'jev' && provider !== 'systemone') {
+    throw Error('DECISION_PROVIDER phải là ollama, systemone, rules hoặc jev.');
   }
   const jevKey = env.JEV_API_KEY?.trim() ?? '';
   if (provider === 'jev' && !jevKey) throw Error('Hãy đặt JEV_API_KEY hoặc đổi DECISION_PROVIDER thành ollama.');
@@ -27,9 +27,10 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
     throw Error('OLLAMA_URL cần trỏ tới Ollama trên máy này, ví dụ http://127.0.0.1:11434.');
   }
   const model = localName(env.CHAT_MODEL || 'qwen3.5:4b');
+  const decisionModel = localName(env.DECISION_MODEL || (provider === 'systemone' ? 'tev1:0.8b' : model));
   return {
     personality: readPersonality(),
-    model, decisionModel: localName(env.DECISION_MODEL || model),
+    model, decisionModel,
     provider: provider as Provider, jevKey, ollamaUrl: url.origin,
     numCtx: integer('NUM_CTX', env.NUM_CTX, 4096, 4096, 65536),
     port: integer('PORT', env.PORT, 3210, 1024, 65535),

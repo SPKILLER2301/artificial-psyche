@@ -81,12 +81,12 @@
               <path d="M174 137h43m-30 6h38m-63 5h45m-24 7h46m-54 7h32" stroke="#fffcf4" stroke-width="2.6"/>
             </g>
           </svg>
-          <h2>Chào bạn, mình là Mây.</h2>
-          <p>Hôm nay bạn muốn kể mình nghe chuyện gì?</p>
+          <h2 data-tsundere="Chào anh, em là Mây.">Chào bạn, mình là Mây.</h2>
+          <p data-tsundere="Anh kể đi, em nghe đây. Em chỉ trêu một chút thôi.">Hôm nay bạn muốn kể mình nghe chuyện gì?</p>
           <div class="suggestions">
-            <button data-prompt="Hôm nay mình có một tin vui muốn kể cho bạn."><svg aria-hidden="true"><use href="#spark"/></svg>Chia sẻ tin vui</button>
-            <button data-prompt="Mình vừa trải qua một ngày dài. Bạn lắng nghe mình một chút nhé?"><svg aria-hidden="true"><use href="#heart"/></svg>Tâm sự một chút</button>
-            <button data-prompt="Mình muốn khám phá một chủ đề mới. Bạn có gợi ý gì không?"><svg aria-hidden="true"><use href="#sprout"/></svg>Khám phá điều mới</button>
+            <button data-prompt="Hôm nay mình có một tin vui muốn kể cho bạn." data-tsundere="Anh có tin vui đây. Em thử đoán xem?"><svg aria-hidden="true"><use href="#spark"/></svg>Chia sẻ tin vui</button>
+            <button data-prompt="Mình vừa trải qua một ngày dài. Bạn lắng nghe mình một chút nhé?" data-tsundere="Hôm nay anh hơi đuối. Em nghe anh kể một chút nhé?"><svg aria-hidden="true"><use href="#heart"/></svg>Tâm sự một chút</button>
+            <button data-prompt="Mình muốn khám phá một chủ đề mới. Bạn có gợi ý gì không?" data-tsundere="Hôm nay đến lượt em chọn chủ đề. Em nghĩ anh nên khám phá điều gì?"><svg aria-hidden="true"><use href="#sprout"/></svg>Khám phá điều mới</button>
           </div>
         </section>
         <div id="messages" role="log" aria-label="Tin nhắn"></div>
@@ -116,6 +116,15 @@
         <div class="meters" id="other-levels"></div>
       </details>
       <section id="behavior" class="plan" aria-label="Phản ứng của Mây ở lượt gần nhất" hidden></section>
+      <section class="voice">
+        <label for="voice">Cách trò chuyện</label>
+        <small id="familiarity"></small>
+        <select id="voice" aria-describedby="familiarity" disabled>
+          <option value="classic">Mây · Mình / bạn</option>
+          <option value="tsundere">Mây · Anh / em</option>
+        </select>
+        <div id="voice-error" role="alert"></div>
+      </section>
       <section class="notes">
         <div class="section-title">
           <h2><svg aria-hidden="true"><use href="#book"/></svg>Ký ức</h2>

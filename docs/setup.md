@@ -58,13 +58,31 @@ Chỉnh `.env` bằng trình soạn thảo văn bản. Dừng bằng Ctrl+C, kh�
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
 | CHAT_MODEL | qwen3.5:4b | Tên model đã tải trong `ollama list` |
-| DECISION_PROVIDER | ollama | `ollama`, `rules` hoặc `jev` |
-| DECISION_MODEL | trống | Dùng chung CHAT_MODEL khi chọn ollama |
-| NUM_CTX | 4096 | Ngữ cảnh mỗi lượt suy luận từ 4096 đến 65536 token, tùy giới hạn model và bộ nhớ |
+| DECISION_PROVIDER | ollama | `ollama`, `systemone`, `rules` hoặc `jev` |
+| DECISION_MODEL | trống | Khi để trống, `ollama` dùng CHAT_MODEL, `systemone` dùng `tev1:0.8b` |
+| NUM_CTX | 4096 | Ngữ cảnh cho các lượt gọi Ollama qua `/api/chat`, từ 4096 đến 65536 token tùy model và bộ nhớ |
 | OLLAMA_URL | http://127.0.0.1:11434 | Địa chỉ HTTP của Ollama trên loopback |
 | PORT | 3210 | Cổng giao diện từ 1024 đến 65535 |
 | JEV_API_KEY | trống | Khóa riêng chỉ cần khi bật Jev |
 | JEV_DAILY_LIMIT | 20 | Số lần thử Jev tối đa trong ngày UTC trên cơ sở dữ liệu này, từ 0 đến 10000 |
+
+## Tùy chọn v0.3 • System One trên máy
+
+Chọn [Tev1](https://ollama.com/library/tev1:0.8b) nếu bạn muốn một model riêng đánh giá cảm xúc. Cần [Ollama từ 0.35.0](https://docs.ollama.com/capabilities/decision). Giữ nguyên model chat đang dùng, dừng Mây và chạy hai lệnh sau.
+
+```powershell
+ollama --version
+ollama pull tev1:0.8b
+```
+
+Sửa hai dòng trong `.env` rồi khởi động lại Mây.
+
+```dotenv
+DECISION_PROVIDER=systemone
+DECISION_MODEL=tev1:0.8b
+```
+
+Chế độ này gọi `/v1/systemone` của Ollama cục bộ với tin nhắn hiện tại và tối đa một tin trước đó của bạn. Không cần khóa API và không gửi tin tới Jev, kể cả khi đánh giá lỗi. Nếu từng dùng model chat riêng để đánh giá, nhớ thay tên đó hoặc để trống `DECISION_MODEL`. Xem [cấu hình Nocta và Tev1](models.md#nocta) để dùng hai model trên Windows.
 
 ## Jev
 
@@ -78,7 +96,7 @@ JEV_DAILY_LIMIT=20
 
 Mỗi tin nhắn có tối đa một lần thử Jev, chứa nguyên văn tin nhắn hiện tại cùng ba câu hỏi cố định. Không gửi nội dung riêng tư khi bật tùy chọn này. Phần hội thoại vẫn cần Ollama. Khi hết lượt, gặp lỗi hoặc nhận cấu trúc không hợp lệ, ứng dụng chuyển sang quy tắc cục bộ cho lượt đó và hiện thông báo.
 
-Hạn mức đếm cả lần gọi lỗi, có hiệu lực sau khi khởi động lại và sau khi xóa trò chuyện. Đây là giới hạn số yêu cầu trong một bản dữ liệu, không giới hạn hóa đơn toàn tài khoản. Khôi phục bản sao cũ, chạy ở nhiều máy hoặc tạo dữ liệu mới có thể làm bộ đếm khác với số lượt thực tế. Đổi lại thành `ollama` hoặc `rules` để ngừng gửi tới TypeSafe. Nếu lộ khóa, thu hồi và tạo khóa mới.
+Hạn mức đếm cả lần gọi lỗi, có hiệu lực sau khi khởi động lại và sau khi xóa trò chuyện. Đây là giới hạn số yêu cầu trong một bản dữ liệu, không giới hạn hóa đơn toàn tài khoản. Khôi phục bản sao cũ, chạy ở nhiều máy hoặc tạo dữ liệu mới có thể làm bộ đếm khác với số lượt thực tế. Đổi lại thành `ollama`, `systemone` hoặc `rules` để ngừng gửi tới TypeSafe. Nếu lộ khóa, thu hồi và tạo khóa mới.
 
 ## Xử lý lỗi
 
@@ -90,6 +108,6 @@ Hạn mức đếm cả lần gọi lỗi, có hiệu lực sau khi khởi độ
 | Không kết nối Ollama | Mở Ollama, chạy `ollama list`, đối chiếu OLLAMA_URL, chạy lại `npm run doctor` |
 | Thiếu model | Chạy `ollama pull` kèm tên chính xác. Nếu chọn model phụ, tải cả hai |
 | Cổng 3210 bận | Đóng phiên cũ trước. Hoặc đổi PORT nếu ứng dụng khác chiếm cổng |
-| Đánh giá cảm xúc thường xuyên phải dùng quy tắc | Cập nhật Ollama, kiểm tra model hỗ trợ JSON schema và tùy chọn think, hoặc thử rules |
+| Đánh giá cảm xúc thường xuyên phải dùng quy tắc | Với `ollama`, kiểm tra model hỗ trợ JSON schema và tùy chọn think. Với `systemone`, cập nhật Ollama và kiểm tra `tev1:0.8b` trong `ollama list` |
 | Phản hồi lâu hoặc hết VRAM | Giữ NUM_CTX ở 4096, thử rules, giảm model. Xem [bài đo](models.md) |
 | Không gọi được Jev | Kiểm tra khóa, hạn mức và kết nối. Doctor không gửi yêu cầu thử tới Jev |

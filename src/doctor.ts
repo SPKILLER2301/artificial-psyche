@@ -7,7 +7,8 @@ async function run() {
   console.log('Đánh giá cảm xúc:', config.provider);
   if (config.provider === 'jev') console.log('Jev: tối đa', config.dailyLimit, 'lượt/ngày UTC. Không gọi API khi kiểm tra.');
   const models = new Set([config.model]);
-  if (config.provider === 'ollama') models.add(config.decisionModel);
+  if (config.provider === 'ollama' || config.provider === 'systemone') models.add(config.decisionModel);
+  if (config.provider === 'systemone') console.log('System One cục bộ cần Ollama 0.35.0 trở lên. Dùng npm run smoke để thử một lượt.');
   for (const model of models) {
     await checkLocal(config, model);
     console.log('Đã tìm thấy', model);

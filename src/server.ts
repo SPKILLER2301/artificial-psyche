@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { readFileSync } from 'node:fs';
 import { decay } from './emotion.ts';
 import { isVector } from './personality.ts';
+import { familiarity } from './voice.ts';
 import { chat, compare, ChatError } from './chat.ts';
 import type { Config } from './config.ts';
 import type { Store } from './store.ts';
@@ -60,17 +61,21 @@ export function createApp(config: Config, store: Store) {
       res.end(asset.data);
       return;
     }
-    const snapshot = (notice = '') => ({
-      personality: config.personality, plan: store.latestPlan(),
-      model: config.model, provider: config.provider, notice,
-      messages: store.messages(), emotions: store.emotions(), memories: store.memories(),
-    });
+    const snapshot = (notice = '') => {
+      const plan = store.latestPlan();
+      return {
+        voice: store.voice(), familiarity: familiarity(plan?.rapport),
+        personality: config.personality, plan,
+        model: config.model, provider: config.provider, notice,
+        messages: store.messages(), emotions: store.emotions(), memories: store.memories(),
+      };
+    };
 
     const state = (notice = '') => json(res, 200, snapshot(notice));
     let ownsLock = false;
     try {
       if (req.method === 'GET' && route === '/api/state') return state();
-      if (req.method !== 'POST' || !['/api/chat','/api/compare','/api/remember','/api/forget','/api/clear'].includes(route)) {
+      if (req.method !== 'POST' || !['/api/chat','/api/compare','/api/voice','/api/remember','/api/forget','/api/clear'].includes(route)) {
         return fail(404, 'Không tìm thấy.');
       }
       const data = await body(req);
@@ -79,6 +84,10 @@ export function createApp(config: Config, store: Store) {
       busy = ownsLock = true;
       const text = typeof data.text === 'string' ? data.text.trim() : '';
       switch (route) {
+        case '/api/voice':
+          if (data.voice !== 'classic' && data.voice !== 'tsundere') return fail(400, 'Cách trò chuyện không hợp lệ.');
+          store.setVoice(data.voice);
+          break;
         case '/api/compare':
           if (!text || text.length > 1500 || !isVector(data.emotions, decay())
             || !isVector(data.personality, config.personality)) {

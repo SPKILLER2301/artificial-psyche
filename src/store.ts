@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { decay, type Emotions, type Plan } from './emotion.ts';
+import type { Voice } from './voice.ts';
 
 export type Message = { role: 'assistant' | 'user'; content: string };
 export type Memory = { id: number; text: string };
@@ -31,6 +32,9 @@ export class Store {
       CREATE TABLE IF NOT EXISTS usage (
         day TEXT PRIMARY KEY, calls INTEGER NOT NULL
       ) STRICT;
+      CREATE TABLE IF NOT EXISTS preferences (
+        id INTEGER PRIMARY KEY CHECK(id=1), voice TEXT NOT NULL CHECK(voice IN ('classic','tsundere'))
+      ) STRICT;
       ${version === 2 ? '' : 'ALTER TABLE turns ADD COLUMN plan TEXT;'}
       PRAGMA user_version=2;
       COMMIT;
@@ -55,10 +59,19 @@ export class Store {
     return value ? JSON.parse(String(value)) : null;
   }
 
+  voice(): Voice {
+    return this.db.prepare('SELECT voice FROM preferences WHERE id=1').get()?.voice === 'tsundere'
+      ? 'tsundere' : 'classic';
+  }
+
+  setVoice(voice: Voice) {
+    this.db.prepare('INSERT INTO preferences VALUES(1,?) ON CONFLICT(id) DO UPDATE SET voice=excluded.voice').run(voice);
+  }
+
   // One related, user-authored episode at most. Require two distinct content words.
   // No generated reply is treated as a fact or recycled as a memory.
   recall(text: string) {
-    const stop = new Set('mình bạn không đang được một ngày này hôm nay muốn chuyện nhắc nhớ lại từng những trong tại chính cảm thấy biết rồi cũng rất phải nhỉ chưa từng cho chúng ta cùng the and you with'.split(' '));
+    const stop = new Set('anh em mây mình bạn không đang được một ngày này hôm nay muốn chuyện nhắc nhớ lại từng những trong tại chính cảm thấy biết rồi cũng rất phải nhỉ chưa từng cho chúng ta cùng the and you with'.split(' '));
     const tokens = (s: string) => new Set((s.normalize('NFC').toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) ?? [])
       .filter(word => !stop.has(word)));
     const search = tokens(text);

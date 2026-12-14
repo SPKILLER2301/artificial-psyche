@@ -1,10 +1,10 @@
 # Artificial Psyche · Mây
 
-**v0.2.0 · Trò chuyện tiếng Việt trên máy cá nhân**
+**v0.3.0 · Trò chuyện tiếng Việt trên máy cá nhân**
 
 Mây là một bạn đồng hành AI cho một người dùng. Trước khi trả lời, Mây kết hợp tin nhắn mới với cảm xúc mô phỏng còn lại từ cuộc trò chuyện và 8 đặc điểm tính cách. Từ đó, Mây chọn cách đáp, chẳng hạn chỉ lắng nghe, đùa nhẹ, hỏi thêm hoặc nêu ý kiến riêng. Bạn có thể thử cùng một câu ở nhiều trạng thái để xem điều gì thay đổi.
 
-**Đang dùng v0.1?** Dừng ứng dụng và [sao lưu trước khi nâng cấp](docs/guide.md). Bản mới tự chuyển dữ liệu sang định dạng mà v0.1 không đọc được.
+**Đang dùng v0.1 hoặc v0.2?** Dừng ứng dụng và [sao lưu trước khi nâng cấp](docs/guide.md). Mây giữ lịch sử và ghi chú cũ. Dữ liệu sau khi nâng cấp cần phiên bản từ v0.2 để đọc.
 
 [Hướng dẫn cài đặt](docs/setup.md) · [Chọn model](docs/models.md) · [Sử dụng và sao lưu](docs/guide.md) · [Kiến trúc](docs/architecture.md) · [Lộ trình](ROADMAP.md)
 
@@ -24,9 +24,15 @@ Mở **[http://127.0.0.1:3210](http://127.0.0.1:3210)**. Giữ terminal đang ch
 
 Với **RTX 3050 Laptop 6 GB và RAM 24 GB**, hãy thử cấu hình mặc định trước. Nếu mỗi lượt quá lâu, sao chép `.env.example` thành `.env`, đổi `DECISION_PROVIDER=rules` rồi chạy lại. Máy ít bộ nhớ hơn có thể thử `qwen3:1.7b`. Xem [bảng chọn theo RAM và VRAM](docs/models.md) trước khi tải nhiều model.
 
+## Chọn cách trò chuyện
+
+Mây mặc định xưng **mình** và gọi bạn là **bạn**. Để thử tính cách tsundere nhẹ, mở bảng bên phải, vào **Cách trò chuyện** và chọn **Mây · Anh / em**. Mây xưng em, gọi bạn là anh, đôi lúc hơi bướng nhưng biết quan tâm. Cách xưng hô dần thoải mái hơn khi hai bên đã quen. Bạn có thể đổi lại bất cứ lúc nào mà vẫn giữ lịch sử.
+
+Thử gửi “Anh vừa làm được một chuyện cực kỳ tuyệt vời”, rồi “Thôi, không kể đâu :))”. Xem **Dự định lượt trước** và kiểm tra xem Mây có biết dừng đúng lúc, kể cả khi trêu lại một câu. Khi bạn muốn yên tĩnh, thử “Hôm nay anh hơi mệt, chỉ muốn có người ngồi cạnh thôi”. [Hướng dẫn trò chuyện](docs/guide.md) giải thích cách Mây chọn lúc gợi chuyện, dừng trêu và ghi nhận mức thân thiết.
+
 ## Cảm xúc có ảnh hưởng đến lời đáp không?
 
-Mở **Thử cảm xúc**, giữ nguyên câu “Tôi về rồi.”, chọn **Vui** rồi bấm **So sánh**. Sau đó thử **Buồn** hoặc **Tò mò**. Bên phải là hai câu trả lời của cùng model với cùng lịch sử và ký ức. Chỉ câu thứ hai nhận thêm hướng dẫn về cảm xúc và tính cách. Thử nghiệm chạy trên máy, không gọi Jev và không lưu vào lịch sử.
+Mở **Thử cảm xúc**, giữ nguyên câu có sẵn, chọn **Vui** rồi bấm **So sánh**. Sau đó thử **Buồn** hoặc **Tò mò**. Cả hai câu trả lời dùng cùng model, cách xưng hô, lịch sử và ký ức. Chỉ câu thứ hai nhận thêm hướng dẫn từ kế hoạch phản hồi. Thử nghiệm chạy trên máy, không gọi Jev và không lưu vào lịch sử.
 
 Xem **Dự định của Mây** để biết hệ thống đã chọn cách nào. Ví dụ, khi tò mò Mây có thể muốn hỏi thêm. Nếu bạn nói “Đừng hỏi thêm nhé”, hệ thống sẽ bỏ ý định đó. Model có thể không làm đúng hướng dẫn, nhất là khi ngữ cảnh dài hoặc model nhỏ.
 
@@ -40,8 +46,8 @@ Xem **Dự định của Mây** để biết hệ thống đã chọn cách nào
 
 ## Chức năng hiện tại
 
-- Câu trả lời hiển thị từng phần. Lịch sử, trạng thái, dự định và ghi chú được lưu vào SQLite trên máy.
-- Chọn một trong ba cách đánh giá cảm xúc. Ollama trả JSON có cấu trúc, `rules` dùng từ khóa, Jev dùng Choice, Score và Noul. Cả ba đều dùng Ollama để viết câu trả lời.
+- SQLite trên máy lưu lịch sử, trạng thái, dự định, cách trò chuyện và ghi chú.
+- Ba cách đánh giá cảm xúc trên máy gồm Ollama trả JSON có cấu trúc, [System One với Tev1](docs/models.md#nocta) và quy tắc từ khóa. Lựa chọn thứ tư là Jev qua API. Ollama viết câu trả lời trong cả bốn trường hợp.
 - 17 trạng thái có thể đan xen và trở về mức nền theo thời gian. [Tùy chỉnh tính cách](docs/guide.md) trong tệp riêng hoặc thử bằng thanh kéo.
 - Gợi lại tối đa một đoạn tin cũ do bạn viết nếu có ít nhất hai từ khóa chung. Khi số từ trùng bằng nhau, ưu tiên lượt có phản ứng mạnh hơn.
 - Đổi model, sao lưu và khôi phục ký ức độc lập với trọng số model.

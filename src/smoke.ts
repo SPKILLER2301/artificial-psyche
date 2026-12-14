@@ -10,9 +10,13 @@ if (config.provider === 'jev') {
 }
 const store = new Store(':memory:');
 try {
+  const anhEm = process.argv.includes('--tsundere');
+  if (anhEm) store.setVoice('tsundere');
   const started = Date.now();
   store.remember('Mèo của người dùng tên là Bắp.');
-  const notice = await chat(store, config, 'Hôm nay mình rất vui. Bạn có nhớ mèo của mình tên gì không?');
+  const notice = await chat(store, config, anhEm
+    ? 'Hôm nay anh rất vui. Em còn nhớ mèo của anh tên gì không?'
+    : 'Hôm nay mình rất vui. Bạn có nhớ mèo của mình tên gì không?');
   const message = store.messages().at(-1);
   if (!message || message.role !== 'assistant') throw Error('Không nhận được phản hồi.');
   console.log(config.model, '·', (Date.now() - started) / 1000, 'giây');
