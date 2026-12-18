@@ -182,7 +182,7 @@ summary:hover { text-decoration:underline }
 .voice { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:7px; margin-top:17px }
 .voice label { font-size:14px; font-weight:600 }
 #familiarity { color:var(--muted) }
-#voice,#network {
+#voice,#network,#game-source {
   width:100%; min-height:39px; padding:6px 10px; color:var(--ink); font:inherit;
   border:1px solid #d4dacd; background-color:var(--paper); border-radius:10px; cursor:pointer;
 }

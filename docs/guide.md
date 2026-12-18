@@ -2,11 +2,11 @@
 
 [Trang chính](../README.md) · [Cài đặt](setup.md) · [Kiến trúc](architecture.md)
 
-## Nâng cấp lên v0.8.0
+## Nâng cấp lên v0.9.0
 
 1. Dừng Mây bằng Ctrl+C. Nếu đã có `data/psyche.sqlite`, **sao lưu trước khi nâng cấp** bằng `npm run backup` trong thư mục đang dùng. Trên PowerShell có thể dùng `npm.cmd` thay cho `npm`. Chỉ tiếp tục khi bản sao đã qua kiểm tra. Cất file `.sqlite` ở nơi riêng tư ngoài thư mục dự án.
 2. Nếu dùng Git, chạy `git pull --ff-only`. Nếu dùng ZIP, giải nén vào thư mục mới và khôi phục bản sao theo hướng dẫn cuối trang.
-3. Giữ nguyên `.env` nếu đã có. Chạy `npm run doctor` rồi `npm start`. Mây tự chuyển dữ liệu v0.1–v0.4 sang **schema 3**. Lịch sử, ghi chú cũ và các trạng thái đã lưu vẫn còn. Từ v0.5–v0.7 lên v0.8 giữ nguyên cả sổ trải nghiệm và lược đồ 3. Tải lại trang và kiểm tra ghi chú cùng tin nhắn gần nhất.
+3. Giữ nguyên `.env` nếu đã có. Chạy `npm run doctor` rồi `npm start`. Mây tự chuyển dữ liệu v0.1–v0.4 sang **schema 3**. Lịch sử, ghi chú cũ và các trạng thái đã lưu vẫn còn. Từ v0.5–v0.8 lên v0.9 giữ nguyên cả sổ trải nghiệm và lược đồ 3. Tải lại trang và kiểm tra ghi chú cùng tin nhắn gần nhất.
 
 Muốn quay lại bản cũ, hãy dùng bản sao trước khi nâng cấp trong thư mục riêng. Các phiên bản trước v0.5 không đọc được schema 3. Bản sao cũ không có các tin nhắn mới sau nâng cấp.
 
@@ -22,7 +22,15 @@ Mây có hình tượng nữ 20 tuổi. Mặc định tắt tán tỉnh. Nếu �
 
 Mây thử điều chỉnh câu chữ dựa trên mức thân thiết, phản ứng cảm xúc và những lần đùa trước. Ví dụ, với “Anh muốn ôm em”, Mây có thể giả vờ giới hạn thời gian ôm. Khi cần đùa, Mây có thể giữ hai câu để dành ý bất ngờ cho câu cuối. Nếu model nhỏ hai lần trả lời chung chung, kể hành động, nhầm vai hoặc trêu sai lúc, ứng dụng có thể thay bằng một câu dự phòng soạn sẵn và hiện thông báo. Những câu này có thể lặp khi trò chuyện lâu.
 
+## Mây đã cân nhắc gì?
+
+Sau một tin nhắn ngắn, mở **Cân nhắc trước khi trả lời** trong bảng bên. Mục này hiển thị ý định, cách xử lý bản nháp và căn cứ khi có tra cứu. Chín chỉ số được tính từ tính cách và tình huống. **Tự tin khi diễn đạt** mô tả giọng nói của Mây. Hãy kiểm tra trích đoạn để biết nguồn thực sự nói gì.
+
+Thử “Anh thích tự tập đàn guitar” trong chế độ **Mây · Anh / em**. Mây có thể hỏi về hợp âm hoặc cách giữ nhịp. Nếu model đoán trình độ của anh, ứng dụng có thể yêu cầu viết lại, giữ một câu phù hợp hoặc dùng câu dự phòng. Nhận diện bằng mẫu từ vẫn có thể bỏ sót. Việc lưu sở thích tuân theo tùy chọn sổ trải nghiệm hiện tại.
+
 ## Tra cứu trong chat
+
+Nếu Steam khó kết nối, chọn **Nguồn game mới → Chỉ GOG** rồi hỏi “Em biết game nào mới ra gần đây không?”. Tải lại trang sẽ đặt lại hai lựa chọn tra cứu.
 
 Nhắn “Em tra giúp anh về piano nhé”. Kiểm tra từ khóa, bấm **Đồng ý tra**, rồi mở **Wikipedia** dưới câu trả lời để đọc và lưu trích đoạn. Bấm **Tra cứu** phía trên để mở công cụ tra riêng nếu muốn tìm mà không ghi vào lịch sử chat. [Hướng dẫn quyền truy cập và thư viện](internet.md).
 

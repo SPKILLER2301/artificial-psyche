@@ -124,6 +124,8 @@ Trong môi trường Linux dùng CPU, Ollama 0.11.10 và ngữ cảnh 4096, `qwe
 
 Với v0.3, đã chạy thử trên CPU Linux bằng Ollama 0.40.22, Tev1 0.8B để đánh giá và Qwen3 1.7B để chat. Trong bài thử có ghi chú, Mây trả lời đúng tên mèo là Bắp. Khi thử thêm với chế độ quy tắc, model nhỏ đôi lúc dùng nguyên câu ví dụ, nhầm chủ thể, hiểu sai lời phủ định không dấu hoặc vẫn hỏi thêm. Hãy thử lại đoạn hội thoại trên model của bạn. Chưa đo cấu hình Nocta và Tev1 trên RTX 3050 Laptop.
 
+Ở v0.9, đã thử lại bốn câu trên với Qwen3 1.7B, CPU Linux, chế độ bạn bè và đánh giá bằng quy tắc. Model nhận ra cảm xúc lẫn lộn của câu đầu. Với câu không dấu, có lúc model hiểu là mệt nhưng tự suy diễn thêm rằng người dùng khó chịu. Model cũng từng hỏi vị trí khi người dùng chỉ cần được lắng nghe và tự đặt tên cho mèo khi không có ghi chú. Đừng cung cấp thông tin riêng nếu không cần thiết. Kiểm tra trích dẫn chỉ áp dụng cho lượt tra cứu. Khi thử giọng Anh / em với sở thích guitar, ứng dụng đã dùng câu dự phòng sau khi model suy đoán về người tập. Chưa thử phiên bản này trên Nocta.
+
 <a id="embedding"></a>
 ## Tìm ký ức theo nghĩa trên máy
 

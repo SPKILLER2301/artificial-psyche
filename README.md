@@ -1,10 +1,12 @@
 # Artificial Psyche · Mây
 
-**v0.8.0 · Trò chuyện tiếng Việt trên máy cá nhân**
+**v0.9.0 · Trò chuyện tiếng Việt trên máy cá nhân**
 
 Mây là một bạn đồng hành AI cho một người dùng. Trước khi trả lời, Mây kết hợp tin nhắn mới với cảm xúc mô phỏng còn lại từ cuộc trò chuyện và 17 đặc điểm tính cách. Từ đó, Mây chọn cách đáp, chẳng hạn chỉ lắng nghe, đùa nhẹ, hỏi thêm hoặc nêu ý kiến riêng. Bạn có thể thử cùng một câu ở nhiều trạng thái để xem điều gì thay đổi.
 
-**Mới ở v0.8** — Nhắn “Em tìm giúp anh về piano” hoặc “Em biết game nào mới ra gần đây không?”. Mây cho xem từ khóa trước khi tìm. Vào **Tra cứu trong chat** ở bảng bên để bật tự tra một số chủ đề công khai hoặc tắt tra cứu. [Cách dùng Wikipedia, Steam và thư viện nguồn](docs/internet.md).
+**Mới ở v0.9** — Mở **Cân nhắc trước khi trả lời** để xem Mây đã dùng nguồn nào, giữ bản đầu hay sửa câu. Với “Anh thích tự tập đàn guitar”, Mây hạn chế khen trình độ khi chưa có căn cứ. Với “Sao Hỏa là gì?”, Mây ưu tiên bài về hành tinh và lọc bớt các bài trùng tên.
+
+**Tra cứu trong chat** — Mây hỏi trước khi gửi từ khóa. Khi tìm game mới, bạn có thể chọn **Chỉ GOG** để bỏ qua Steam hoặc cho phép Mây thử GOG khi Steam không có kết quả. Dùng `npm.cmd run doctor -- --web` để kiểm tra ba nguồn từ máy của bạn. [Xem quyền truy cập, giới hạn và cách lưu nguồn](docs/internet.md).
 
 **Cách nói của Mây** — Chọn **Mây · Anh / em** để thử “Kể anh một dark joke đi”. Người dùng trưởng thành có thể bật tán tỉnh nhẹ trong tab hiện tại. Khi hai bản nháp đều lạc đề, Mây có thể dùng câu dự phòng có thông báo. [Cách dùng và giới hạn](docs/guide.md#flirt).
 
@@ -14,7 +16,7 @@ Mây là một bạn đồng hành AI cho một người dùng. Trước khi tr�
 
 **Tâm trạng và hành vi** — Mây giữ tâm trạng qua nhiều lượt, cân nhắc mức thân thiết và chọn giọng điệu, độ dài cùng việc có nên hỏi tiếp. Mở **Tâm trạng và động cơ mô phỏng** để xem quyết định ở lượt vừa rồi. Các chỉ số là mô phỏng bằng quy tắc, trò chuyện không tự huấn luyện model.
 
-**Đang dùng bản cũ?** Dừng ứng dụng và [sao lưu trước khi nâng cấp](docs/guide.md). Mây giữ lịch sử và ghi chú cũ. Bản mới chuyển SQLite sang lược đồ 3. Từ v0.5–v0.7 lên v0.8 giữ nguyên lược đồ 3. Muốn quay lại v0.4 cần bản sao trước khi nâng cấp.
+**Đang dùng bản cũ?** Dừng ứng dụng và [sao lưu trước khi nâng cấp](docs/guide.md). Mây giữ lịch sử và ghi chú cũ. Từ v0.5–v0.8 lên v0.9 giữ nguyên lược đồ 3. Muốn quay lại v0.4 cần bản sao trước khi nâng cấp.
 
 [Hướng dẫn cài đặt](docs/setup.md) · [Chọn model](docs/models.md) · [Sử dụng và sao lưu](docs/guide.md) · [Kiến trúc](docs/architecture.md) · [Lộ trình](ROADMAP.md)
 
@@ -79,7 +81,7 @@ Có 8 chỗ ghim và 128 mục trong sổ trải nghiệm. Mỗi lượt dùng t
 
 ## Quyền riêng tư
 
-Mặc định dùng Ollama trên máy. Tra cứu sẽ kết nối với Wikipedia hoặc Steam, không cần khóa API. **Bật Jev sẽ gửi nội dung tin nhắn hiện tại đến TypeSafe và có thể tốn phí.** Lịch sử và ghi chú không được đính kèm vào yêu cầu Jev. Xem [cách giới hạn lượt gọi](docs/setup.md#jev).
+Mặc định dùng Ollama trên máy. Tra cứu sẽ kết nối với Wikipedia, Steam hoặc GOG, không cần khóa API. **Bật Jev sẽ gửi nội dung tin nhắn hiện tại đến TypeSafe và có thể tốn phí.** Lịch sử và ghi chú không được đính kèm vào yêu cầu Jev. Xem [cách giới hạn lượt gọi](docs/setup.md#jev).
 
 Ứng dụng chỉ lắng nghe trên địa chỉ loopback, không có tài khoản hoặc mật khẩu. Bất kỳ ai dùng được tài khoản máy tính của bạn đều có thể đọc dữ liệu. SQLite và bản sao lưu chưa mã hóa. Không công khai cổng ứng dụng hay commit dữ liệu riêng.
 

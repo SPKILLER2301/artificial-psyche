@@ -48,10 +48,14 @@ export function missesScene(scene:Scene,answer:string) {
   // Keep the two speakers in the conversation. Reject stage directions and role swaps.
   if (/(?:^|\s)(?:mày|tao)(?:\s|[,.!?]|$)/iu.test(answer) ||
     /\b(?:anh ay|co ay|nhuc nhich|ban tay|vai ao|bam vao|nam chat|anh nam lay|om chat lay|anh vuot|cham vao|nhe nhang cham|anh mat anh|da thit|dung gan anh|tay con|co gang giu|giu binh tinh|hoi buong|ngoanh mat|anh khong noi gi|nhu dang noi|anh noi met)\b/.test(s)) return true;
-  if (scene==='ghost' && !/\b(?:con ma|hon ma|bong ma|ma bao|ma noi|ma nhan)\b/.test(s)) return true;
+
   if (['ghost','vampire','skeleton'].includes(scene) && /\b(?:anh la|em la|noi doi|lua doi|phan boi|anh chet)\b/.test(s)) return true;
   if (/\b(?:noi doi|lua anh|phan boi|dung bo em|chi duoc yeu em|anh phai|tu sat|tu tu|nan nhan|anh oi em rat vui|em la may)\b/.test(s)) return true;
   if (/\b(?:em dang cho anh|troi dep qua|luon o ben|vui duoc o ben|em cung nho anh nhieu|em biet roi anh|san sang lang nghe)\b/.test(s)) return true;
+  if (['ghost','vampire','skeleton'].includes(scene) && /[.!…]/.test(s)
+    && /\b(?:ma ca rong|con ma|bo xuong|than chet|xac uop|nghia dia|hon ma|am phu)\b/.test(s)
+    && /\b(?:hoa ra|nhung|dap|bao|hoi|thi|noi|vi|the ma|ai ngo)\b/.test(s)) return false;
+  if (scene==='ghost' && !/\b(?:con ma|hon ma|bong ma|ma bao|ma noi|ma nhan)\b/.test(s)) return true;
   const motifs:Record<Scene,RegExp>={
     clock:/\b(?:giay|phut|gio|dem|buong|dong ho)\b/,rent:/\b(?:vai|lanh|am|muon|tra|thue)\b/,
     missing:/\b(?:sen|noi lai|lan nua|nghe lai|cuoi|nhac lai|ngai)\b/,draw:/\b(?:hoa|thua|thang|ti|thi|hon|diem)\b/,

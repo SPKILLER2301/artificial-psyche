@@ -54,6 +54,7 @@ test('Vietnamese intent strips requests, rejects private, negative and ambiguous
   assert.equal(planSearch('Mây ơi tra cứu sao Hỏa')?.query,'sao Hỏa');
   assert.equal(planSearch('Em tìm giúp anh về Nhật Bản')?.query,'Nhật Bản');
   assert.equal(planSearch(games)?.provider,'steam');
+  assert.equal(planSearch('Tra thêm về guitar')?.query,'guitar');
   assert.equal(planSearch('Anh thích tự tập đàn piano.')?.reason,'interest');
   assert.equal(maySearchAutomatically(planSearch('Em tìm giúp anh về Aurora')!),false);
   for (const text of ['Anh hơi mệt','Tra giúp anh về email của anh','Đừng tìm piano','Mèo của anh tên là gì?',
@@ -216,4 +217,108 @@ test('Mây acknowledges the stop herself and does not tell the user to be quiet'
     assert.equal(store.messages().at(-1)!.content,'Ừ, em dừng đây.');
   }
   assert.ok(missesScene('ghost','Một con ma xin nghỉ làm, sếp vẫn đòi giấy báo tử. Chốt bằng câu của sếp.'));
+});
+
+const fresh={productType:'game',productState:'default',slug:'fresh_game',title:'Fresh',
+  releaseDate:new Date().toISOString().slice(0,10).replaceAll('-','.')};
+
+test('game preview discloses alternate before any request and fallback preserves a safe diagnostic',async t=>{
+  const {post,stub,publicUrls}=await setup(t);
+  const data={text:games,searchMode:'ask',gameSource:'both'};
+  const explicit=await post({...data,text:'Có game mới trên GOG không?'});
+  assert.equal(explicit.preview.provider,'gog');
+  const {preview}=await post(data);
+  assert.equal(preview.alternate,true);
+  assert.match(preview.query,/Steam.*GOG/);
+  assert.equal(publicUrls.length,0);
+  stub.response=()=>publicUrls.length===1 ? new Response('',{status:403}) : Response.json({products:[fresh]});
+  const {messages,plan}=await post({...data,confirmed:true});
+  assert.deepEqual(publicUrls.map(u=>u.hostname),['store.steampowered.com','catalog.gog.com']);
+  assert.equal(publicUrls[1]!.searchParams.get('countryCode'),'VN');
+  assert.doesNotMatch(decodeURIComponent(publicUrls[1]!.search),/gần đây/);
+  assert.equal(plan.evidence.provider,'gog');
+  assert.deepEqual(plan.evidence.diagnostics,['Steam · HTTP 403.']);
+  assert.equal(plan.cognition.confidence,'Có danh sách game');
+  assert.match(messages.at(-1).content,/GOG.*Fresh \[1\]/);
+  assert.equal(plan.evidence.articles[0].url,'https://www.gog.com/en/game/fresh_game');
+});
+
+test('game selection respects single source, explicit Steam, legacy clients and offline mode',async t=>{
+  const {post,stub,publicUrls}=await setup(t);
+  stub.response=()=>Response.json({new_releases:{items:[]},products:[fresh]});
+  for(const gameSource of ['steam',undefined,'invalid']) {
+    const {plan}=await post({text:games,searchMode:'auto',gameSource});
+    assert.equal(plan.evidence.status,'empty');
+  }
+  await post({text:'Game nào mới ra trên Steam?',searchMode:'auto',gameSource:'both'});
+  assert.deepEqual(publicUrls.map(u=>u.hostname),Array(4).fill('store.steampowered.com'));
+  await post({text:games,searchMode:'off',gameSource:'both'});
+  await post({text:games,searchMode:'auto',gameSource:'gog'});
+  await post({text:games,searchMode:'auto',gameSource:'both'});
+  assert.deepEqual(publicUrls.slice(4).map(u=>u.hostname),['catalog.gog.com','store.steampowered.com','catalog.gog.com']);
+});
+
+test('a cancelled Steam request never starts GOG',async t=>{
+  const {stub,publicUrls}=await setup(t);
+  const controller=new AbortController();
+  stub.response=()=>{controller.abort();return new Response('',{status:503});};
+  await assert.rejects(research({...planSearch(games)!,alternate:true},controller.signal),/abort/i);
+  assert.equal(publicUrls.length,1);
+});
+
+test('a shallow answer with personal filler is replaced without claiming evidence for the number of keys',async t=>{
+  const {post,stub,publicUrls}=await setup(t);
+  stub.answer='Vì mỗi phím là một nốt nhạc, anh ơi. Em thích khi anh chơi đàn.';
+  const {messages,plan}=await post({text:'Vì sao piano có nhiều phím?',searchMode:'auto'});
+  assert.equal(publicUrls.length,1);
+  assert.equal(publicUrls[0]!.searchParams.get('gsrsearch'),'piano');
+  assert.equal(plan.cognition.confidence,'Thiếu căn cứ');
+  assert.equal(messages.length,2);
+  assert.match(messages.at(-1).content,/chưa đủ/);
+  assert.doesNotMatch(messages.at(-1).content,/Em thích/);
+});
+
+test('guitar interest is stored verbatim without invented praise or a promise to listen',async t=>{
+  const {post,stub,store,publicUrls}=await setup(t);
+  store.setVoice('tsundere');
+  store.setAutomatic(true);
+  const text='Anh thích tự tập đàn guitar.';
+  stub.answer='Em biết rồi, anh giỏi lắm. Em sẽ ở đây lắng nghe anh chơi.';
+  const {messages,plan}=await post({text,searchMode:'auto'});
+  assert.equal(plan.cognition.intent,'Chia sẻ sở thích');
+  assert.equal(plan.cognition.review,'Dự phòng');
+  assert.equal(Object.keys(plan.cognition.signals).length,9);
+  assert.equal(plan.cognition.signals.flirtation,0);
+  assert.equal(plan.cognition.signals.jealousy,0);
+  assert.doesNotMatch(messages.at(-1).content,/giỏi|nghe anh chơi/);
+  assert.equal(store.experiences()[0]?.text,text);
+  assert.equal(publicUrls.length,0);
+});
+
+test('hobby recovery can retain a concrete sentence from the model',async t=>{
+  const {post,stub,store}=await setup(t);
+  store.setVoice('tsundere');
+  stub.answer='Anh giỏi quá. Anh tập chuyển hợp âm nào trước?';
+  const {messages,plan}=await post({text:'Anh thích tự tập đàn guitar.'});
+  assert.equal(plan.cognition.review,'Đã lọc câu');
+  assert.equal(messages.at(-1).content,'Anh tập chuyển hợp âm nào trước?');
+});
+
+test('a disconnected question cannot be salvaged after discarding an invented memory',async t=>{
+  const {post,stub,store}=await setup(t);
+  store.setVoice('tsundere');
+  stub.answer='Em nhớ lúc anh vừa bắt đầu tập. Có điều kiện để em học thêm không?';
+  const {messages,plan}=await post({text:'Anh thích tự tập đàn guitar.'});
+  assert.equal(plan.cognition.review,'Dự phòng');
+  assert.match(messages.at(-1).content,/hợp âm/);
+});
+
+test('a personal correction about fatigue also reaches the classic voice, keeping the original text',async t=>{
+  const {post,stub,prompts}=await setup(t);
+  const text='Minh khong buon, chi hoi met thoi.';
+  stub.answer='Ừ, mình nghe đây.';
+  const {messages,plan}=await post({text});
+  assert.match(prompts[0]!,/đính chính là chỉ mệt/);
+  assert.equal(messages[0].content,text);
+  assert.equal(plan.cognition.signals.humor,0);
 });

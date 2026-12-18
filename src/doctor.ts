@@ -1,7 +1,23 @@
+import { releases, gogReleases, lookup, networkFailure } from './wiki.ts';
 import { readConfig } from './config.ts';
 import { checkLocal } from './chat.ts';
 
 async function run() {
+  if (process.argv.includes('--web')) {
+    const signal=new AbortController().signal;
+    const checks={Wikipedia:()=>lookup('piano',signal),Steam:()=>releases(signal),GOG:()=>gogReleases(signal)};
+    for (const [name,check] of Object.entries(checks)) {
+      const start=Date.now();
+      try {
+        const result=await check();
+        console.log(name,'·',result.articles.length,'kết quả ·',Date.now()-start,'ms');
+      } catch (error) {
+        console.error(name,'·',networkFailure(error),'·',Date.now()-start,'ms');
+        process.exitCode=1;
+      }
+    }
+    return;
+  }
   const config = readConfig();
   console.log('Node', process.version, '·', config.ollamaUrl);
   console.log('Đánh giá cảm xúc:', config.provider);

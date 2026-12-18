@@ -1,3 +1,4 @@
+import type { Cognition } from './cognition.ts';
 import type { Evidence, Search } from './research.ts';
 import type { CharacterDecision } from './character.ts';
 import type { Psyche } from './psyche.ts';
@@ -65,6 +66,7 @@ const upbeat: Emotion[] = ['joy', 'excitement', 'pride', 'relief'];
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 
 export type Plan = {
+  cognition?: Cognition;
   evidence?: Evidence;
   suggestion?: Search;
   character?: CharacterDecision;

@@ -1,6 +1,6 @@
 # Tra cứu trong chat và thư viện nguồn
 
-Từ v0.8, bạn có thể nhờ Mây tìm ngay trong ô chat. Không cần thêm model hoặc khóa API. Mây dùng Wikipedia tiếng Việt cho kiến thức và mục **New Releases** của Steam cho game mới.
+Từ v0.8, bạn có thể nhờ Mây tìm ngay trong ô chat. Không cần thêm model hoặc khóa API. Mây dùng Wikipedia tiếng Việt cho kiến thức và từ v0.9 có thể tìm game mới trên Steam hoặc GOG.
 
 ## Chọn quyền tra cứu
 
@@ -8,31 +8,49 @@ Mở bảng bên phải và tìm **Tra cứu trong chat**. Trên điện thoại
 
 | Chế độ | Khi bạn nhắn tin |
 |---|---|
-| Hỏi trước khi tra | Xem và sửa từ khóa trước khi gửi tới Wikipedia. Với Steam, xem tên danh sách. Bấm **Đồng ý tra**, **Bỏ qua tra cứu** hoặc đóng hộp thoại để sửa lại tin. |
+| Hỏi trước khi tra | Xem và sửa từ khóa trước khi gửi tới Wikipedia. Với game, xem các cửa hàng sẽ được hỏi. Bấm **Đồng ý tra**, **Bỏ qua tra cứu** hoặc đóng hộp thoại để sửa lại tin. |
 | Tự tra chủ đề công khai | Có thể tự tra một số chủ đề nhận diện được như piano, Sao Hỏa, anime và cờ vua, hoặc lấy danh sách game mới. Chủ đề khác có thể cần duyệt. |
-| Tắt tra cứu trong chat | Không gọi Wikipedia hoặc Steam từ chat. Vẫn có thể dùng nguồn đã lưu. Nút tra riêng và cài đặt Jev hoạt động độc lập. |
+| Tắt tra cứu trong chat | Không gọi Wikipedia, Steam hoặc GOG từ chat. Vẫn có thể dùng nguồn đã lưu. Nút tra riêng và cài đặt Jev hoạt động độc lập. |
 
 ## Câu nên thử
 
 - “Em tìm giúp anh về piano nhé.” Mây tách từ khóa **piano** và tra trực tiếp khi được phép. Có thể nhắn không dấu.
 - “Piano là gì?” Mây tìm trong thư viện trước. Muốn tra mới, yêu cầu rõ “Tra cứu piano”.
-- “Vì sao piano có nhiều phím?” Ở chế độ tự tra, với một số câu hỏi mở có chủ đề nhận diện được, Mây thử trả lời trên máy trước. Nếu bản nháp có cụm như “không chắc”, Mây có thể tra chủ đề rồi trả lời một lần. Việc nhận diện bằng từ khóa có thể sai và không đo được độ chắc chắn thực của model.
-- “Em biết game nào mới ra gần đây không?” Mây lấy tối đa ba tựa từ mục game mới của Steam, kèm liên kết cửa hàng. Danh sách này không xếp hạng theo gu cá nhân và không bao quát mọi nền tảng.
+- “Vì sao piano có nhiều phím?” Ở chế độ tự tra, với một số câu hỏi mở có chủ đề nhận diện được, Mây thử trả lời trên máy trước. Nếu bản nháp có cụm như “không chắc”, chỉ nhắc lại đề bài hoặc thiếu ý chính ở một số câu hỏi, Mây có thể tra chủ đề rồi trả lời một lần. Việc nhận diện bằng từ khóa có thể sai và không đo được độ chắc chắn thực của model.
+- “Em biết game nào mới ra gần đây không?” Mây lấy tối đa ba tựa từ cửa hàng đã chọn, kèm liên kết cửa hàng. Danh sách này không xếp hạng theo gu cá nhân và không bao quát mọi nền tảng.
 - “Anh thích tự tập đàn piano.” Nếu đủ tò mò, Mây có thể gợi ý **Tra thêm về piano**. Bấm gợi ý để điền vào ô chat, rồi gửi khi bạn muốn.
 
-Mây chỉ hỗ trợ hai nguồn trên, chưa duyệt web tùy ý, chưa theo dõi tin tức hoặc tìm kiếm khi bạn vắng mặt. Khi Mây không nhận ra ý định, thử câu ngắn “Tra cứu …” hoặc dùng nút **Tra cứu** cạnh tiêu đề. Công cụ tra riêng chỉ hiển thị trích đoạn, đóng hộp thoại sẽ xóa kết quả khỏi giao diện.
+Mây chỉ hỗ trợ ba nguồn trên, chưa duyệt web tùy ý, chưa theo dõi tin tức hoặc tìm kiếm khi bạn vắng mặt. Khi Mây không nhận ra ý định, thử câu ngắn “Tra cứu …” hoặc dùng nút **Tra cứu** cạnh tiêu đề. Công cụ tra riêng chỉ hiển thị trích đoạn, đóng hộp thoại sẽ xóa kết quả khỏi giao diện.
+
+## Chọn nguồn game mới
+
+Trong bảng bên, tìm **Nguồn game mới**. Tùy chọn này áp dụng trong tab hiện tại, đến khi tải lại trang.
+
+| Lựa chọn | Cách xử lý |
+|---|---|
+| Steam, dự phòng GOG | Mặc định. Với câu hỏi chung, tra Steam trước. Nếu kết nối lỗi hoặc không có game phù hợp, thử GOG. Khi bạn nêu rõ Steam hoặc GOG, Mây chỉ tra cửa hàng đó. |
+| Chỉ GOG | Bỏ qua Steam và thời gian chờ kết nối. |
+| Chỉ Steam | Chỉ gọi Steam, kể cả khi không có kết quả. |
+
+Steam cung cấp mục **New Releases** cho khu vực Việt Nam. Với GOG, Mây lấy tối đa 12 mục gần nhất trong khoảng từ 90 ngày trước đến hôm nay theo UTC. Mây lọc theo loại, trạng thái, tên và ngày phát hành để bỏ qua game chưa ra, bản chơi thử và nội dung bổ sung. Ngày ghi theo cửa hàng có thể khác ngày game ra mắt trên nền tảng khác.
+
+### Kiểm tra kết nối
+
+Trong PowerShell ở thư mục dự án, chạy `npm.cmd run doctor -- --web`. Lệnh chủ động thử Wikipedia với từ khóa cố định **piano**, Steam và GOG kể cả khi đã tắt tra trong chat. Không cần chạy Ollama. Lệnh không đọc lịch sử, không gọi Jev và không thay đổi cài đặt. Khi một nguồn lỗi, lệnh vẫn kiểm tra các nguồn còn lại rồi trả mã thoát 1.
+
+Lỗi DNS liên quan đến phân giải tên miền. Lỗi TLS liên quan đến kết nối bảo mật hoặc chứng chỉ. HTTP 403 cho biết yêu cầu bị từ chối. Hết thời gian chờ có thể do đường truyền hoặc dịch vụ. Chỉ một lần lỗi chưa đủ để kết luận có chặn IP theo vùng. Nếu GOG hoạt động, có thể chọn **Chỉ GOG**.
 
 ## Đọc nguồn và lưu trên máy
 
-Mở phần nguồn dưới câu trả lời để xem trích đoạn, thời điểm truy cập và liên kết. Với Wikipedia, model chat trên máy tóm tắt tối đa ba trích đoạn. Ứng dụng kiểm tra số tham chiếu và một số lỗi thường gặp, có thể hiện trích nguyên văn thay cho bản tóm tắt. Hãy đối chiếu bản gốc. Dấu [1] chỉ vị trí nguồn và không bảo đảm mọi diễn giải đều đúng.
+Mở phần nguồn dưới câu trả lời để xem trích đoạn, thời điểm truy cập và liên kết. Với Wikipedia, model chat trên máy tóm tắt tối đa ba trích đoạn. Mây ưu tiên bài trùng chủ đề rồi kiểm tra trích dẫn, chữ số và từ khóa từng câu. Khi không kiểm tra được bản tóm tắt, Mây có thể hiện trích nguyên văn hoặc báo thiếu căn cứ. Nút tra riêng vẫn cho xem kết quả gốc. Hãy đối chiếu bản gốc. Dấu [1] chỉ vị trí nguồn và không bảo đảm mọi diễn giải đều đúng.
 
-Bấm **Lưu trích đoạn** để thêm một bài Wikipedia vào **Thư viện nguồn**, tối đa 32 bài. Thư viện khớp theo tên bài, với kết quả đầu còn khớp theo từ khóa đã tra. Bài lưu có thể cũ. Nguồn Steam thay đổi liên tục nên chỉ giữ trong lịch sử. Muốn cập nhật bài đã lưu, bỏ bản cũ khỏi thư viện rồi tra và lưu lại. Xóa lịch sử vẫn giữ thư viện. Bỏ một nguồn khỏi thư viện vẫn giữ trích đoạn trong lịch sử cũ.
+Bấm **Lưu trích đoạn** để thêm một bài Wikipedia vào **Thư viện nguồn**, tối đa 32 bài. Thư viện khớp theo tên bài, với kết quả đầu còn khớp theo từ khóa đã tra. Bài lưu có thể cũ. Nguồn Steam và GOG thay đổi liên tục nên chỉ giữ trong lịch sử. Muốn cập nhật bài đã lưu, bỏ bản cũ khỏi thư viện rồi tra và lưu lại. Xóa lịch sử vẫn giữ thư viện. Bỏ một nguồn khỏi thư viện vẫn giữ trích đoạn trong lịch sử cũ.
 
 ## Quyền riêng tư
 
-Wikipedia nhận từ khóa và có thể thấy IP. Steam nhận yêu cầu tới một danh sách cố định, không kèm từ khóa. Cả hai không nhận lịch sử hay ghi chú đính kèm. Tránh gõ thông tin riêng vào truy vấn. Nếu bật [Jev](setup.md#jev), tin nhắn hiện tại vẫn có thể được gửi đến TypeSafe theo cấu hình đánh giá cảm xúc.
+Wikipedia nhận từ khóa và có thể thấy IP. Steam nhận yêu cầu tới một danh sách cố định, không kèm từ khóa. GOG nhận khoảng ngày và thiết lập cửa hàng. Các dịch vụ có thể thấy IP. Ứng dụng không gửi lịch sử hay ghi chú đính kèm cho ba nguồn này. Tránh gõ thông tin riêng vào truy vấn. Nếu bật [Jev](setup.md#jev), tin nhắn hiện tại vẫn có thể được gửi đến TypeSafe theo cấu hình đánh giá cảm xúc.
 
-Lượt tra trong chat, gồm câu hỏi, lời đáp, từ khóa và trích đoạn, nằm trong SQLite và các bản sao lưu chưa mã hóa. Mây tách dữ liệu này khỏi sổ trải nghiệm và [tập mẫu cần duyệt](learning.md). Mỗi lượt tra chỉ gọi một địa chỉ HTTPS cố định, từ chối chuyển hướng, giới hạn 9 giây và 128 KiB. Khi mất kết nối, Mây báo chưa xác minh được.
+Lượt tra trong chat, gồm câu hỏi, lời đáp, từ khóa và trích đoạn, nằm trong SQLite và các bản sao lưu chưa mã hóa. Mây tách dữ liệu này khỏi sổ trải nghiệm và [tập mẫu cần duyệt](learning.md). Mỗi yêu cầu dùng một địa chỉ HTTPS cố định, từ chối chuyển hướng và giới hạn 9 giây. Kích thước tối đa là 128 KiB với Wikipedia và Steam, 256 KiB với GOG. Nếu phải thử cả hai cửa hàng, tổng thời gian chờ mạng có thể tới 18 giây. Khi mất kết nối, Mây báo chưa xác minh được.
 
 ## Thiết kế cho các bản sau
 

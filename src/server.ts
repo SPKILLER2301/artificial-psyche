@@ -1,5 +1,5 @@
-import { planSearch, maySearchAutomatically, publicQuery } from './research.ts';
-import { lookup, validQuery } from './wiki.ts';
+import { gameSources, planSearch, maySearchAutomatically, publicQuery } from './research.ts';
+import { lookup, validQuery, networkFailure } from './wiki.ts';
 import { stopFlirting } from './play.ts';
 import { randomUUID } from 'node:crypto';
 import { capacity, preferences, strength, type Candidate } from './learning.ts';
@@ -123,8 +123,8 @@ export function createApp(config: Config, store: Store) {
           if (data.confirmed!==true || !validQuery(text)) return fail(400,'Chỉ nhập từ khóa công khai, tối đa 80 ký tự. Bỏ địa chỉ, liên kết và số điện thoại.');
           try {
             return json(res,200,await lookup(text,controller.signal));
-          } catch {
-            return fail(502,'Chưa đọc được Wikipedia. Kiểm tra kết nối hoặc thử lại sau.');
+          } catch (e) {
+            return fail(502,'Wikipedia · '+networkFailure(e)+'.');
           }
         case '/api/flirt':
           if (typeof data.enabled!=='boolean' || (data.enabled && (data.adult!==true || store.voice()!=='tsundere'))) {
@@ -160,6 +160,7 @@ export function createApp(config: Config, store: Store) {
           const fallback = data.searchMode==='auto' && search?.reason==='uncertain' ? search : undefined;
           if (fallback) search=undefined;
           if (search) {
+            search=gameSources(search,data.gameSource,text);
             if (data.confirmed===true) {
               if (search.provider==='wiki') {
                 if (typeof data.query!=='string' || !publicQuery(data.query.trim())) return fail(400,'Kiểm tra từ khóa công khai.');

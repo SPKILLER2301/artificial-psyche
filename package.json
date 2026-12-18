@@ -1,6 +1,6 @@
 {
   "name": "artificial-psyche",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Mây — Vietnamese local companion with typed emotional decisions",
   "private": true,
   "type": "module",

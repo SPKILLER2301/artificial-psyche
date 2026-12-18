@@ -6,15 +6,17 @@ const side = byId('side');
 const voice = byId('voice');
 const network = byId('network');
 network.value='ask';
+const gameSource=byId('game-source');
+gameSource.value='both';
 function describeNetwork() {
   byId('network-help').textContent = {
     ask:'Mây sẽ cho bạn xem từ khóa trước khi tìm.',
-    auto:'Trong tab này, Mây có thể tự gửi từ khóa công khai đến Wikipedia hoặc xem game mới trên Steam. Chủ đề lạ vẫn cần bạn duyệt. Nguồn có thể thấy IP.',
+    auto:'Trong tab này, Mây có thể tự gửi từ khóa công khai đến Wikipedia hoặc xem game mới ở nguồn đã chọn bên dưới. Chủ đề lạ vẫn cần bạn duyệt. Nguồn có thể thấy IP.',
     off:'Mây chỉ dùng model và các nguồn bạn đã lưu. Cài đặt Jev vẫn giữ nguyên.'
   }[network.value];
   if (state && state.provider!=='jev') byId('privacy').textContent = network.value==='auto' ? 'Đã bật tự tra cứu' : 'Trò chuyện trên thiết bị này';
 }
-network.onchange=()=>{describeNetwork();renderMessages();};
+network.onchange=()=>{describeNetwork();renderMessages();controls();};
 const flirt = byId('flirt');
 let consent;
 const familiarity = { new: 'Mới quen', familiar: 'Đã quen', close: 'Thân thiết' };
@@ -82,6 +84,7 @@ document.addEventListener('keydown', event => {
 
 function controls() {
   const locked = busy || !state;
+  gameSource.disabled=locked || network.value==='off';
   network.disabled = voice.disabled = flirt.disabled = byId('lookup').disabled = locked;
   if (!locked) flirt.checked = !!consent;
   byId('submit').disabled = locked || !input.value.trim();
@@ -357,7 +360,7 @@ input.onkeydown = event => {
 byId('chat').onsubmit = event => {
   event.preventDefault();
   const text = input.value.trim();
-  if (state && text) request('chat', {text, searchMode:network.value, consent, provider: state.provider, stream: true, turnId: crypto.randomUUID()});
+  if (state && text) request('chat', {text, searchMode:network.value, gameSource:gameSource.value, consent, provider: state.provider, stream: true, turnId: crypto.randomUUID()});
 };
 
 async function readReply(response) {
@@ -437,6 +440,24 @@ function renderPlan(container, plan) {
     }
     detail.append(node('p', 'Mức tin cậy ' + percent(relationship.trust) + ' · Thoải mái ' + percent(relationship.comfort)));
     container.append(detail);
+    if (plan.cognition) {
+      const {intent,confidence,review,signals}=plan.cognition;
+      const panel=node('details');
+      panel.append(node('summary','Cân nhắc trước khi trả lời'));
+      panel.append(node('p',intent+' · '+review));
+      if (confidence!=='Không áp dụng') panel.append(node('p','Căn cứ · '+confidence));
+      if (plan.evidence?.excluded) panel.append(node('p','Đã lọc '+plan.evidence.excluded+' kết quả ít liên quan.'));
+      const labels={skepticism:'Thận trọng',humor:'Hài hước',assertiveness:'Giữ lập trường',
+        flirtation:'Tán tỉnh',mischief:'Tinh quái',jealousy:'Ghen đùa',awareness:'Để ý hoàn cảnh',
+        curiosity:'Muốn tìm hiểu',confidence:'Tự tin khi diễn đạt'};
+      for (const [key,score] of Object.entries(signals)) {
+        const line=node('div',labels[key]);
+        line.append(node('span',percent(score)));
+        panel.append(line);
+      }
+      panel.append(node('small','Mức mô phỏng theo tình huống. Độ tự tin không cho biết câu trả lời đúng đến đâu.'));
+      container.append(panel);
+    }
     return;
   }
   const impulses = node('details');
@@ -639,14 +660,14 @@ const publicQuery=byId('public-query');
 let proposedTurn;
 function previewSearch(plan,data) {
   proposedTurn=data;
-  const steam=plan.provider==='steam';
-  byId('disclosure').textContent=steam
-    ? 'Mở danh sách game mới của Steam. Không gửi nội dung trò chuyện.'
+  const game=plan.provider!=='wiki';
+  byId('disclosure').textContent=game
+    ? (plan.alternate?'Tra Steam. Nếu không có kết quả, Mây sẽ thử GOG.':'Mở danh sách game mới của '+(plan.provider==='gog'?'GOG':'Steam')+'.')+' Không gửi nội dung trò chuyện.'
     : 'Chỉ gửi từ khóa bên dưới đến Wikipedia tiếng Việt. Bạn có thể sửa trước khi gửi.';
   publicQuery.value=plan.query;
-  publicQuery.readOnly=steam;
+  publicQuery.readOnly=game;
   preview.showModal();
-  (steam ? byId('approve') : publicQuery).focus();
+  (game ? byId('approve') : publicQuery).focus();
 }
 byId('back').onclick=()=>preview.close();
 preview.onclose=()=>{proposedTurn=undefined;publicQuery.value='';};
@@ -665,8 +686,9 @@ byId('local-only').onclick=()=>{
 function sourceList(evidence) {
   const list=node('details');
   list.className='citations';
-  const label=evidence.status==='saved'?'Thư viện':evidence.provider==='steam'?'Steam':'Wikipedia · CC BY-SA';
+  const label=evidence.status==='saved'?'Thư viện':evidence.provider==='steam'?'Steam':evidence.provider==='gog'?'GOG':'Wikipedia · CC BY-SA';
   list.append(node('summary',label+' · '+evidence.articles.length+' nguồn · '+new Date(evidence.accessed).toLocaleString('vi-VN')));
+  for (const note of evidence.diagnostics??[]) list.append(node("small",note));
   evidence.articles.forEach((a,i)=>list.append(referenceRow(a,false,i,evidence)));
   return list;
 }

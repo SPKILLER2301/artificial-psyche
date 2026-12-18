@@ -1,3 +1,4 @@
+import { deliberate } from './cognition.ts';
 import { express } from './character.ts';
 import type { Message } from './store.ts';
 import type { Appraisal } from './decision.ts';
@@ -129,5 +130,6 @@ export function decide(base: Plan, text: string, voice: Voice, previous: Plan | 
     : motivation.connect > 0.57 ? 'Có thể nhắc một chi tiết chung nếu liên quan.' : '';
   plan.voiceStyle = [plan.voiceStyle, 'Giọng ' + tone + ', ' + behavior.length + '.', nuance].filter(Boolean).join(' ');
   if (voice === 'tsundere') express(plan,text,p,previous,history,fewer,saved,!noJoke && flirt,noJoke ? 0 : darkLevel);
+  plan.cognition=deliberate(plan,p,text,voice==='tsundere' && !noJoke && flirt,noJoke);
   return plan;
 }

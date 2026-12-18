@@ -1,4 +1,4 @@
-# Kiến trúc Mây 0.8
+# Kiến trúc Mây 0.9
 
 Mây phục vụ một người và một cuộc trò chuyện trên máy cá nhân. Node 24 chạy TypeScript, phục vụ giao diện HTML/CSS/JavaScript và lưu dữ liệu bằng SQLite. Ollama tạo câu trả lời. Đổi model hội thoại vẫn giữ nguyên dữ liệu trên đĩa.
 
@@ -33,6 +33,12 @@ Nếu dự định là dừng, chat thông thường lọc một số lời mờ
 Trong chế độ Anh / em, với các lượt chưa có `plan.character`, Mây đặt chỉ dẫn cho lượt hiện tại cạnh tin nhắn mới nhất khi gửi cho model chat. Mây mô tả mục đích, giọng và giới hạn của lời đáp, không kèm lời thoại mẫu để chép lại. Chỉ dẫn không thay đổi nội dung tin gốc lưu trong lịch sử.
 
 Với tin trò chuyện thường ngày dài tối đa 200 ký tự ở chế độ này, Mây kiểm tra bản nháp trước khi hiển thị. Khi kế hoạch là lắng nghe, trấn an, trêu nhẹ hoặc tôn trọng ý muốn, bộ lọc thường giữ câu đầu kèm thán từ mở đầu nếu có. Câu đùa hai nghĩa và hài đen có thể dài hai câu. Với các lời đáp ngắn khác không cần hỏi thêm, Mây giữ tối đa hai câu chính, trừ khi kế hoạch là trả lời trực tiếp. Nếu phát hiện một số lỗi như hỏi tiếp trái dự định, nhầm vai khi trêu, tả động tác hoặc liệt kê máy móc, ứng dụng có thể yêu cầu model chat viết lại tối đa một lần. Khi trêu sau lời từ chối, lần viết lại bỏ các cặp tin gần đây để hạn chế nhầm vai. Nếu vẫn phát hiện lời nài kể tiếp, ứng dụng báo lỗi và bỏ lượt. Bộ lọc dựa vào cụm từ nên có thể nhận nhầm. Bước này không gọi lại nguồn đánh giá. Các bản nháp bị loại không hiện trên giao diện và không lưu vào SQLite. Chế độ **Thử cảm xúc** giữ nguyên văn hai kết quả.
+
+### Cân nhắc theo ngữ cảnh
+
+Sau bước chọn cách thể hiện, `src/cognition.ts` tạo `plan.cognition` cho hội thoại. Chín tín hiệu tính từ 17 đặc điểm, độ thân thiết, động cơ và tin hiện tại có thể điều chỉnh hướng dẫn, cách gợi tra cứu và việc kiểm tra câu trả lời. Tán tỉnh và ghen đùa phụ thuộc vào lựa chọn trong tab. Yêu cầu soạn văn bản bỏ qua bước này. Kế hoạch cũ vẫn đọc được khi thiếu trường mới.
+
+`signals.confidence` phản ánh phong cách. `confidence` mô tả căn cứ đang có. `review` ghi cách xử lý bản nháp cuối cùng. Các bước này chạy bằng TypeScript, dùng lại model chat khi cần viết lại và không tải thêm model.
 
 ### Bốn nguồn đánh giá
 
@@ -129,7 +135,7 @@ Trong lượt có `plan.character`, hướng dẫn nằm trong tin hệ thống.
 
 Các yêu cầu POST dùng JSON. Khi máy chủ bận, chỉ yêu cầu hủy đúng lượt được đi tiếp. `AbortController` ngắt yêu cầu đang chờ và máy chủ kiểm tra tín hiệu lần cuối trước khi lưu SQLite. Mỗi tab tạo một UUID mới cho từng lượt chat. Với `stream: true`, mỗi dòng NDJSON có thể mang trạng thái `progress` hoặc một đoạn `delta`, rồi kết thúc bằng `state` hoặc `error`. Giao diện cần đọc dòng cuối ngay cả khi HTTP đã trả 200.
 
-## Phạm vi dữ liệu ở v0.8
+## Phạm vi dữ liệu ở v0.9
 
 Máy chủ phát mã tạm cho tab đã bật chế độ tán tỉnh sau khi xác nhận 18+. Đổi giọng, xóa lịch sử, tắt lựa chọn hoặc một tin dừng được nhận diện sẽ hủy mã. Khi nhận tin dừng, máy chủ hủy mã trước lúc gọi Ollama, kể cả khi lượt đó bị lỗi. Mã không nằm trong SQLite hay `/api/state`. Các tab vẫn dùng chung lịch sử trên máy.
 
@@ -142,6 +148,10 @@ Máy chủ phát mã tạm cho tab đã bật chế độ tán tỉnh sau khi x�
 `src/research.ts` nhận tin hiện tại, tách chủ đề và phân biệt yêu cầu rõ ràng, câu hỏi kiến thức, game mới, sở thích hoặc câu hỏi mở. `POST /api/chat` nhận `searchMode` là `ask`, `auto` hoặc `off`. Khi cần duyệt, trả JSON `preview` trước khi gọi model hoặc nguồn ngoài. Gửi lại với `confirmed: true` và `query` đã duyệt. Máy chủ tự suy ra nhà cung cấp, không nhận URL từ người dùng. Khi thiếu chế độ, không tra Internet.
 
 Chỉ một số cụm chủ đề công khai được tự tra. Trong chế độ tự động, với nhánh `uncertain`, kiểm tra bản nháp cục bộ trước khi hiển thị. Nếu có dấu hiệu thiếu thông tin, dùng chủ đề đã trích từ tin hiện tại để tra và thay bản nháp. [Giới hạn và ví dụ](internet.md).
+
+Với game, `gameSource` nhận `steam`, `gog` hoặc `both`. Máy khách cũ thiếu trường này chỉ dùng Steam. Khi được phép dùng cả hai và câu hỏi chưa chỉ rõ cửa hàng, máy chủ thử Steam rồi mới thử GOG nếu cần. Hủy lượt cũng hủy nguồn dự phòng. Chẩn đoán chỉ hiển thị loại lỗi đã biết hoặc mã HTTP.
+
+`selectArticles` ưu tiên tiêu đề, tên khác và phần mở đầu bài. `src/grounding.ts` kiểm tra trích dẫn từng câu, các chữ số và mức trùng từ với nguồn. Kiểm tra này có thể chấp nhận diễn giải sai hoặc loại bỏ một cách diễn đạt đúng. Khi không kiểm tra được tóm tắt, Mây trích nguyên văn hoặc báo thiếu căn cứ.
 
 Lượt có `plan.evidence` giữ nguồn cùng lịch sử. Tóm tắt dùng ngữ cảnh riêng, bỏ ghi chú và tin cũ. Không lấy lượt này làm ký ức tự động, ví dụ học hoặc ngữ cảnh chat thông thường. Chỉ bản trích được duyệt mới vào bảng `reference_notes` độc lập. Bảng tạo thêm khi mở SQLite, giữ lược đồ 3 và các hàng cũ.
 

@@ -61,6 +61,18 @@ Trước khi chọn cấu hình chuẩn cho một dòng máy, đo độ trễ v�
 - [x] Lưu trích đoạn đã duyệt vào thư viện riêng để dùng lại, kể cả khi tắt tra cứu.
 - [x] Thay đổi tình huống khi đùa, kiểm tra nhầm vai, lời đùa nhắm vào người dùng và xin lỗi vô cớ. Thông báo khi cần dùng câu dự phòng.
 
+## 0.9 · Căn cứ và cách diễn đạt
+
+- [x] Hiển thị chín tín hiệu theo tình huống, cách sửa bản nháp và căn cứ khi tra cứu.
+- [x] Hạn chế khen trình độ khi chỉ biết sở thích. Giữ câu phù hợp từ bản nháp khi có thể.
+- [x] Lọc kết quả Wikipedia và kiểm tra trích dẫn từng câu.
+- [x] Thêm lựa chọn GOG, chẩn đoán mạng từng nguồn và tôn trọng lệnh hủy.
+
+## 0.10 · Dự kiến đánh giá chất lượng hội thoại
+
+- [ ] Cho người dùng đánh dấu câu phù hợp hoặc lạc đề, duyệt và xóa phản hồi ngay trên máy.
+- [ ] Đo tỷ lệ dùng câu dự phòng và so sánh phản hồi nhiều lượt trên cùng bộ tình huống.
+
 ## Định hướng · Mở rộng nguồn và học từ tài liệu
 
 Xem [thiết kế Internet và huấn luyện](docs/internet.md). Tiếp theo là tìm nguồn theo nghĩa, tác vụ tự nghiên cứu có giới hạn và đánh giá adapter trước khi triển khai.
