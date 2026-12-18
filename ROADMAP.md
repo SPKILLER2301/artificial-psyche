@@ -37,6 +37,12 @@ Trước khi chọn cấu hình chuẩn cho một dòng máy, đo độ trễ v�
 - [x] Bỏ lời thoại mẫu khỏi chỉ dẫn. Tách thay đổi cách đáp khỏi thay đổi nhãn cảm xúc và câu chữ trong báo cáo A/B.
 - [x] Đề xuất ghi nhớ nguyên văn tin về sở thích, thú cưng hoặc cột mốc. Chỉ ghim sau khi người dùng duyệt.
 
+## 0.5 · Ký ức và học từ trải nghiệm
+
+- [x] Sổ trải nghiệm với năm nhóm, duyệt hoặc tự lưu có giới hạn, sửa, tìm và xóa.
+- [x] Điều chỉnh mức trêu và tần suất hỏi từ góp ý, hiển thị lựa chọn có hiệu lực và cho phép gỡ góp ý.
+- [x] Truy hồi kết hợp từ khóa, mức độ liên quan, thời gian, số lần ghi nhận và embedding tùy chọn. Chỉ mục lưu riêng và có thể tạo lại.
+
 ## Tiếp theo · Đo trên nhiều máy
 
 - Tách thời gian nạp model khỏi thời gian xử lý lượt đầu và đo mức dùng bộ nhớ.
@@ -47,12 +53,12 @@ Trước khi chọn cấu hình chuẩn cho một dòng máy, đo độ trễ v�
 
 ## Tiếp theo · Mở rộng ký ức dài hạn
 
-- Tìm kiếm ngữ nghĩa cục bộ, tách dữ liệu gốc khỏi chỉ mục embedding để có thể tạo lại.
+- Đo độ chính xác khi tìm lại ký ức trên nhiều cách diễn đạt tiếng Việt và tập dữ liệu lớn hơn.
 - Phát hiện thông tin mâu thuẫn, cho phép sửa và quên cả dữ liệu dẫn xuất. Bổ sung sao lưu mã hóa và công cụ nhập có xem trước.
 
 **Tiêu chí hoàn thành** — Đổi model và dựng lại chỉ mục không làm mất dữ liệu gốc. Ghi chú đã xóa không quay lại từ chỉ mục cũ. Thử khôi phục trên máy thứ hai.
 
-## 0.5 · Thích nghi qua phản hồi
+## Tiếp theo · Mở rộng phản hồi
 
 - Cho phép đánh dấu phản hồi hữu ích hoặc chưa phù hợp. Đề xuất điều chỉnh độ dài, mức chủ động và cách xưng hô với lịch sử thay đổi.
 - Cho phép khóa đặc điểm, hoàn tác và so sánh hai model với cùng tập tình huống.

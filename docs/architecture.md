@@ -1,4 +1,4 @@
-# Kiến trúc Mây 0.4
+# Kiến trúc Mây 0.5
 
 Mây phục vụ một người và một cuộc trò chuyện trên máy cá nhân. Node 24 chạy TypeScript, phục vụ giao diện HTML/CSS/JavaScript và lưu dữ liệu bằng SQLite. Ollama tạo câu trả lời. Đổi model hội thoại vẫn giữ nguyên dữ liệu trên đĩa.
 
@@ -80,11 +80,16 @@ Bảng bên hiển thị kế hoạch tại thời điểm lưu lượt gần nh
 
 ## Trí nhớ và quyền riêng tư
 
-- `src/store.ts` lưu `data/psyche.sqlite`. Phiên bản lược đồ 2 thêm cột kế hoạch vào `turns` khi mở dữ liệu cũ. Các chiều còn thiếu trong trạng thái năm chiều cũ nhận giá trị nền.
+- `src/store.ts` lưu `data/psyche.sqlite`. Lược đồ 3 giữ các bảng cũ, bổ sung cờ `turns.excluded` cùng các bảng `experiences`, `vectors` và `learning`. Các chiều còn thiếu trong trạng thái năm chiều cũ nhận giá trị nền.
 - Giao diện lấy tối đa 50 lượt gần nhất. Model nhận tối đa sáu cặp tin gần nhất theo ngân sách ký tự ước tính, cùng tối đa tám ghi chú do người dùng lưu. Token thực tế tùy model.
 - Sau khi bỏ qua sáu lượt mới nhất, Mây tìm trong tối đa 200 lượt cũ có thể xét. Với mỗi lượt có kế hoạch, Mây xét 240 ký tự đầu của tin người dùng. Cần ít nhất hai từ có nghĩa trùng nhau. Điểm bằng số từ khác nhau trùng khớp cộng nửa cường độ cảm xúc chính lúc đó. Mây chỉ đưa vào ngữ cảnh tối đa một tin cũ và không dùng câu trả lời trước làm dữ kiện ở bước này.
-- `src/memory.ts` có thể trả về `suggestion` trong kết quả cuối của `/api/chat`. Đây là nguyên văn một tin của người dùng có dấu hiệu về sở thích, thú cưng hoặc cột mốc. Bộ lọc cục bộ bỏ qua một số dạng câu hỏi, tin nhạy cảm, ghi chú trùng và sổ đã đầy. Chỉ nút lưu gọi `/api/remember`. Đề xuất không có bảng lưu riêng.
-- Xóa lịch sử đặt lại cảm xúc, tâm trạng, kế hoạch, mức thân thiết và cờ tạm dừng trêu. Cách xưng hô, ghi chú và bộ đếm Jev vẫn còn. Xóa một ghi chú không xóa những chỗ từng đề cập tới nội dung đó trong lịch sử. Bản sao SQLite trong `backups/` không mã hóa, cần giữ riêng tư. Tệp tính cách tùy chỉnh cần sao lưu riêng.
+- `src/learning.ts` và `src/memory.ts` nhận diện các câu đơn ngắn. `MEMORY_EXTRACTOR=chat` cho phép phân loại thêm một số câu ngôi thứ nhất qua Ollama. Chỉ nhận nhãn hợp lệ, giữ nguyên văn nguồn và yêu cầu duyệt. Gợi ý chờ duyệt chỉ ở RAM. Máy chủ kiểm tra mã một lần của gợi ý hiện tại.
+- Tự lưu mặc định tắt. Nếu bật, chỉ mẫu đơn giản cho phép lưu tự động. SQLite ghi ký ức tự động cùng giao dịch với lượt chat. Một câu đủ điều kiện lặp lại sẽ tăng số lần đã ghi nhận và cập nhật thời điểm. Gợi lại khi trả lời không tăng bộ đếm.
+- Điểm còn lại bằng `(0.6 × mức quan trọng + 0.2 × cường độ + 0.2 × độ tin cậy) × 2^(-số ngày / thời gian bán rã)`. Thời gian bán rã tăng theo tầm quan trọng, cường độ và số lần ghi nhận. Dưới 0,15, mục tạm dừng tham gia truy hồi và điều chỉnh hành vi. Dữ liệu gốc vẫn có thể xem và xóa.
+- Khi chat, `preferences` lấy góp ý còn hiệu lực mới nhất về tần suất hỏi và mức trêu đùa. `adapt` điều chỉnh bản sao của tính cách. Cấu hình gốc và trọng số model giữ nguyên. Màn hình thử dùng các thanh kéo của người thử.
+- `src/retrieval.ts` chọn tối đa ba mục theo từ khóa, một số quan hệ chủ đề, điểm còn lại và độ tương đồng cosine nếu bật embedding. Lời Mây được gắn nguồn riêng. Góp ý được áp dụng trong kế hoạch thay vì chèn lại dưới dạng trích dẫn.
+- Mỗi lượt lập chỉ mục tối đa 12 mục còn thiếu bằng `/api/embed`. Khóa bộ nhớ đệm gồm máy chủ, tên model và thời điểm sửa do Ollama trả về. Sửa hoặc xóa mục sẽ xóa vector cũ. Khi embedding lỗi, vẫn tìm được theo từ khóa. Chế độ thử không ghi chỉ mục.
+- Xóa lịch sử đặt lại cảm xúc, tâm trạng, kế hoạch, mức thân thiết và cờ tạm dừng trêu. Cách xưng hô, ghi chú, sổ trải nghiệm, tùy chọn tự lưu và bộ đếm Jev vẫn còn. Xóa một ghi chú không xóa những chỗ từng đề cập tới nội dung đó trong lịch sử. Bản sao SQLite trong `backups/` không mã hóa, cần giữ riêng tư. Tệp tính cách tùy chỉnh cần sao lưu riêng.
 - Máy chủ chỉ lắng nghe trên `127.0.0.1`, kiểm tra Host, Origin và kiểu JSON. Mây kiểm tra model qua `/api/show`, từ chối cờ model từ xa và tên chứa `cloud`. Chỉ nên dùng máy chủ Ollama cục bộ đáng tin cậy. Ứng dụng không cách ly dữ liệu khỏi các chương trình khác chạy dưới cùng tài khoản.
 
 ## So sánh cách đáp
@@ -105,7 +110,10 @@ Bảng bên hiển thị kế hoạch tại thời điểm lưu lượt gần nh
 | POST | `/api/cancel` | `turnId` trùng lượt đang chạy, trả 409 nếu đã kết thúc hoặc mã sai |
 | POST | `/api/compare` | `text`, đủ 17 giá trị `emotions` và tám giá trị `personality` trong khoảng 0–1. Trả về `baseline`, `variant` và `plan` |
 | POST | `/api/remember` | `text` từ 1–160 ký tự |
-| POST | `/api/forget` | `id` của ghi chú |
+| POST | `/api/automatic` | `enabled` kiểu boolean, bật hoặc tắt tự lưu |
+| POST | `/api/learn` | `token` của gợi ý vừa nhận qua `/api/chat` |
+| POST | `/api/edit` | `id`, `text` và `library: true` cho sổ hoặc `false` cho ghi chú ghim |
+| POST | `/api/forget` | `id` và `library` như khi sửa |
 | POST | `/api/clear` | `{}` để xóa các lượt trò chuyện |
 
 Các yêu cầu POST dùng JSON. Khi máy chủ bận, chỉ yêu cầu hủy đúng lượt được đi tiếp. `AbortController` ngắt yêu cầu đang chờ và máy chủ kiểm tra tín hiệu lần cuối trước khi lưu SQLite. Mỗi tab tạo một UUID mới cho từng lượt chat. Với `stream: true`, mỗi dòng NDJSON mang một đoạn `delta`, rồi kết thúc bằng `state` hoặc `error`. Giao diện cần đọc dòng cuối ngay cả khi HTTP đã trả 200.

@@ -1,4 +1,5 @@
-import { suggestMemory } from './memory.ts';
+import { randomUUID } from 'node:crypto';
+import { capacity, preferences, strength, type Candidate } from './learning.ts';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { decay } from './emotion.ts';
@@ -36,6 +37,7 @@ async function body(req: IncomingMessage): Promise<Record<string, unknown> | und
 
 export function createApp(config: Config, store: Store) {
   let busy = false;
+  let pending: {token: string; entry: Candidate} | undefined;
   let active: { id: string; controller: AbortController } | undefined;
   return createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -63,15 +65,27 @@ export function createApp(config: Config, store: Store) {
       res.end(asset.data);
       return;
     }
-    const snapshot = (notice = '', source?: string) => {
+    let proposed: Candidate | undefined;
+    const propose = (item: Candidate) => { proposed = item; };
+    const snapshot = (notice = '', completed = false) => {
       const plan = store.latestPlan();
       const memories = store.memories();
+      const now = Date.now();
+      const experiences = store.experiences().map(m=>({...m,dormant:strength(m,now)<0.15}));
+      if (completed) {
+        pending = proposed && experiences.length<capacity ? {token:randomUUID(),entry:proposed} : undefined;
+        if (proposed && !pending) notice += ' Sổ trải nghiệm đã đầy.';
+      }
       return {
         voice: store.voice(), familiarity: familiarity(plan?.rapport),
         personality: config.personality, plan,
         model: config.model, provider: config.provider, notice,
         messages: store.messages(), emotions: store.emotions(), memories,
-        suggestion: source && suggestMemory(source, memories),
+        experiences, automatic:store.automatic(), learned:preferences(experiences,now), capacity,
+        embedding:config.embeddingModel, extractor:config.classifyMemory,
+        suggestion: completed ? pending?.entry.text : undefined,
+        suggestionKind: completed ? pending?.entry.kind : undefined,
+        token: completed ? pending?.token : undefined,
       };
     };
 
@@ -79,7 +93,7 @@ export function createApp(config: Config, store: Store) {
     let ownsLock = false;
     try {
       if (req.method === 'GET' && route === '/api/state') return state();
-      if (req.method !== 'POST' || !['/api/chat','/api/cancel','/api/compare','/api/voice','/api/remember','/api/forget','/api/clear'].includes(route)) {
+      if (req.method !== 'POST' || !['/api/chat','/api/cancel','/api/compare','/api/voice','/api/remember','/api/forget','/api/clear','/api/learn','/api/automatic','/api/edit'].includes(route)) {
         return fail(404, 'Không tìm thấy.');
       }
       const data = await body(req);
@@ -118,25 +132,39 @@ export function createApp(config: Config, store: Store) {
             res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8' });
             res.flushHeaders();
             const notice = await chat(store, config, text, {
-              signal: controller.signal,
+              signal: controller.signal, propose,
               delta: delta => { res.write(JSON.stringify({delta}) + '\n'); },
             });
-            res.end(JSON.stringify({state: snapshot(notice, text)}) + '\n');
+            res.end(JSON.stringify({state: snapshot(notice, true)}) + '\n');
             return;
           }
-          return json(res, 200, snapshot(await chat(store, config, text, { signal: controller.signal }), text));
+          return json(res, 200, snapshot(await chat(store, config, text, { signal: controller.signal, propose }), true));
+        case '/api/automatic':
+          if (typeof data.enabled !== 'boolean') return fail(400,'Tùy chọn không hợp lệ.');
+          store.setAutomatic(data.enabled);
+          break;
+        case '/api/learn':
+          if (!pending || data.token !== pending.token) return fail(409,'Gợi ý đã hết hạn.');
+          if (!store.learn(pending.entry)) return fail(409,'Ký ức đã có hoặc sổ trải nghiệm đã đầy.');
+          break;
         case '/api/remember':
           if (!text || text.length > 160) return fail(400, 'Nhập từ 1 đến 160 ký tự.');
           if (!store.remember(text)) return fail(409, 'Ghi chú đã có hoặc đã đủ 8 ký ức.');
           break;
+        case '/api/edit':
         case '/api/forget':
-          if (typeof data.id !== 'number' || !Number.isSafeInteger(data.id)) return fail(400, 'Mã ký ức không hợp lệ.');
-          store.forget(data.id);
+          if (typeof data.id !== 'number' || !Number.isSafeInteger(data.id)
+            || (data.library !== undefined && typeof data.library !== 'boolean')) return fail(400,'Mã ký ức không hợp lệ.');
+          if (route === '/api/edit' && (!text || text.length>160)) return fail(400,'Nhập từ 1 đến 160 ký tự.');
+          if (!store.change(data.id,!!data.library,route === '/api/edit' ? text : undefined)) {
+            return fail(409,'Ký ức trùng hoặc đã bị xóa. Hãy kiểm tra lại.');
+          }
           break;
         case '/api/clear':
           store.clear();
           break;
       }
+      pending = undefined;
       state();
     } catch (err) {
       if (controller.signal.aborted) return fail(409, 'Đã dừng. Lượt này chưa được lưu.');

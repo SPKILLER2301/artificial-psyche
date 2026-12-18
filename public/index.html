@@ -97,7 +97,7 @@
         <div id="notice" role="status"></div>
         <div id="error" role="alert"></div>
         <div id="suggestion" hidden>
-          <div role="status"><strong>Ghi nhớ tin vừa gửi?</strong><p id="suggested-text"></p></div>
+          <div role="status"><strong id="proposed-kind">Ghi nhớ tin vừa gửi?</strong><p id="suggested-text"></p></div>
           <span><button id="pin">Lưu ký ức</button><button id="dismiss">Bỏ qua</button></span>
         </div>
         <form id="chat">
@@ -135,13 +135,22 @@
           <h2><svg aria-hidden="true"><use href="#book"/></svg>Ký ức</h2>
           <button id="add" aria-label="Thêm ký ức" aria-expanded="false" aria-controls="remember" disabled><svg aria-hidden="true"><use href="#plus"/></svg></button>
         </div>
-        <p>Lưu điều bạn muốn Mây ghi nhớ cho những lần trò chuyện sau.</p>
+        <p id="pin-count">Ghi chú đã ghim</p>
         <form id="remember" hidden>
           <textarea id="memory" maxlength="160" rows="3" placeholder="Ví dụ, mình thích nghe jazz." aria-label="Nội dung ký ức" required></textarea>
           <button id="save">Lưu ký ức</button>
         </form>
         <div id="side-error" role="alert"></div>
         <ul id="memories"></ul>
+        <section class="journal">
+          <h3>Sổ trải nghiệm <small id="entry-count"></small></h3>
+          <label class="auto"><input id="automatic" type="checkbox" disabled> Tự lưu một số tin đơn giản</label>
+          <p id="auto-help">Mây sẽ hỏi trước khi lưu.</p>
+          <div id="learned"></div>
+          <input type="search" id="search" placeholder="Tìm trong sổ…" aria-label="Tìm trong sổ trải nghiệm">
+          <ul id="entries"></ul>
+          <small id="retrieval"></small>
+        </section>
       </section>
       <small id="side-model"></small>
     </aside>

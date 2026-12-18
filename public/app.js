@@ -69,11 +69,11 @@ function controls() {
   voice.disabled = locked;
   byId('submit').disabled = locked || !input.value.trim();
   byId('clear').disabled = locked || !state.messages.length;
-  byId('add').disabled = locked;
+  byId('add').disabled = byId('automatic').disabled = locked;
   byId('playground').disabled = locked;
   byId('save').disabled = locked || !byId('memory').value.trim();
   byId('memory').readOnly = input.readOnly = busy;
-  document.querySelectorAll('#memories button,.suggestions button,#suggestion button').forEach(button => {
+  document.querySelectorAll('#memories button,#entries button,.suggestions button,#suggestion button').forEach(button => {
     button.disabled = locked;
   });
 }
@@ -96,6 +96,54 @@ function renderMessages() {
   });
   byId('messages').replaceChildren(...messages);
 }
+const kinds = {semantic:'Dữ kiện', episodic:'Sự kiện', emotional:'Cảm xúc', relationship:'Cách trò chuyện', self:'Lời Mây'};
+const effects = {less:'Ít hỏi thêm', more:'Chủ động hỏi', play:'Dễ trêu hơn', serious:'Ngừng trêu'};
+function memoryRow(m, library) {
+  const item = node('li');
+  const copy = node('div');
+  if (library) {
+    const date = new Date(m.touched).toLocaleDateString('vi-VN');
+    copy.append(node('strong', kinds[m.kind] + ' · ' + date));
+  }
+  copy.append(node('div',m.text));
+  if (library) {
+    const meta = node('details');
+    const mode = m.dormant ? 'Đã lắng xuống' : m.auto ? 'Tự lưu' : 'Đã duyệt';
+    meta.append(node('summary',mode + ' · ' + m.mentions + ' lần'));
+    meta.append(node('small',(m.source === 'assistant' ? 'Từ lời Mây' : 'Từ tin của bạn')
+      + ' · Mức quan trọng ' + percent(m.importance) + ' · Cảm xúc ' + percent(m.impact)
+      + ' · Độ tin cậy ước tính ' + percent(m.confidence)));
+    if (m.dormant) meta.append(node('p','Mây đã ngừng gợi lại mục này. Bạn vẫn có thể xem, sửa hoặc xóa.'));
+    copy.append(meta);
+  }
+  const buttons = node('div');
+  const edit = node('button','Sửa');
+  edit.setAttribute('aria-label','Sửa ký ức ' + m.text);
+  edit.onclick = () => {
+    const text = prompt('Sửa nội dung ký ức (tối đa 160 ký tự)',m.text)?.trim();
+    if (text && text!==m.text) request('edit',{id:m.id,library,text});
+  };
+  const remove = node('button','×');
+  remove.setAttribute('aria-label','Xóa ký ức ' + m.text);
+  remove.onclick = () => {
+    if (confirm('Xóa ký ức này? Tin gốc vẫn còn trong lịch sử.\n' + m.text)) request('forget',{id:m.id,library});
+  };
+  buttons.append(edit,remove);
+  item.append(copy,buttons);
+  return item;
+}
+function renderEntries() {
+  if (!state) return;
+  const q = byId('search').value.normalize('NFC').toLowerCase().trim();
+  byId('entry-count').textContent = state.experiences.length + '/' + state.capacity;
+  byId('search').hidden = !state.experiences.length;
+  const entries = state.experiences.filter(m=>(kinds[m.kind]+' '+m.text).normalize('NFC').toLowerCase().includes(q));
+  byId('entries').replaceChildren(...entries.map(m=>memoryRow(m,true)));
+  if (!entries.length) byId('entries').append(node('small',state.experiences.length ? 'Không có kết quả.' : 'Chưa lưu trải nghiệm nào.'));
+}
+byId('search').oninput = () => { renderEntries(); controls(); };
+byId('automatic').onchange = () => request('automatic',{enabled:byId('automatic').checked});
+
 function render() {
   voice.value = state.voice ?? 'classic';
   byId('familiarity').hidden = state.voice !== 'tsundere';
@@ -123,16 +171,19 @@ function render() {
   byId('levels').replaceChildren(...meters.slice(0, 4));
   byId('other-levels').replaceChildren(...meters.slice(4));
   renderPlan(byId('behavior'), state.plan);
-  byId('memories').replaceChildren(...state.memories.map(({id, text}) => {
-    const item = node('li', text);
-    const remove = node('button', '×');
-    remove.setAttribute('aria-label', 'Xóa ký ức ' + text);
-    remove.onclick = () => {
-      if (confirm('Xóa ký ức này?\n' + text)) request('forget', {id});
-    };
-    item.append(remove);
-    return item;
-  }));
+  byId('pin-count').textContent = 'Đã ghim ' + state.memories.length + '/8 · Dùng trong mọi lượt';
+  byId('memories').replaceChildren(...state.memories.map(m=>memoryRow(m,false)));
+  byId('automatic').checked = state.automatic;
+  byId('auto-help').textContent = state.automatic
+    ? 'Chỉ tự lưu một số sở thích, tên thú cưng, cột mốc và góp ý. Các gợi ý khác vẫn cần bạn duyệt.'
+    : 'Mây sẽ hỏi trước khi lưu. Sửa hoặc xóa góp ý để thay đổi cách Mây trò chuyện.';
+  byId('retrieval').textContent = (state.embedding ? 'Tìm theo nghĩa · ' + state.embedding : 'Tìm theo từ khóa')
+    + (state.extractor ? ' · Phân loại thêm bằng model chat' : '');
+  const learned = Object.values(state.learned).map(m=>effects[m.effect]);
+  byId('learned').hidden = !learned.length;
+  byId('learned').textContent = 'Đang áp dụng · ' + learned.join(' · ');
+  renderEntries();
+  byId('proposed-kind').textContent = 'Lưu vào sổ? · ' + (kinds[state.suggestionKind] || '');
   byId('suggested-text').textContent = state.suggestion || '';
   byId('suggestion').hidden = !state.suggestion;
   byId('notice').textContent = state.notice || '';
@@ -142,12 +193,12 @@ function scrollEnd() {
   history.scrollTop = history.scrollHeight;
 }
 
-async function request(action, data, pin = false) {
+async function request(action, data) {
   if (busy) return;
   busy = true;
   controls();
   const chat = action === 'chat';
-  const notes = !pin && (action === 'remember' || action === 'forget');
+  const notes = ['remember','forget','edit','automatic'].includes(action);
   const changingVoice = action === 'voice';
   const error = byId(changingVoice ? 'voice-error' : notes ? 'side-error' : 'error');
   byId('voice-error').textContent = byId('error').textContent = byId('side-error').textContent = '';
@@ -183,8 +234,8 @@ async function request(action, data, pin = false) {
     }
     state = result;
     if (chat) input.value = '';
-    if (pin) state.notice = 'Đã lưu vào ký ức.';
-    if (action === 'remember' && !pin) {
+    if (action === 'learn') state.notice = 'Đã lưu vào sổ trải nghiệm.';
+    if (action === 'remember') {
       byId('memory').value = '';
       showEditor(false);
     }
@@ -205,6 +256,7 @@ async function request(action, data, pin = false) {
     byId('thinking').hidden = true;
     if (!state || !state.messages.length) byId('welcome').hidden = false;
     controls();
+    if (action === 'automatic') byId('automatic').checked = !!state?.automatic;
     if (changingVoice) {
       voice.value = state.voice ?? 'classic';
       if (!side.hidden && document.activeElement === document.body) voice.focus();
@@ -221,7 +273,7 @@ function showEditor(open) {
   byId('add').querySelector('use').setAttribute('href', open ? '#x' : '#plus');
   if (open) byId('memory').focus();
 }
-byId('pin').onclick = () => request('remember', {text: state.suggestion}, true);
+byId('pin').onclick = () => request('learn',{token:state.token});
 byId('dismiss').onclick = () => {
   delete state.suggestion;
   byId('suggestion').hidden = true;
@@ -237,7 +289,7 @@ byId('remember').onsubmit = event => {
   if (text) request('remember', {text});
 };
 byId('clear').onclick = () => {
-  if (confirm('Xóa toàn bộ trò chuyện và đặt lại cảm xúc, tâm trạng, mức thân thiết và lựa chọn trêu đùa? Mây vẫn giữ cách xưng hô và ký ức bạn đã lưu.')) {
+  if (confirm('Xóa toàn bộ trò chuyện và đặt lại cảm xúc, tâm trạng, mức thân thiết và lựa chọn trêu đùa? Mây vẫn giữ cách xưng hô, ghi chú, sổ trải nghiệm và góp ý đã lưu.')) {
     request('clear', {});
   }
 };

@@ -15,6 +15,9 @@ function localName(name: string) {
 }
 
 export function readConfig(env: NodeJS.ProcessEnv = process.env) {
+  if (env.MEMORY_EXTRACTOR && !['rules','chat'].includes(env.MEMORY_EXTRACTOR)) {
+    throw Error('MEMORY_EXTRACTOR phải là rules hoặc chat.');
+  }
   const provider = env.DECISION_PROVIDER ?? 'ollama';
   if (provider !== 'ollama' && provider !== 'rules' && provider !== 'jev' && provider !== 'systemone') {
     throw Error('DECISION_PROVIDER phải là ollama, systemone, rules hoặc jev.');
@@ -31,6 +34,8 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
   return {
     personality: readPersonality(),
     model, decisionModel,
+    embeddingModel: env.EMBEDDING_MODEL ? localName(env.EMBEDDING_MODEL) : '',
+    classifyMemory: env.MEMORY_EXTRACTOR === 'chat',
     provider: provider as Provider, jevKey, ollamaUrl: url.origin,
     numCtx: integer('NUM_CTX', env.NUM_CTX, 4096, 4096, 65536),
     port: integer('PORT', env.PORT, 3210, 1024, 65535),

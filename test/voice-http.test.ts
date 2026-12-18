@@ -111,3 +111,33 @@ test('a suggestion is transient until approved and comparisons do not change sav
   assert.equal(approved.memories[0].text,text);
   assert.equal((await (await post('chat',{text})).json()).suggestion,undefined);
 });
+
+test('learning needs explicit consent, validates stale approvals and separates experiences from pins',async t=>{
+  const {post,state,store}=await setup(t);
+  const text='Anh thích tự tập đàn piano.';
+  const a=await (await post('chat',{text})).json();
+  assert.equal(a.automatic,false);
+  assert.equal(a.experiences.length,0);
+  const b=await (await post('chat',{text:'Mèo của anh tên Bắp.'})).json();
+  assert.equal((await post('learn',{token:a.token})).status,409);
+  const saved=await (await post('learn',{token:b.token,text:'wrong'})).json();
+  assert.equal(saved.experiences[0].text,b.suggestion);
+  assert.equal((await post('learn',{token:b.token})).status,409);
+  assert.equal((await post('automatic',{enabled:1})).status,400);
+  await post('automatic',{enabled:true});
+  const ambiguous=await (await post('chat',{text:'Mèo của anh tên Ngô.'})).json();
+  assert.equal(ambiguous.suggestion,'Mèo của anh tên Ngô.');
+  assert.equal(ambiguous.experiences.length,1);
+  await post('chat',{text});
+  const again=await (await post('chat',{text:text.toLowerCase()})).json();
+  assert.equal(again.experiences.length,2);
+  assert.equal(again.experiences[0].mentions,2);
+  const id=again.experiences[0].id;
+  assert.equal((await post('edit',{id,library:true,text:'Anh thích guitar.'})).status,200);
+  assert.doesNotMatch(JSON.stringify(store.messages(true)),/piano/);
+  assert.match(JSON.stringify(store.messages()),/piano/);
+  assert.equal((await post('forget',{id,library:true})).status,200);
+  assert.equal((await state()).experiences.length,1);
+  await post('clear',{});
+  assert.equal((await state()).experiences[0].text,b.suggestion);
+});

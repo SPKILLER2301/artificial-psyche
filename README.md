@@ -1,12 +1,14 @@
 # Artificial Psyche · Mây
 
-**v0.4.0 · Trò chuyện tiếng Việt trên máy cá nhân**
+**v0.5.0 · Trò chuyện tiếng Việt trên máy cá nhân**
 
 Mây là một bạn đồng hành AI cho một người dùng. Trước khi trả lời, Mây kết hợp tin nhắn mới với cảm xúc mô phỏng còn lại từ cuộc trò chuyện và 8 đặc điểm tính cách. Từ đó, Mây chọn cách đáp, chẳng hạn chỉ lắng nghe, đùa nhẹ, hỏi thêm hoặc nêu ý kiến riêng. Bạn có thể thử cùng một câu ở nhiều trạng thái để xem điều gì thay đổi.
 
-**Mới ở v0.4** — Mây giữ tâm trạng qua nhiều lượt, cân nhắc mức thân thiết và chọn giọng điệu, độ dài cùng việc có nên hỏi tiếp. Mở **Tâm trạng và động cơ mô phỏng** để xem quyết định ở lượt vừa rồi. Câu chữ do model tự viết. Các chỉ số là mô phỏng bằng quy tắc, trò chuyện không tự huấn luyện model.
+**Mới ở v0.5** — [Sổ trải nghiệm](docs/guide.md#memory) ghi lại dữ kiện, sự kiện, cảm xúc, góp ý và lời Mây. Thử nhắn “Em hỏi nhiều quá đấy.” rồi duyệt gợi ý. Mây sẽ hạn chế hỏi thêm trong những lượt sau. Tự lưu mặc định tắt. Có thể [bật tìm kiếm ngữ nghĩa trên máy](docs/models.md#embedding).
 
-**Đang dùng bản cũ?** Dừng ứng dụng và [sao lưu trước khi nâng cấp](docs/guide.md). Mây giữ lịch sử và ghi chú cũ. Dữ liệu sau khi nâng cấp cần phiên bản từ v0.2 để đọc.
+**Tâm trạng và hành vi** — Mây giữ tâm trạng qua nhiều lượt, cân nhắc mức thân thiết và chọn giọng điệu, độ dài cùng việc có nên hỏi tiếp. Mở **Tâm trạng và động cơ mô phỏng** để xem quyết định ở lượt vừa rồi. Câu chữ do model tự viết. Các chỉ số là mô phỏng bằng quy tắc, trò chuyện không tự huấn luyện model.
+
+**Đang dùng bản cũ?** Dừng ứng dụng và [sao lưu trước khi nâng cấp](docs/guide.md). Mây giữ lịch sử và ghi chú cũ. Bản mới chuyển SQLite sang lược đồ 3. Muốn quay lại v0.4 cần bản sao trước khi nâng cấp.
 
 [Hướng dẫn cài đặt](docs/setup.md) · [Chọn model](docs/models.md) · [Sử dụng và sao lưu](docs/guide.md) · [Kiến trúc](docs/architecture.md) · [Lộ trình](ROADMAP.md)
 
@@ -57,7 +59,7 @@ Trong khung chat, nhấn **Dừng** khi Mây đang trả lời để lấy lại
 
 1. Gửi “Mèo của mình tên Bắp.” rồi chọn **Lưu ký ức** ở gợi ý bên trên ô nhập. Bạn cũng có thể thêm thủ công bằng dấu **+** trong phần **Ký ức**.
 2. Gửi “Hôm nay mình làm được rồi!” rồi xem các thanh cảm xúc thay đổi. Chúng biểu diễn cường độ mô phỏng, không cộng thành 100%.
-3. Tải lại trang và hỏi “Mèo nhà mình tên gì?”. Mây nhận lại ghi chú về Bắp kể cả khi bạn đã đổi model. Model nhỏ vẫn có thể trả lời sai.
+3. Tải lại trang và hỏi “Mèo nhà mình tên gì?”. Mây có thể gợi lại ký ức về Bắp kể cả khi bạn đã đổi model. Model nhỏ vẫn có thể trả lời sai.
 
 ## Chức năng hiện tại
 
@@ -67,7 +69,7 @@ Trong khung chat, nhấn **Dừng** khi Mây đang trả lời để lấy lại
 - Gợi lại tối đa một đoạn tin cũ do bạn viết nếu có ít nhất hai từ khóa chung. Khi số từ trùng bằng nhau, ưu tiên lượt có phản ứng mạnh hơn.
 - Đổi model, sao lưu và khôi phục ký ức độc lập với trọng số model.
 
-Ghi chú dài hạn do bạn chủ động lưu. Trò chuyện không tự huấn luyện model. Chức năng giọng nói, chơi game và xem phim thuộc [lộ trình](ROADMAP.md).
+Có 8 chỗ ghim và 128 mục trong sổ trải nghiệm. Mỗi lượt dùng tối đa 3 ký ức liên quan từ sổ, cùng các ghi chú đã ghim. Trò chuyện không tự huấn luyện model. Chức năng giọng nói, chơi game và xem phim thuộc [lộ trình](ROADMAP.md).
 
 ## Quyền riêng tư
 

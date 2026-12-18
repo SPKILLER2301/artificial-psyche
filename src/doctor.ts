@@ -9,6 +9,7 @@ async function run() {
   const models = new Set([config.model]);
   if (config.provider === 'ollama' || config.provider === 'systemone') models.add(config.decisionModel);
   if (config.provider === 'systemone') console.log('System One cục bộ cần Ollama 0.35.0 trở lên. Dùng npm run smoke để thử một lượt.');
+  if (config.embeddingModel) models.add(config.embeddingModel);
   for (const model of models) {
     await checkLocal(config, model);
     console.log('Đã tìm thấy', model);

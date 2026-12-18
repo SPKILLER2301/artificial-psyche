@@ -123,3 +123,21 @@ Tham khảo [ngữ cảnh Ollama](https://docs.ollama.com/context-length), [phâ
 Trong môi trường Linux dùng CPU, Ollama 0.11.10 và ngữ cảnh 4096, `qwen3:0.6b` nhận được ghi chú nhưng có lần bỏ qua khi trả lời. Khi thử v0.2 với `qwen3:1.7b`, cùng câu “Tôi về rồi.” cho lời đáp khác nhau khi chọn Vui, Buồn và Tò mò. Model đôi lúc vẫn hỏi thêm dù kế hoạch là dừng, hoặc nhầm chủ thể của ghi chú. Hãy kiểm tra cả dữ kiện lẫn giọng điệu bằng nhiều câu khác nhau trên máy của bạn. Chưa đo v0.2 với model 4B trên RTX 3050 Laptop.
 
 Với v0.3, đã chạy thử trên CPU Linux bằng Ollama 0.40.22, Tev1 0.8B để đánh giá và Qwen3 1.7B để chat. Trong bài thử có ghi chú, Mây trả lời đúng tên mèo là Bắp. Khi thử thêm với chế độ quy tắc, model nhỏ đôi lúc dùng nguyên câu ví dụ, nhầm chủ thể, hiểu sai lời phủ định không dấu hoặc vẫn hỏi thêm. Hãy thử lại đoạn hội thoại trên model của bạn. Chưa đo cấu hình Nocta và Tev1 trên RTX 3050 Laptop.
+
+<a id="embedding"></a>
+## Tìm ký ức theo nghĩa trên máy
+
+Với RTX 3050 Laptop 6 GB, hãy thử trước bằng model chat hiện tại, ngữ cảnh 4096 và quy tắc mặc định cho ký ức. Không cần cài thêm gì. Nếu muốn thử độ liên quan của ký ức trên cùng câu hỏi, mở PowerShell trong thư mục dự án và dừng máy chủ cũ trước.
+
+```powershell
+ollama pull qwen3-embedding:0.6b
+$env:EMBEDDING_MODEL = "qwen3-embedding:0.6b"
+npm.cmd run doctor
+npm.cmd start
+```
+
+Gói model khoảng 639 MB trên máy thử. Mây gọi Ollama trên máy khi có mục trong sổ cần tìm. Lần đầu có thể chậm do nạp model và tạo chỉ mục. Nếu Ollama liên tục đổi model qua lại, dừng máy chủ, chạy `Remove-Item Env:EMBEDDING_MODEL` rồi khởi động lại. Để lưu lâu dài, đặt `EMBEDDING_MODEL=qwen3-embedding:0.6b` trong `.env`. Xóa giá trị này để trở lại tìm từ khóa.
+
+Tùy chọn độc lập `MEMORY_EXTRACTOR=chat` cho phép model chat hiện tại, kể cả Nocta, phân loại thêm một số tin ngắn khi quy tắc chưa nhận ra. Mỗi lần phân loại có thể thêm một lượt suy luận sau khi tạo lời đáp. Bạn vẫn duyệt nội dung trước khi lưu. Để giảm độ trễ, giữ `MEMORY_EXTRACTOR=rules`. Không tùy chọn nào cần khóa API.
+
+Trên CPU Linux, thử với Qwen3 1.7B và Qwen3 Embedding 0.6B đã tìm đúng ký ức piano, mèo Bắp và cột mốc dự án sau khi xóa lịch sử thử nghiệm rồi mở lại SQLite. Đây là ba ví dụ có cả quy tắc theo chủ đề. Chưa đo tốc độ hay độ chính xác trên Nocta với RTX 3050.

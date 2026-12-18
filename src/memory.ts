@@ -1,8 +1,7 @@
 import type { Memory } from './store.ts';
 import { fold, isWritingRequest } from './voice.ts';
 
-// Suggest only one verbatim user statement. The UI must still obtain approval
-// through the ordinary /remember action. No model output becomes a note.
+// Verbatim suggestion only. The caller handles review, capacity and storage.
 export function suggestMemory(text: string, existing: Memory[]) {
   if (existing.length >= 8 || text.length > 160 || isWritingRequest(text)
     || /[?？@:/;\n\r\d]|[.!…].*\S/u.test(text)) return;
