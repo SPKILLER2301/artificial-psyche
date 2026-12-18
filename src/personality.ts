@@ -15,6 +15,10 @@ export function isVector<T extends Record<string, number>>(value: unknown, templ
 export function readPersonality(path = 'data/personality.json'): Personality {
   if (!existsSync(path)) return { ...defaults };
   const custom: unknown = JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''));
-  if (!isVector(custom, defaults)) throw Error('Kiểm tra data/personality.json. Cần đủ 8 giá trị từ 0 tới 1.');
-  return custom;
+  if (isVector(custom, defaults)) return custom;
+  // A complete v0.5 profile inherits the new dimensions without rewriting the user's file.
+  const { sensitivity, curiosity, playfulness, independence, directness, expressiveness, questionFrequency, empathy } = defaults;
+  const legacy = { sensitivity, curiosity, playfulness, independence, directness, expressiveness, questionFrequency, empathy };
+  if (isVector(custom, legacy)) return { ...defaults, ...custom };
+  throw Error('Kiểm tra data/personality.json. Cần đủ 17 giá trị từ 0 tới 1 hoặc bộ 8 giá trị cũ.');
 }

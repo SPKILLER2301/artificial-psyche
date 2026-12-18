@@ -43,7 +43,7 @@ export async function classify(config: Config, text: string, impact: number, not
 
 async function embed(config: Config, input: string[], signal: AbortSignal): Promise<number[][]> {
   const {embeddings} = await post(config,'/api/embed',{
-    model:config.embeddingModel,input,truncate:false, options:{num_ctx:2048},
+    model:config.embeddingModel,input,truncate:false, options:{num_ctx:2048,...(config.embeddingCpu ? {num_gpu:0} : {})},
   },signal);
   if (!Array.isArray(embeddings) || embeddings.length!==input.length) throw Error('count');
   return embeddings.map(v=>{

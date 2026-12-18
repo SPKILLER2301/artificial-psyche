@@ -2,11 +2,11 @@
 
 [Trang chính](../README.md) · [Cài đặt](setup.md) · [Kiến trúc](architecture.md)
 
-## Nâng cấp lên v0.5.0
+## Nâng cấp lên v0.6.0
 
 1. Dừng Mây bằng Ctrl+C. Nếu đã có `data/psyche.sqlite`, **sao lưu trước khi nâng cấp** bằng `npm run backup` trong thư mục đang dùng. Trên PowerShell có thể dùng `npm.cmd` thay cho `npm`. Chỉ tiếp tục khi bản sao đã qua kiểm tra. Cất file `.sqlite` ở nơi riêng tư ngoài thư mục dự án.
 2. Nếu dùng Git, chạy `git pull --ff-only`. Nếu dùng ZIP, giải nén vào thư mục mới và khôi phục bản sao theo hướng dẫn cuối trang.
-3. Giữ nguyên `.env` nếu đã có. Chạy `npm run doctor` rồi `npm start`. Mây tự chuyển dữ liệu v0.1–v0.4 sang **schema 3**. Lịch sử, ghi chú cũ và các trạng thái đã lưu vẫn còn. Sổ trải nghiệm bắt đầu trống. Tải lại trang và kiểm tra ghi chú cùng tin nhắn gần nhất.
+3. Giữ nguyên `.env` nếu đã có. Chạy `npm run doctor` rồi `npm start`. Mây tự chuyển dữ liệu v0.1–v0.4 sang **schema 3**. Lịch sử, ghi chú cũ và các trạng thái đã lưu vẫn còn. Từ v0.5 lên v0.6 giữ nguyên cả sổ trải nghiệm và lược đồ 3. Tải lại trang và kiểm tra ghi chú cùng tin nhắn gần nhất.
 
 Muốn quay lại bản cũ, hãy dùng bản sao trước khi nâng cấp trong thư mục riêng. Các phiên bản trước v0.5 không đọc được schema 3. Bản sao cũ không có các tin nhắn mới sau nâng cấp.
 
@@ -61,9 +61,17 @@ Các tỷ lệ mô phỏng mô tả cách ứng dụng chọn lời đáp. Chún
 
 Thử nghiệm không gọi Jev, không ghi lịch sử và không thay đổi cảm xúc, tính cách hay mức thân thiết. Bạn sẽ thấy nguyên văn hai kết quả. Khi trò chuyện bình thường, Mây có thể lược bớt một số câu mời hỏi tiếp ở cuối lời đáp. Model có thể trả lời giống nhau hoặc không làm đúng gợi ý.
 
+## Kiểm tra cá tính của Mây
+
+Trong **Mây · Anh / em**, thử “Hôm nay em có nhớ anh không?” rồi xem **Tâm trạng và động cơ mô phỏng**. Ở các tình huống có hỗ trợ, bảng cho biết cách đáp cùng mức bộc lộ, giữ ý, giữ lập trường và mở chủ đề. Thử thay đổi thanh **Ngượng ngùng** và **Kiềm chế** trong phòng thử rồi so sánh cùng một câu.
+
+Thử “Anh thích tự tập đàn piano.” rồi “Em tự kiếm chuyện gì nói đi.” Nếu đã hỏi về piano hoặc anh vừa nói không muốn tiếp tục, Mây sẽ ưu tiên một chủ đề khác. Các quy tắc chỉ nhận diện một số cách nói và sở thích. Mây gợi chuyện trong lượt trả lời, không tự gửi tin khi bạn rời ứng dụng.
+
+Hồ sơ hư cấu của Mây có vài sở thích ban đầu như truyện trinh thám, piano và tiếng mưa. Lựa chọn từng được duyệt trong sổ có thể được gợi lại khi liên quan. Model có thể tự suy diễn hoặc nhầm vai. Trong tin chat ngắn, ứng dụng có thể yêu cầu viết lại một lần và báo nếu vẫn nhận thấy sai lệch.
+
 ## Giữ tính cách sau khi khởi động lại
 
-Sau lần chạy đầu tiên, chép [personality.json](../personality.json) ở thư mục gốc thành `data/personality.json` nếu chưa có. Chỉ sửa bản trong `data`. Giữ đúng 8 khóa, mỗi giá trị là số từ 0 đến 1, dùng dấu chấm thập phân. Ví dụ, thanh 35% tương ứng với `0.35`.
+Sau lần chạy đầu tiên, chép [personality.json](../personality.json) ở thư mục gốc thành `data/personality.json` nếu chưa có. Chỉ sửa bản trong `data`. Hồ sơ cũ đủ 8 khóa vẫn chạy và nhận 9 giá trị mới mặc định. Khi muốn chỉnh các đặc điểm mới, bổ sung đủ các khóa còn thiếu từ tệp mẫu. Giữ đúng 17 khóa, mỗi giá trị là số từ 0 đến 1, dùng dấu chấm thập phân. Ví dụ, thanh 35% tương ứng với `0.35`.
 
 | Khóa | Khi tăng giá trị |
 |---|---|
@@ -75,6 +83,15 @@ Sau lần chạy đầu tiên, chép [personality.json](../personality.json) ở
 | `expressiveness` | Thể hiện cảm xúc rõ hơn trong câu chữ |
 | `questionFrequency` | Dễ hỏi thêm khi ngữ cảnh cho phép |
 | `empathy` | Thiên về lắng nghe và an ủi khi có căng thẳng |
+| `pride` | Giữ thể diện hơn khi được hỏi tình cảm |
+| `shyness` | Ngượng khi bộc lộ sự quý mến |
+| `stubbornness` | Cân nhắc giữ lập trường |
+| `sarcasm` | Có thể trêu nhẹ khi phù hợp |
+| `honesty` | Nhấn mạnh việc tránh khen suông |
+| `restraint` | Diễn đạt tình cảm kín đáo |
+| `initiative` | Tự mở ý và gợi lại chủ đề |
+| `agreeableness` | Dễ đồng thuận hơn khi trao đổi ý kiến |
+| `confidence` | Dám bảo vệ quan điểm có lý do |
 
 Khởi động lại Mây và tải lại trang sau khi sửa. Nếu cấu hình sai, Mây sẽ báo lỗi khi khởi động. Đổi tên file trong `data` để dùng lại mặc định.
 
@@ -132,7 +149,7 @@ npm run backup
 
 Lệnh dùng API sao lưu của SQLite để tạo `backups/psyche-<thời điểm>.sqlite`, sau đó chạy `PRAGMA integrity_check`. File chứa toàn bộ lịch sử, cảm xúc, kế hoạch trả lời, cách xưng hô, mức thân thiết, ký ức và số lượt Jev. **Chép riêng `data/personality.json` nếu đã tùy chỉnh.** Bản sao không gồm file này, model, `.env` hoặc khóa API. **Bản sao chưa mã hóa.** Dùng ổ đĩa mã hóa khi di chuyển và giữ bản gốc đến khi kiểm tra xong.
 
-Mây v0.5 đọc được bản sao schema 1, 2 và 3. Bản sao mới chứa cả sổ trải nghiệm, chỉ mục và tùy chọn tự lưu.
+Mây v0.6 đọc được bản sao schema 1, 2 và 3. Bản sao mới chứa cả sổ trải nghiệm, chỉ mục và tùy chọn tự lưu.
 
 1. Cài Node, Ollama và model, giải nén mã nguồn. Dừng mọi tiến trình Mây trước khi chép file.
 2. Nếu có thư mục `data`, sao lưu dữ liệu hiện tại trước. Dùng một thư mục dự án mới để tránh ghi đè.

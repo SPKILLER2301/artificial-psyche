@@ -43,6 +43,16 @@ Trước khi chọn cấu hình chuẩn cho một dòng máy, đo độ trễ v�
 - [x] Điều chỉnh mức trêu và tần suất hỏi từ góp ý, hiển thị lựa chọn có hiệu lực và cho phép gỡ góp ý.
 - [x] Truy hồi kết hợp từ khóa, mức độ liên quan, thời gian, số lần ghi nhận và embedding tùy chọn. Chỉ mục lưu riêng và có thể tạo lại.
 
+## 0.6 · Cá tính và chủ động trong hội thoại
+
+- [x] Chín đặc điểm bổ sung, hỗ trợ hồ sơ cũ và bảng quan sát cách biểu đạt.
+- [x] Nhận diện một số câu hỏi không dấu, góp ý, sở thích và tình huống gợi chuyện. Có thể đổi chủ đề sau khi người dùng từ chối.
+- [x] Cho phép yêu cầu chạy riêng embedding trên CPU để thử giảm tải GPU.
+
+## Định hướng · Tra cứu và học từ tài liệu
+
+Xem [thiết kế Internet và huấn luyện](docs/internet.md). Ưu tiên tìm kiếm có nguồn theo yêu cầu, sau đó bổ sung thư viện tri thức tách biệt, tác vụ tự nghiên cứu có giới hạn và đánh giá adapter trước khi triển khai.
+
 ## Tiếp theo · Đo trên nhiều máy
 
 - Tách thời gian nạp model khỏi thời gian xử lý lượt đầu và đo mức dùng bộ nhớ.
@@ -66,13 +76,13 @@ Trước khi chọn cấu hình chuẩn cho một dòng máy, đo độ trễ v�
 
 **Tiêu chí hoàn thành** — Người dùng biết tham số nào thay đổi, vì sao và có thể phục hồi. Không tự huấn luyện trên lịch sử cá nhân.
 
-## 0.6 · Hội thoại bằng giọng nói
+## Tiếp theo · Hội thoại bằng giọng nói
 
 Nhấn để nói, nhận dạng tiếng Việt, đọc câu trả lời và ngắt lời. Thử nghiệm chia tải CPU/GPU để giữ đủ bộ nhớ cho model hội thoại. Chỉ bật micro khi có thao tác rõ ràng và hiển thị trạng thái thu. Không lưu âm thanh thô theo mặc định.
 
 **Tiêu chí hoàn thành** — Tắt micro chấm dứt thu, hủy đọc ngay được và mọi chức năng chính vẫn dùng được qua văn bản.
 
-## Sau 0.6 · Trải nghiệm cùng nhau
+## Sau đó · Trải nghiệm cùng nhau
 
 | Hướng | Bước đầu | Điều kiện mở rộng |
 |---|---|---|

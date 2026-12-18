@@ -19,7 +19,10 @@ const labels = {
 const traits = {
   sensitivity: 'Nhạy cảm', curiosity: 'Tò mò', playfulness: 'Tinh nghịch',
   independence: 'Độc lập', directness: 'Thẳng thắn', expressiveness: 'Biểu cảm',
-  questionFrequency: 'Tần suất hỏi', empathy: 'Đồng cảm'
+  questionFrequency: 'Tần suất hỏi', empathy: 'Đồng cảm',
+  pride: 'Tự trọng', shyness: 'Ngượng ngùng', stubbornness: 'Bướng bỉnh',
+  sarcasm: 'Châm chọc', honesty: 'Thẳng thật', restraint: 'Kiềm chế',
+  initiative: 'Chủ động', agreeableness: 'Dễ đồng thuận', confidence: 'Tự tin'
 };
 let state;
 let busy = false;
@@ -369,6 +372,16 @@ function renderPlan(container, plan) {
     const detail = node('details');
     detail.append(node('summary', 'Tâm trạng và động cơ mô phỏng'));
     detail.append(node('p', 'Tâm trạng nền ' + feeling + ' · Năng lượng ' + energy));
+    if (plan.character) {
+      const c = plan.character;
+      detail.append(node('p',c.situation + ' · ' + c.expression));
+      if (c.subject) detail.append(node('p','Chủ đề · ' + c.subject));
+      for (const [name,score] of Object.entries(c.drives)) {
+        const line = node('div',name);
+        line.append(node('span',percent(score)));
+        detail.append(line);
+      }
+    }
     const names = {care:'Quan tâm', explore:'Khám phá', tease:'Trêu đùa', speakUp:'Nêu chính kiến',
       connect:'Gợi chuyện', giveSpace:'Giữ khoảng lặng'};
     for (const [key, score] of Object.entries(motivation).sort((a,b) => b[1] - a[1])) {

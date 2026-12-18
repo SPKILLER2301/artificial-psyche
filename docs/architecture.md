@@ -1,4 +1,4 @@
-# Kiến trúc Mây 0.5
+# Kiến trúc Mây 0.6
 
 Mây phục vụ một người và một cuộc trò chuyện trên máy cá nhân. Node 24 chạy TypeScript, phục vụ giao diện HTML/CSS/JavaScript và lưu dữ liệu bằng SQLite. Ollama tạo câu trả lời. Đổi model hội thoại vẫn giữ nguyên dữ liệu trên đĩa.
 
@@ -30,7 +30,7 @@ flowchart TD
 
 Nếu dự định là dừng, chat thông thường lọc một số lời mời hỏi thêm ở cuối câu trả lời như “Anh có muốn kể thêm không?”. Bộ lọc chỉ xét phần sau một câu đã hoàn thành và bỏ qua một số yêu cầu viết, dịch hoặc trích dẫn. Đây là quy tắc theo cụm từ, có thể bỏ sót hoặc nhận nhầm.
 
-Trong chế độ Anh / em, Mây đặt chỉ dẫn cho lượt hiện tại cạnh tin nhắn mới nhất khi gửi cho model chat. Mây mô tả mục đích, giọng và giới hạn của lời đáp, không kèm lời thoại mẫu để chép lại. Chỉ dẫn không thay đổi nội dung tin gốc lưu trong lịch sử.
+Trong chế độ Anh / em, với các lượt chưa có `plan.character`, Mây đặt chỉ dẫn cho lượt hiện tại cạnh tin nhắn mới nhất khi gửi cho model chat. Mây mô tả mục đích, giọng và giới hạn của lời đáp, không kèm lời thoại mẫu để chép lại. Chỉ dẫn không thay đổi nội dung tin gốc lưu trong lịch sử.
 
 Với tin trò chuyện thường ngày dài tối đa 200 ký tự ở chế độ này, Mây kiểm tra bản nháp trước khi hiển thị. Khi kế hoạch là lắng nghe, trấn an, trêu nhẹ hoặc tôn trọng ý muốn, bộ lọc giữ câu đầu kèm thán từ mở đầu nếu có. Với các lời đáp ngắn khác không cần hỏi thêm, Mây giữ tối đa hai câu chính, trừ khi kế hoạch là trả lời trực tiếp. Nếu phát hiện một số lỗi như hỏi tiếp trái dự định, nhầm vai khi trêu, tả động tác hoặc liệt kê máy móc, ứng dụng có thể yêu cầu model chat viết lại tối đa một lần. Khi trêu sau lời từ chối, lần viết lại bỏ các cặp tin gần đây để hạn chế nhầm vai. Nếu vẫn phát hiện lời nài kể tiếp, ứng dụng báo lỗi và bỏ lượt. Bộ lọc dựa vào cụm từ nên có thể nhận nhầm. Bước này không gọi lại nguồn đánh giá. Các bản nháp bị loại không hiện trên giao diện và không lưu vào SQLite. Chế độ **Thử cảm xúc** giữ nguyên văn hai kết quả.
 
@@ -47,7 +47,7 @@ Nếu đánh giá lỗi, quá hạn, sai định dạng hoặc hết lượt Jev
 
 ## Cảm xúc và tính cách
 
-`personality.json` đặt tám đặc điểm trong khoảng 0–1. Khi khởi động, `src/personality.ts` ưu tiên `data/personality.json` nếu có và kiểm tra đủ tám khóa. Độ nhạy ảnh hưởng trực tiếp tới phản ứng. Bảy đặc điểm còn lại điều chỉnh cách diễn đạt, hỏi thêm, khám phá, hỗ trợ, đùa và phản biện. Trò chuyện không tự thay đổi các tham số này hay huấn luyện lại model.
+`personality.json` đặt 17 đặc điểm trong khoảng 0–1. Khi khởi động, `src/personality.ts` ưu tiên `data/personality.json` nếu có và kiểm tra bộ 17 khóa hoặc bổ sung mặc định cho hồ sơ cũ đủ tám khóa. Độ nhạy ảnh hưởng trực tiếp tới phản ứng. Các đặc điểm còn lại điều chỉnh cách diễn đạt, hỏi thêm, khám phá, hỗ trợ, đùa và phản biện. Trò chuyện không tự thay đổi các tham số này hay huấn luyện lại model.
 
 Mỗi chiều cảm xúc có mức nền b và thời gian bán rã h từ 5 đến 90 phút. Với mức đã lưu x, sau t phút ứng dụng tính lại khi đọc trạng thái, không cần chạy tác vụ nền.
 
@@ -69,6 +69,14 @@ Sau khi có kế hoạch ban đầu, `decide` trong `src/psyche.ts` tính `plan.
 - `behavior` ghi cách đáp, giọng, độ dài và việc có thể hỏi thêm. Mây chuyển quyết định thành chỉ dẫn bằng lời. Khi người dùng muốn dừng hoặc chỉ cần lắng nghe, Mây ưu tiên ý đó. Kế hoạch là dự định, model vẫn có thể diễn đạt sai.
 
 Bảng bên hiển thị kế hoạch tại thời điểm lưu lượt gần nhất. Tâm trạng được tính tiếp khi có tin mới. Lượt thử nghiệm chỉ tính tạm. Các thay đổi được lưu trong cùng bản ghi SQLite với cặp tin đã hoàn thành.
+
+## Cá tính và chủ đề trong chế độ Anh / em
+
+`src/character.ts` bổ sung `plan.character` cho một số tình huống sau bước chọn hành vi. Mức giữ ý phụ thuộc vào ngượng ngùng, kiềm chế, tự trọng và mức quen. Mức bộc lộ phụ thuộc vào mức quen, độ tin cậy và độ biểu cảm. Hệ thống chọn chỉ dẫn theo tương quan hai mức. Các chỉ số mô phỏng không phải suy nghĩ thật của model.
+
+Khi gợi chuyện, ứng dụng tìm trong tối đa 50 cặp tin dùng được, ghi chú ghim và dữ kiện chưa lắng xuống. Chỉ nhận một số chủ đề quen thuộc. Lời từ chối cắt việc tìm ngược về trước, yêu cầu đổi chủ đề ưu tiên ý mới. Mây gửi chủ đề đã chọn dưới dạng hướng dẫn, bỏ phần lịch sử và ký ức thô trong lượt mở chủ đề để tránh vô tình nhắc lại chuyện cũ. Cả hai lượt thử dùng cùng giới hạn đó. Phạm vi này không thay đổi bản gốc trong SQLite.
+
+Trong lượt có `plan.character`, hướng dẫn nằm trong tin hệ thống. Một số câu ngắn không dấu được chuẩn hóa trong bản gửi cho model. Kiểm tra đầu ra gồm nhầm vai, khen năng lực thiếu căn cứ, kể kỷ niệm giả và gây áp lực khi người dùng so sánh các AI. Kiểm tra bằng mẫu câu có thể bỏ sót. Khi yêu cầu viết lại do lỗi trong câu hỏi cảm xúc, Mây có thể bỏ ngữ cảnh cũ để giảm lặp lỗi đảo vai.
 
 ## Cách trò chuyện và mức thân thiết
 
@@ -108,7 +116,7 @@ Bảng bên hiển thị kế hoạch tại thời điểm lưu lượt gần nh
 | POST | `/api/voice` | `voice` nhận `classic` hoặc `tsundere`. Trả về trạng thái sau khi đổi |
 | POST | `/api/chat` | `text` từ 1–1.500 ký tự, `provider` lấy từ trạng thái, tùy chọn `stream` và `turnId` riêng cho từng lượt |
 | POST | `/api/cancel` | `turnId` trùng lượt đang chạy, trả 409 nếu đã kết thúc hoặc mã sai |
-| POST | `/api/compare` | `text`, đủ 17 giá trị `emotions` và tám giá trị `personality` trong khoảng 0–1. Trả về `baseline`, `variant` và `plan` |
+| POST | `/api/compare` | `text`, đủ 17 giá trị `emotions` và 17 giá trị `personality` trong khoảng 0–1. Trả về `baseline`, `variant` và `plan` |
 | POST | `/api/remember` | `text` từ 1–160 ký tự |
 | POST | `/api/automatic` | `enabled` kiểu boolean, bật hoặc tắt tự lưu |
 | POST | `/api/learn` | `token` của gợi ý vừa nhận qua `/api/chat` |

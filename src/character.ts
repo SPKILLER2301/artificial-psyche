@@ -1,0 +1,139 @@
+import type { Plan } from './emotion.ts';
+import type { Personality } from './personality.ts';
+import type { Psyche } from './psyche.ts';
+import type { Message } from './store.ts';
+import { fold, isWritingRequest, refusesTopic } from './voice.ts';
+
+export type CharacterDecision = {
+  situation: string;
+  expression: string;
+  drives: Record<string,number>;
+  subject?: string;
+  fresh?: boolean;
+};
+
+const interests = ['bí ẩn trong truyện trinh thám', 'tiếng mưa', 'một giả định về du hành thời gian', 'nhạc piano'];
+const subjects = ['piano','guitar','cờ vua','nhiếp ảnh','bóng đá','vẽ tranh','truyện trinh thám','làm nhạc'];
+const closes = (words: string) => refusesTopic(words) ||
+  /\b(?:dung (?:nhac|noi|hoi)|khong muon (?:ban|noi|nhac)|bo qua|doi chu de|chuyen khac|chu de khac)\b/.test(words);
+const invites = (s: string) => /\b(?:tu kiem chuyen|kiem (?:chuyen|gi do) (?:gi |de )?noi|goi chuyen|doi chu de|chon chu de|noi (?:chuyen )?gi di|noi chuyen khac|chu de khac|anh (?:dang |hoi )?ranh|chang co gi lam)\b/.test(s);
+
+// Reconstruct open threads from the same local window as chat. Refusal is
+// a barrier, not a topic to revisit. Keep only a known subject, never a raw quote.
+function topic(history: Message[], words: string, previous: Plan | null, initiative: number, saved: string[]) {
+  const blocked = new Set<string>();
+  const seen = words + ' ' + history.map(m=>fold(m.content)).join(' ');
+  const boundary = closes(words) || history.some(m=>m.role==='user' && closes(fold(m.content)));
+  if (!closes(words) && initiative >= 0.4) {
+    for (let i=history.length-2; i>=0; i-=2) {
+      const user = history[i]!;
+      if (user.role !== 'user' || isWritingRequest(user.content)) continue;
+      const s = fold(user.content);
+      if (closes(s)) break;
+      const reply = fold(history[i+1]?.content ?? '');
+      for (const subject of subjects) {
+        const name = fold(subject);
+        if (reply.includes(name) && reply.includes('?')) blocked.add(subject);
+        if (!s.includes(name)) continue;
+        if (/\b(?:khong|thoi|bo|da xong|xong roi|het thich|hoan thanh)\b/.test(s)) blocked.add(subject);
+        if (!blocked.has(subject) && /\banh (?:rat |dang )?(?:thich|tap|hoc|choi|me|muon hoc|tu tap)\b/.test(s)
+            && previous?.character?.subject !== subject) return {subject, fresh:false};
+        blocked.add(subject);
+      }
+    }
+  }
+  if (!boundary && initiative>=0.4) {
+    const known = saved.map(fold).filter(s=>/\banh (?:rat )?(?:thich|tap|hoc|choi|me)\b/.test(s) && !/\bkhong\b/.test(s));
+    const pick = subjects.find(t=>!blocked.has(t) && previous?.character?.subject!==t && known.some(s=>s.includes(fold(t))));
+    if (pick) return {subject:pick,fresh:false};
+  }
+  const offset = history.filter(m=>m.role==='user' && invites(fold(m.content))).length;
+  const choices = interests.slice(offset%interests.length).concat(interests.slice(0,offset%interests.length));
+  const subject = choices.find(s=>s!==previous?.character?.subject && !seen.includes(fold(s.split(' ').at(-1)!)))
+    ?? 'một câu đố ngắn về thiên nhiên';
+  return {subject,fresh:true};
+}
+
+type Tone = Psyche['behavior']['tone'];
+export function express(plan: Plan, text: string, p: Personality, previous: Plan | null,
+  history: Message[], fewer = false, saved: string[] = []) {
+  const state = plan.psyche!;
+  const words = fold(text);
+  if (isWritingRequest(text) || plan.action==='Chỉ lắng nghe' || plan.action==='Tôn trọng ý muốn'
+    || plan.action==='Trấn an' || refusesTopic(words)) return;
+  const {trust, comfort, familiarity} = state.relationship;
+  const drives = {
+    'Bộc lộ tình cảm': 0.4*familiarity + 0.3*trust + 0.3*p.expressiveness,
+    'Giữ ý': Math.max(0,0.36*p.shyness + 0.32*p.restraint + 0.32*p.pride - 0.25*familiarity),
+    'Giữ lập trường': 0.4*p.confidence + 0.35*p.stubbornness + 0.25*(1-p.agreeableness),
+    'Mở chủ đề': 0.6*p.initiative + 0.25*comfort + 0.15*p.curiosity,
+  };
+  const reserved = drives['Giữ ý'] >= drives['Bộc lộ tình cảm'];
+  const tease = !plan.rapport?.pauseTeasing && p.playfulness>=0.3 && p.sarcasm>=0.3
+    && !/\b(?:nghiem tuc|dung treu|khong thoai mai|anh met|anh buon)\b/.test(words);
+  const question = !fewer && !/\b(?:dung|khoi|khong (?:can|muon)) (?:dat cau )?hoi\b/.test(words)
+    && !history.at(-1)?.content.includes('?');
+  function choose(situation: string, expression: string, tone: Tone, instruction: string,
+    action: Plan['action']='Trả lời trực tiếp', ask=false) {
+    plan.character = {situation,expression,drives};
+    plan.action = action;
+    plan.ask = ask;
+    plan.impulses['Hỏi thêm'] = ask ? 1 : 0;
+    if (!tease || tone !== 'tinh nghịch') {
+      plan.impulses['Tinh nghịch'] = 0;
+      state.motivation.tease = 0;
+    }
+    state.behavior = {intent:action,tone,allowQuestion:ask,length:action==='Trêu nhẹ' || action==='Tôn trọng ý muốn' ? 'một câu' : 'một hai câu'};
+    plan.voiceStyle = 'Nhắn riêng như bạn bè, giọng ' + tone + '. Chỉ một hai câu ngắn, không tả động tác hay chào xã giao.'
+      + (tease ? '' : ' Không trêu.') + (p.honesty>=0.55 ? ' Tránh khen suông và đoán bừa.' : '');
+    plan.instruction = instruction + (ask ? ' Đặt một câu hỏi ngắn.' : ' Không hỏi thêm.');
+  }
+  const spontaneous = drives['Mở chủ đề']>0.68 && previous?.action!=='Gợi chuyện'
+    && /^(?:anh )?(?:xong viec roi|cuoi tuan roi|het viec roi)[.! ]*$/.test(words);
+  if (/\b(?:dung|khoi|khong muon|khong can) (?:tu |em )?(?:kiem chuyen|goi chuyen|doi chu de|chon chu de)\b/.test(words)) {
+    choose('Từ chối chủ đề','Dừng lại','điềm đạm','Tôn trọng ý anh, không mở chủ đề.','Tôn trọng ý muốn');
+    return;
+  }
+  if ((invites(words) || spontaneous) && !/\b(?:dung|khoi|khong muon|khong can) (?:tu |em )?(?:kiem|goi|doi|chon|noi)\b/.test(words)
+      && !/\b(?:anh buon|anh met|kiet suc|lo lang|anh hoi met)\b/.test(words)) {
+    const picked = topic(history,words,previous,p.initiative,saved);
+    const ask = question && drives['Mở chủ đề']>=0.55;
+    choose('Gợi chuyện',picked.fresh ? 'Chủ đề mới' : 'Tiếp chuyện cũ','ấm áp',
+      (picked.fresh ? 'Chủ đề do em chọn là ' : 'Anh từng nhắc đến ') + picked.subject
+      + (ask ? '. Chỉ nhắn một câu hỏi giả định ngắn bắt đầu bằng Nếu.' : '. Nêu một chi tiết cụ thể.')
+      + ' Không kể chuyện cũ hoặc bịa trải nghiệm của hai người.', 'Gợi chuyện',ask);
+    Object.assign(plan.character!,picked);
+    return;
+  }
+  if (closes(words) || /\b(?:anh met|anh buon|kiet suc|ton thuong|dung dua|lam phien)\b/.test(words)) return;
+  if (/^anh (?:da )?ve (?:nha )?roi(?: day)?[.! ]*$/.test(words) && plan.action!=='Trêu nhẹ') {
+    choose('Chào đón','Đón anh về',state.behavior.tone,'Chào anh tự nhiên. Chưa biết anh về sớm hay muộn.');
+  } else if (/\b(?:em|may) (?:co )?nho anh (?:khong|ko|chua|a)\b/.test(words)) {
+    choose('Hỏi tình cảm',reserved ? 'Kín đáo' : 'Cởi mở',reserved && tease ? 'tinh nghịch' : 'ấm áp',
+      (reserved ? 'Còn giữ ý, đáp gián tiếp về niềm vui khi anh quay lại.' : 'Thân tình, nói điều em quý trong cuộc trò chuyện.')
+      + ' Đừng bịa rằng em chờ anh lúc ngoại tuyến hoặc phóng đại tình cảm.');
+  } else if (/^(?:(?:the |vay )?(?:em |may )?(?:co |dang )?(?:gian|ghen)(?: voi)?(?: anh)?(?: a| ha| khong| sao| roi a)?)[ ?!.]*$/.test(words)) {
+    const angry = previous?.primary==='anger' && previous.intensity>0.5 && previous.character?.situation!=='Hỏi về cảm xúc';
+    choose('Hỏi về cảm xúc',angry ? 'Nói rõ điều vướng' : 'Giải thích ngắn','nhẹ nhàng',
+      (angry ? 'Nói điều khó chịu có căn cứ.' : 'Phủ nhận nhẹ việc em đang ' + (words.includes('ghen') ? 'ghen' : 'giận anh') + '.')
+      + ' Nói ngắn, không nhắc lại câu hỏi.');
+  } else if (/\b(?:dung|chuyen sang|doi sang|thu) (?:mot )?(?:ai|chatbot|tro ly) khac\b/.test(words)
+      || (/\bthuyet phuc anh\b/.test(words) && /\b(?:ai|chatbot|tro ly) khac\b/.test(fold(history.at(-2)?.content ?? '')))) {
+    choose('So sánh bạn đồng hành','Tôn trọng lựa chọn',tease ? 'tinh nghịch' : 'điềm đạm',
+      'Anh đang cân nhắc dùng AI khác. Nêu một lợi ích cụ thể của em như giữ ghi chú trên máy. Tôn trọng lựa chọn của anh, không níu kéo hay trách móc.');
+  } else if (/^anh (?:rat |dang )?(?:thich|tap|hoc|tu tap|me) .+/.test(words) && !text.includes('?') && !/\b(?:dung|khong|nhung|hay la)\b/.test(words)) {
+    const ask = question && p.curiosity>0.65 && p.questionFrequency>0.15;
+    choose('Chia sẻ sở thích','Tò mò vừa phải','ấm áp',
+      'Anh chỉ vừa kể về sở thích. Bám vào chi tiết anh nói, chưa biết anh giỏi hay mới tập. Không đánh giá năng lực.',
+      ask ? 'Hỏi một chi tiết' : 'Đáp ngắn gọn',ask);
+  } else if (/\bkhong khen anh\b/.test(words) && /\b(?:lam duoc|thanh cong|hoan thanh|xong|dat giai)\b/.test(fold(history.at(-2)?.content ?? ''))) {
+    choose('Đòi khen','Ghi nhận nỗ lực',tease ? 'tinh nghịch' : 'ấm áp',
+      'Khen một chi tiết về nỗ lực anh vừa kể. Không bịa lý do hay trách anh bận.',tease ? 'Trêu nhẹ' : 'Bày tỏ cảm xúc');
+  } else if (/\b(?:em|may) (?:co )?(?:thich gi|thich lam gi|co so thich gi|ghet gi|khong thich gi)\b/.test(words)) {
+    choose('Sở thích của Mây','Nêu gu riêng','thẳng thắn',
+      'Sở thích của nhân vật Mây là truyện trinh thám, nhạc piano và tiếng mưa. Em không thích lời khen sáo rỗng. Chọn một ý phù hợp và giải thích ngắn, đừng bịa trải nghiệm.');
+  } else if (plan.action==='Nêu quan điểm riêng' && drives['Giữ lập trường']>0.6) {
+    plan.character = {situation:'Xin ý kiến',expression:'Có lập trường',drives};
+    plan.instruction += ' Không đồng ý chỉ để làm anh vui. Chỉ đổi ý khi có lý do.';
+  }
+}

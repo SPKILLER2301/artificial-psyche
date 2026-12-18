@@ -141,3 +141,17 @@ Gói model khoảng 639 MB trên máy thử. Mây gọi Ollama trên máy khi c�
 Tùy chọn độc lập `MEMORY_EXTRACTOR=chat` cho phép model chat hiện tại, kể cả Nocta, phân loại thêm một số tin ngắn khi quy tắc chưa nhận ra. Mỗi lần phân loại có thể thêm một lượt suy luận sau khi tạo lời đáp. Bạn vẫn duyệt nội dung trước khi lưu. Để giảm độ trễ, giữ `MEMORY_EXTRACTOR=rules`. Không tùy chọn nào cần khóa API.
 
 Trên CPU Linux, thử với Qwen3 1.7B và Qwen3 Embedding 0.6B đã tìm đúng ký ức piano, mèo Bắp và cột mốc dự án sau khi xóa lịch sử thử nghiệm rồi mở lại SQLite. Đây là ba ví dụ có cả quy tắc theo chủ đề. Chưa đo tốc độ hay độ chính xác trên Nocta với RTX 3050.
+
+### Thử giảm tải VRAM trên máy 6 GB
+
+Nếu `nvidia-smi` báo chỉ còn vài chục MiB trống, bạn có thể yêu cầu Ollama đặt riêng embedding lên CPU. Dừng Mây bằng Ctrl+C, kiểm tra các ứng dụng khác không dùng chung model này rồi thử trong PowerShell.
+
+```powershell
+ollama stop qwen3-embedding:0.6b
+$env:EMBEDDING_DEVICE = "cpu"
+npm.cmd start
+```
+
+Nhắn một câu liên quan tới một dữ kiện đang hoạt động trong sổ trải nghiệm. Dùng `ollama ps` và `nvidia-smi` ở cửa sổ khác để kiểm tra thiết bị thực tế và lượng VRAM trống. Biến này chỉ yêu cầu `num_gpu=0` trên `/api/embed`. Hiệu quả còn tùy phiên bản Ollama và runner. Giữ `EMBEDDING_DEVICE=cpu` trong `.env` nếu có lợi. Để quay lại, dừng ứng dụng, chạy `Remove-Item Env:EMBEDDING_DEVICE` nếu đã đặt trong PowerShell, đặt `EMBEDDING_DEVICE=auto` trong `.env` rồi nạp lại model.
+
+`NUM_CTX` của ứng dụng không điều khiển context của Tev1 qua System One. Bản này giữ nguyên payload đánh giá. Nếu bộ nhớ vẫn quá sát, có thể tắt embedding bằng cách xóa giá trị `EMBEDDING_MODEL` và dùng tìm kiếm từ khóa.
