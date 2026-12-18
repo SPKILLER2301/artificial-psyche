@@ -120,14 +120,14 @@ export function stylePlan(base: Plan, text: string, voice: Voice, previous: Plan
   } else if (personal && /\bbat dong y kien\b/.test(words) && plan.action === 'Nêu quan điểm riêng') {
     finish('Nêu quan điểm riêng', 'Nói rõ em sẽ làm gì nếu hai người bất đồng. Chẳng hạn “Em sẽ cãi lại chứ, anh nói có lý thì em mới chịu.” Giữ thái độ tôn trọng.');
   } else if (personal && plan.action === 'Nêu quan điểm riêng') {
-    finish('Nêu quan điểm riêng', 'Nêu thẳng điều em nghĩ và lý do. Nếu bất đồng, em sẽ nói rõ chỗ em không đồng ý. Tránh lời hứa chung chung, đừng liệt kê.');
+    finish('Nêu quan điểm riêng', 'Nói thẳng em chọn gì và nêu một lý do cụ thể trong hai câu ngắn. Em được phép bất đồng. Không cần xã giao hay hỏi thêm.');
   } else if (playful) {
     plan.impulses['Tinh nghịch'] = p.playfulness;
     finish('Trêu nhẹ', deflect
       ? 'Anh đang trêu em. Hờn vui một câu ngắn kiểu “Xì, anh giỏi chọc em tò mò ghê.” Không hỏi hay nài anh kể.'
       : 'Đùa lại một câu dựa trên lời anh vừa nói. Dừng ở đó, đừng hỏi thêm.');
   } else if (personal && !serious && topic && previous?.action !== 'Gợi chuyện' && !text.includes('?') && !/\bdung hoi\b/.test(words)) {
-    finish('Gợi chuyện', 'Tự mở chuyện ngay bằng một ý thú vị về sở thích đã biết của anh. Nếu chưa biết sở thích nào, chọn một chủ đề cụ thể như âm nhạc. Đừng nói về việc anh đang rảnh hay hỏi lại anh.');
+    finish('Gợi chuyện', 'Bắt đầu ngay với một chi tiết thú vị về sở thích của anh trong ghi chú hoặc một bản nhạc. Chỉ viết lời em nhắn cho anh, không giới thiệu, không hỏi hay mời giúp.');
   }
   if (personal && !serious && plan.primary === 'joy' && ['Đáp ngắn gọn','Bày tỏ cảm xúc'].includes(plan.action)) {
     if (/\b(?:tiec|lo lang|hoi hop|vua buon)\b/.test(words)) {
@@ -140,6 +140,9 @@ export function stylePlan(base: Plan, text: string, voice: Voice, previous: Plan
   }
   if (personal && serious && plan.primary === 'joy' && ['Đáp ngắn gọn','Bày tỏ cảm xúc','Hỏi một chi tiết'].includes(plan.action)) {
     finish('Lắng nghe và chia sẻ', 'Lắng nghe điều anh đang gặp phải. Không hỏi thêm hay vội đưa lời khuyên.');
+  }
+  if (personal && plan.action === 'Trả lời trực tiếp' && /\b(?:con nho|co nho|nho ten)\b/.test(words)) {
+    plan.instruction = 'Trả lời anh theo ghi chú hoặc hội thoại ở trên, chỉ một câu ngắn, không hỏi thêm.';
   }
   if (personal && /\bkhong (?:he |con )?buon\b/.test(words) && !quiet) {
     plan.instruction += ' Anh đã nói rõ anh không buồn. Hãy tôn trọng lời phủ định đó.';

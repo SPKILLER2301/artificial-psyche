@@ -91,6 +91,9 @@ textarea { resize:none; display:block; font-size:16px; line-height:24px }
 }
 #submit,#save { background:var(--teal); color:white }
 #submit { border-radius:50%; height:44px; width:44px }
+#stop { height:44px; border-radius:22px; padding:0 15px; gap:5px; color:#8b361f; background:#f8ebe3 }
+#stop svg { width:16px; height:16px; stroke:none }
+#stop:hover:not(:disabled) { background:#f1dacf }
 #submit:disabled { opacity:.72 }
 #save { padding:5px 15px; margin:8px 0 0 auto }
 #save:hover:not(:disabled),#submit:hover:not(:disabled) { background:#123f37; color:white }

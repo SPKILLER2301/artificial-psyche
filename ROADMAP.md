@@ -25,13 +25,19 @@ Trước khi chọn cấu hình chuẩn cho một dòng máy, đo độ trễ v�
 - [x] Điều chỉnh cách xưng hô theo các lượt thân thiện qua nhiều ngày. Ghi nhận yêu cầu dừng trêu, giữ mức thân thiết khi đổi model và đặt lại khi xóa trò chuyện.
 - [x] Hỗ trợ System One cục bộ với Tev1. Các cách đánh giá trên máy có thể xét thêm tin ngay trước đó của người dùng. Jev vẫn chỉ nhận tin hiện tại cùng ba câu hỏi cố định.
 
-## Tiếp theo · Đánh giá chất lượng hội thoại
+## 0.3.1 · Đánh giá chất lượng hội thoại
 
-- Thêm nút hủy lượt giữa chừng và báo rõ thời gian nạp model.
+- [x] So sánh quy tắc và Tev1 trên cùng bộ tám tình huống. Xáo vị trí câu trả lời, cho phép chọn trước khi xem nguồn đánh giá và thời gian trung vị.
+- [x] Hủy được lượt chat đang chạy. Khôi phục bản nháp và bỏ phản hồi dang dở.
+- [x] Kiểm tra thời gian trên CPU và bổ sung quy tắc nhận ra một số trường hợp mất dữ liệu dù lời mở đầu có vẻ tích cực.
+
+## Tiếp theo · Đo trên nhiều máy
+
+- Tách thời gian nạp model khỏi thời gian xử lý lượt đầu và đo mức dùng bộ nhớ.
 - Đo trên CPU và RTX 3050 6 GB với cùng một bộ hội thoại tiếng Việt có dấu, không dấu, phủ định, mỉa mai và chuyển chủ đề.
 - Kiểm tra xem câu trả lời thực tế có khớp dự định, nhất là khi cần lắng nghe hoặc nêu ý kiến trái chiều. Đếm số lần đổi sai đại từ, hỏi tiếp sau khi bị từ chối hoặc trêu khi người dùng muốn dừng. Đối chiếu dữ kiện qua các trạng thái khác nhau.
 
-**Tiêu chí hoàn thành** — Hủy không lưu nửa lượt. Báo cáo có độ trễ trung vị, mức dùng bộ nhớ, tỷ lệ lỗi cấu trúc và đánh giá giọng điệu từ người thử.
+**Tiêu chí hoàn thành** — Báo cáo có độ trễ trung vị, mức dùng bộ nhớ, tỷ lệ lỗi cấu trúc và đánh giá giọng điệu từ người thử.
 
 ## 0.4 · Ký ức dài hạn do người dùng kiểm soát
 

@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Mây · So sánh cách trả lời</title>
+<style>
+:root{color-scheme:light;--ink:#163f39;--sub:#506860;--line:#d6ded5;--bg:#f9f8f2;--soft:#e0eee8;--accent:#146050;--serif:Georgia,"Times New Roman",serif}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:0 28px 60px;max-width:1040px;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,sans-serif;overflow-wrap:anywhere}
+header,nav,.brand,.grid,.choices{display:flex;align-items:center;gap:12px}
+header,nav{justify-content:space-between;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding:18px 0;color:var(--sub);font-size:14px}
+.brand{font:bold 23px var(--serif);color:var(--ink)}
+h1,h2,p{margin:0}
+h1{font:normal clamp(34px,5vw,52px)/1.1 var(--serif);letter-spacing:-.03em;margin:32px 0 12px}
+h2{font:normal 25px/1.25 var(--serif)}
+p{max-width:76ch}
+.meta,small,footer{font-size:14px;color:var(--sub)}
+nav{position:sticky;top:0;padding:14px 0;border-bottom:1px solid var(--line);background:var(--bg);z-index:1}
+button{cursor:pointer;font:inherit;font-size:14px;padding:9px 16px;border:1px solid #a8bfb5;border-radius:24px;color:var(--accent);background:#fffefa}
+button:hover{background:var(--soft)}
+button:focus-visible{outline:3px solid #b57119;outline-offset:3px}
+button[aria-pressed=true],#reveal{color:white;background:var(--accent);border-color:var(--accent)}
+#result{background:var(--soft);border-radius:16px;padding:20px 24px;margin-top:24px}
+#result p{margin-top:6px}
+article{padding:28px 0;border-bottom:1px solid var(--line);break-inside:avoid}
+.kicker{display:block;color:#985219;font-size:14px;font-weight:650;margin-bottom:7px}
+.context{color:var(--sub);margin-top:6px;font-size:14px}
+.grid{align-items:stretch;margin:16px 0 12px}
+.response{background:white;border:1px solid var(--line);border-radius:16px;flex:1;min-width:0;padding:16px 20px}
+.response strong{display:block;color:var(--accent);margin-bottom:5px;font-size:14px}
+.response p{white-space:pre-wrap}
+.detail{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.choices{flex-wrap:wrap;gap:8px}
+.warn{color:#983b27;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:14px 0}
+th,td{text-align:right;border-bottom:1px solid #bdcfc5;padding:7px 0}
+th:first-child,td:first-child{text-align:left}
+footer{margin-top:28px}
+[hidden]{display:none!important}
+@media(max-width:620px){body{padding:0 16px 36px;font-size:15px}.grid{display:grid;gap:8px}.response,#result{padding:14px}header{gap:6px}button{padding:10px 12px}nav{gap:6px;font-size:14px}h1{margin-top:24px}h2{font-size:23px}.choices{gap:6px}}
+@media print{nav,.choices{display:none}body{background:white;padding:0}article{padding:15px 0}.grid{display:flex}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand">
+<svg viewBox="0 0 40 40" width="37" height="37" fill="none" stroke="#146050" stroke-linecap="round" aria-hidden="true">
+<path d="M7 19a13 13 0 1 1 26 0" fill="#e39c51" stroke="none"/>
+<path d="M2 23q7-5 18 0t18 0M4 28q7-5 16 0t16 0M10 32q4-2 10 0t10 1" stroke-width="2.5"/>
+</svg>Artificial Psyche</div>
+<span id="model"></span>
+</header>
+<main>
+<h1 id="heading">Mây nói câu nào tự nhiên hơn?</h1>
+<p id="lead">Cùng một tin nhắn, hai cách đánh giá cảm xúc. Vị trí A và B được xáo riêng cho từng tình huống. Bạn có thể chọn câu mình thích, chọn ngang nhau hoặc bỏ qua.</p>
+<nav><strong id="count" aria-live="polite"></strong><button id="reveal" aria-controls="result" aria-expanded="false">Xem kết quả</button></nav>
+<section id="result" hidden>
+<h2 id="score"></h2>
+<p id="same"></p>
+<table><thead><tr><th>Cách đánh giá</th><th>Đánh giá</th><th>Cả lượt</th></tr></thead><tbody id="timing"></tbody></table>
+<p class="meta" id="basis"></p>
+<p class="meta">Thời gian trung vị sau khi làm nóng. Cả lượt gồm đánh giá, lập kế hoạch, viết câu trả lời và sửa nếu cần. Phiếu thể hiện sở thích của bạn. Khi chỉ dẫn ban đầu giống nhau, chênh lệch lời đáp có thể đến từ chính model chat dù dùng cùng seed.</p>
+</section>
+<section id="cases"></section>
+</main>
+<footer>Mây · Anh / em · Dữ liệu mẫu · Báo cáo mở ngoại tuyến. Lựa chọn chỉ tồn tại trong trang hiện tại. Tải lại sẽ xóa phiếu và xáo lại vị trí.</footer>
+<noscript>Để xem các câu trả lời, hãy bật JavaScript trong trình duyệt.</noscript>
+<script type="application/json" id="data">/*DATA*/</script>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const {model, numCtx, rows, methods, summary} = JSON.parse(byId('data').textContent);
+const paired = methods.length === 2;
+const labels = { rules:'Quy tắc', systemone:'Tev1 0.8B' };
+const emotions = {joy:'Vui',sadness:'Buồn',anger:'Giận',fear:'Sợ',surprise:'Bất ngờ',disgust:'Khó chịu',curiosity:'Tò mò',affection:'Quý mến',disappointment:'Thất vọng',pride:'Tự hào',guilt:'Áy náy',embarrassment:'Ngượng',relief:'Nhẹ nhõm',excitement:'Phấn khích',concern:'Lo lắng',frustration:'Bực bội',calm:'Bình yên'};
+const votes = new Map();
+const reveals = [];
+function add(parent,tag,text,cls) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (cls) node.className = cls;
+  parent.append(node);
+  return node;
+}
+function time(ms) {
+  if (ms === null) return '—';
+  return ms < 1 ? '< 1 ms' : ms < 1000 ? Math.round(ms)+' ms' : (ms/1000).toFixed(2).replace('.',',')+' s';
+}
+function count() {
+  byId('count').textContent = paired ? 'Đã chọn ' + votes.size + ' / ' + summary.complete : rows.length + ' tình huống';
+  const n = key => [...votes.values()].filter(v => v === key).length;
+  byId('score').textContent = paired
+    ? 'Quy tắc ' + n('rules') + '   ·   Tev1 ' + n('systemone') + '   ·   Ngang nhau ' + n('tie')
+    : 'Thời gian trả lời';
+}
+byId('model').textContent = model + ' · ' + numCtx + ' token';
+if (!paired) {
+  byId('heading').textContent = 'Mây trả lời thế nào?';
+  byId('lead').textContent = 'Chế độ quy tắc. Đối chiếu câu trả lời thực tế với dự định của Mây trong từng tình huống.';
+  byId('reveal').hidden = true;
+}
+byId('same').textContent = paired && summary.complete
+  ? 'Trong ' + summary.complete + ' cặp, hai bên chọn cảm xúc khác nhau ở ' + summary.changedEmotions + ' cặp, gửi chỉ dẫn khác nhau ở ' + summary.changedPrompts + ' cặp và trả lời khác nhau ở ' + summary.changedAnswers + ' cặp.' : '';
+byId('basis').textContent = 'Đã tính ' + summary.complete + ' tình huống đủ kết quả. Số tình huống lỗi bị loại là ' + summary.failed + '.';
+for (const r of summary.times) {
+  const tr = add(byId('timing'),'tr');
+  add(tr,'th',labels[r.method]);
+  add(tr,'td',time(r.decision));
+  add(tr,'td',time(r.total));
+}
+rows.forEach(({scenario,results,samePrompt},index) => {
+  const item = add(byId('cases'),'article');
+  add(item,'span',String(index+1).padStart(2,'0') + '   /   ' + scenario.title,'kicker');
+  add(item,'h2',scenario.text);
+  if (scenario.prior) add(item,'p','Trước đó anh nhắn “'+scenario.prior.text+'” và Mây đáp “'+scenario.prior.reply+'”','context');
+  if (scenario.note) add(item,'p','Ghi chú mẫu · '+scenario.note,'context');
+  const box = add(item,'div',undefined,'grid');
+  const order = Math.random() < .5 ? [...methods].reverse() : methods;
+  const complete = order.every(key => !results[key].error);
+  order.forEach((key,i) => {
+    const r = results[key];
+    const col = add(box,'div',undefined,'response');
+    const letter = i === 0 ? 'A' : 'B';
+    const name = add(col,'strong');
+    add(col,'p', r.error || r.answer, r.error ? 'warn' : '');
+    const details = add(col,'div', undefined, 'meta detail');
+    if (!r.error) {
+      const e = r.event;
+      add(details,'p','Phản ứng của Mây · ' + emotions[e.emotion] + ' · ' + e.intensity + '/4' + (e.uncertain ? ' · Chưa chắc chắn' : ''));
+      add(details,'p',r.action + (r.ask ? ' · Có thể hỏi thêm' : ' · Không hỏi thêm'));
+      add(details,'p','Đánh giá ' + time(r.decisionMs) + ' · Cả lượt ' + time(r.totalMs));
+      for (const note of r.notes) add(details,'p',note,'warn');
+    }
+    reveals.push(show => {
+      name.textContent = paired ? (show ? letter+' · '+labels[key] : 'Câu '+letter) : labels[key];
+      details.hidden = !show || !!r.error;
+    });
+  });
+  if (paired && complete) {
+    const controls = add(item,'div',undefined,'choices');
+    controls.setAttribute('role','group');
+    controls.setAttribute('aria-label',scenario.title);
+    const buttons = [...order,'tie'].map((key,i) => {
+      const button = add(controls,'button',['Chọn A','Chọn B','Ngang nhau'][i]);
+      button.setAttribute('aria-pressed','false');
+      button.onclick = () => {
+        if (votes.get(index) === key) votes.delete(index); else votes.set(index,key);
+        buttons.forEach(b => b.setAttribute('aria-pressed',String(b === button && votes.has(index))));
+        count();
+      };
+      return button;
+    });
+  }
+  const hint = add(item,'p',scenario.hint,'context');
+  const match = add(item,'small',samePrompt === undefined ? '' : samePrompt
+    ? 'Cùng chỉ dẫn ban đầu cho model chat.' : 'Hai bên gửi chỉ dẫn khác nhau cho model chat.');
+  reveals.push(show => { hint.hidden = !show; match.hidden = !show; });
+});
+function reveal(show) {
+  byId('reveal').setAttribute('aria-expanded',String(show));
+  byId('reveal').textContent = show ? 'Ẩn kết quả' : 'Xem kết quả';
+  byId('result').hidden = !show;
+  reveals.forEach(fn => fn(show));
+}
+byId('reveal').onclick = () => {
+  reveal(byId('result').hidden);
+  if (!byId('result').hidden) byId('result').scrollIntoView({block:'center'});
+};
+count();
+reveal(!paired);
+</script>
+</body>
+</html>

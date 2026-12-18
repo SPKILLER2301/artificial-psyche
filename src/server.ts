@@ -35,6 +35,7 @@ async function body(req: IncomingMessage): Promise<Record<string, unknown> | und
 
 export function createApp(config: Config, store: Store) {
   let busy = false;
+  let active: { id: string; controller: AbortController } | undefined;
   return createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");
@@ -75,11 +76,18 @@ export function createApp(config: Config, store: Store) {
     let ownsLock = false;
     try {
       if (req.method === 'GET' && route === '/api/state') return state();
-      if (req.method !== 'POST' || !['/api/chat','/api/compare','/api/voice','/api/remember','/api/forget','/api/clear'].includes(route)) {
+      if (req.method !== 'POST' || !['/api/chat','/api/cancel','/api/compare','/api/voice','/api/remember','/api/forget','/api/clear'].includes(route)) {
         return fail(404, 'Không tìm thấy.');
       }
       const data = await body(req);
       if (!data) return fail(400, 'Cần dữ liệu JSON hợp lệ.');
+      // Cancellation is the only operation that can interrupt a busy server.
+      // A late click or a different tab cannot cancel the following turn.
+      if (route === '/api/cancel') {
+        if (!active || data.turnId !== active.id) return fail(409, 'Lượt này không còn hoạt động.');
+        active.controller.abort();
+        return json(res, 200, { cancelled: true });
+      }
       if (busy) return fail(409, 'Mây đang xử lý một lượt khác. Hãy thử lại sau.');
       busy = ownsLock = true;
       const text = typeof data.text === 'string' ? data.text.trim() : '';
@@ -100,6 +108,9 @@ export function createApp(config: Config, store: Store) {
             return fail(409, 'Cấu hình đã đổi sang Jev. Tải lại trang để xem thay đổi trước khi gửi.');
           }
           if (!text || text.length > 1500) return fail(400, 'Nhập từ 1 đến 1.500 ký tự.');
+          if (typeof data.turnId === 'string' && data.turnId.length > 0 && data.turnId.length <= 64) {
+            active = { id: data.turnId, controller };
+          }
           if (data.stream === true) {
             res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8' });
             res.flushHeaders();
@@ -125,10 +136,14 @@ export function createApp(config: Config, store: Store) {
       }
       state();
     } catch (err) {
+      if (controller.signal.aborted) return fail(409, 'Đã dừng. Lượt này chưa được lưu.');
       if (err instanceof ChatError) return fail(502, err.message);
       fail(500, 'Lỗi xử lý dữ liệu. Kiểm tra dung lượng và quyền ghi của thư mục data.');
     } finally {
-      if (ownsLock) busy = false;
+      if (ownsLock) {
+        active = undefined;
+        busy = false;
+      }
     }
   });
 }

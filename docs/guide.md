@@ -2,7 +2,7 @@
 
 [Trang chính](../README.md) · [Cài đặt](setup.md) · [Kiến trúc](architecture.md)
 
-## Nâng cấp từ v0.1 hoặc v0.2 lên v0.3
+## Nâng cấp lên v0.3.1
 
 1. Dừng Mây bằng Ctrl+C. Nếu đã có `data/psyche.sqlite`, **sao lưu trước khi nâng cấp** bằng `npm run backup` trong thư mục đang dùng. Trên PowerShell có thể dùng `npm.cmd` thay cho `npm`. Chỉ tiếp tục khi bản sao đã qua kiểm tra. Cất file `.sqlite` ở nơi riêng tư ngoài thư mục dự án.
 2. Nếu dùng Git, chạy `git pull --ff-only`. Nếu dùng ZIP, giải nén vào thư mục mới và khôi phục bản sao theo hướng dẫn cuối trang.
@@ -14,6 +14,7 @@ Muốn quay lại v0.1, hãy dùng bản sao trước khi nâng cấp trong thư
 
 - Nhập tối đa 1.500 ký tự. Enter gửi tin, Shift+Enter xuống dòng. Các gợi ý ở trang chào chỉ điền vào ô soạn, bạn có thể sửa trước khi gửi.
 - Mây thường hiển thị câu trả lời từng phần sau bước đánh giá cảm xúc. Lượt đầu có thể mất thời gian nạp model. Máy chủ chỉ lưu cả lượt khi Ollama báo đã kết thúc. Nếu kết nối đứt, tải lại trang để kiểm tra trước khi gửi lại. Khi chạm giới hạn độ dài, phần đã nhận vẫn được lưu và bạn có thể nhắn “Nói tiếp nhé”.
+- Nhấn **Dừng** trong ô soạn để hủy lượt đang chạy. Khi ứng dụng báo đã dừng, câu bạn nhập trở về ô soạn và phần trả lời dở dang biến mất. Lịch sử, cảm xúc và mức thân thiết giữ nguyên. Lượt đã lưu xong trước khi lệnh dừng đến vẫn được giữ. Nếu dùng Jev, yêu cầu đã gửi có thể tính phí và lượt đã dành sẵn vẫn tính vào hạn mức.
 - Mở bảng ở góc trên bên phải để xem 4 cảm xúc nổi bật nhất, chọn **Xem thêm cảm xúc** để xem đủ 17. Các mức giảm dần về nền theo thời gian và được tính lại khi tải dữ liệu. Mục **Xu hướng phản ứng** cho biết cách hệ thống dự định trả lời ở lượt gần nhất.
 
 Các mức phần trăm biểu thị cường độ mô phỏng của Mây. Chúng có thể cùng cao, không cần cộng thành 100% và không đo tâm trạng của bạn. Mây không tự huấn luyện từ các lượt trò chuyện.
@@ -45,6 +46,8 @@ Nghỉ trò chuyện hoặc chuyển sang Mình / bạn vẫn giữ mức đã �
 Để thử model đang dùng trong một lượt riêng, chạy `npm run smoke -- --tsundere`. Bài thử dùng cơ sở dữ liệu tạm trong RAM và không gọi Jev. Xem [cấu hình Nocta và Tev1](models.md#nocta) nếu muốn tách model đánh giá và model trò chuyện.
 
 ## So sánh hai cách trả lời
+
+Để so sánh **hai nguồn đánh giá cảm xúc** trên một bộ tin nhắn mẫu, hãy dùng [bài thử Tev1 và quy tắc](trials.md). Để xem **tác động của kế hoạch phản hồi** trên một tin nhắn tùy chọn với lịch sử hiện tại, làm theo các bước dưới đây.
 
 1. Mở **Thử cảm xúc**, giữ câu có sẵn hoặc nhập tin nhắn khác. Chọn **Vui** rồi nhấn **So sánh**.
 2. Đọc hai câu trả lời. Cả hai dùng cùng model Ollama, cách xưng hô, mức thân thiết, lịch sử và ký ức hiện tại. Chỉ câu thứ hai nhận thêm hướng dẫn từ kế hoạch phản hồi. Hai lượt chạy lần lượt nên có thể mất thời gian.

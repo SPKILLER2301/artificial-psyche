@@ -23,6 +23,25 @@ const traits = {
 };
 let state;
 let busy = false;
+let runningTurn;
+const stopButton = byId('stop');
+stopButton.onclick = async () => {
+  const turnId = runningTurn;
+  if (!turnId) return;
+  stopButton.disabled = true;
+  try {
+    const result = await fetch('/api/cancel', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({turnId})
+    });
+    if (!result.ok) throw Error();
+    // Keep listening for the final event, which owns the saved/unsaved status.
+  } catch {
+    if (runningTurn === turnId) {
+      byId('notice').textContent = 'Chưa xác nhận được yêu cầu dừng.';
+      stopButton.disabled = false;
+    }
+  }
+};
 
 function showSide(open) {
   side.hidden = !open;
@@ -149,6 +168,12 @@ async function request(action, data) {
       body: JSON.stringify(data)
     });
     const streamed = chat && response.ok && response.headers.get('content-type')?.includes('application/x-ndjson');
+    if (streamed) {
+      runningTurn = data.turnId;
+      stopButton.disabled = false;
+      stopButton.hidden = false;
+      byId('submit').hidden = true;
+    }
     const result = streamed ? await readReply(response) : await response.json();
     if (!response.ok || result.error) {
       error.textContent = result.error || 'Có lỗi xảy ra. Bạn thử lại nhé.';
@@ -165,6 +190,9 @@ async function request(action, data) {
   } catch {
     error.textContent = 'Không kết nối được với ứng dụng. Hãy kiểm tra máy chủ và tải lại trang.';
   } finally {
+    runningTurn = undefined;
+    stopButton.hidden = true;
+    byId('submit').hidden = false;
     byId('partial')?.remove();
     if (chat && byId('pending')) {
       byId('pending').remove();
@@ -219,7 +247,7 @@ input.onkeydown = event => {
 byId('chat').onsubmit = event => {
   event.preventDefault();
   const text = input.value.trim();
-  if (state && text) request('chat', {text, provider: state.provider, stream: true});
+  if (state && text) request('chat', {text, provider: state.provider, stream: true, turnId: crypto.randomUUID()});
 };
 
 async function readReply(response) {

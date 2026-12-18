@@ -1,6 +1,6 @@
 # Artificial Psyche · Mây
 
-**v0.3.0 · Trò chuyện tiếng Việt trên máy cá nhân**
+**v0.3.1 · Trò chuyện tiếng Việt trên máy cá nhân**
 
 Mây là một bạn đồng hành AI cho một người dùng. Trước khi trả lời, Mây kết hợp tin nhắn mới với cảm xúc mô phỏng còn lại từ cuộc trò chuyện và 8 đặc điểm tính cách. Từ đó, Mây chọn cách đáp, chẳng hạn chỉ lắng nghe, đùa nhẹ, hỏi thêm hoặc nêu ý kiến riêng. Bạn có thể thử cùng một câu ở nhiều trạng thái để xem điều gì thay đổi.
 
@@ -37,6 +37,19 @@ Mở **Thử cảm xúc**, giữ nguyên câu có sẵn, chọn **Vui** rồi b�
 Xem **Dự định của Mây** để biết hệ thống đã chọn cách nào. Ví dụ, khi tò mò Mây có thể muốn hỏi thêm. Nếu bạn nói “Đừng hỏi thêm nhé”, hệ thống sẽ bỏ ý định đó. Model có thể không làm đúng hướng dẫn, nhất là khi ngữ cảnh dài hoặc model nhỏ.
 
 ![Cùng tin nhắn “Tôi về rồi.” với hai lời đáp thật của qwen3:1.7b khi thử mức vui 95%](docs/compare.png)
+
+## So sánh Tev1 với quy tắc trên máy
+
+Giữ model chat đang dùng. Nếu có Ollama từ 0.35.0, tải Tev1 một lần rồi chạy cùng tám tình huống trong chế độ Anh / em.
+
+```powershell
+ollama pull tev1:0.8b
+npm.cmd run compare
+```
+
+Mở tệp HTML mới trong `reports/`. Chọn lời đáp tự nhiên hơn trước khi xem tên hai bên, dự định của Mây và tốc độ. Nếu chỉ muốn thử quy tắc, chạy `npm.cmd run compare -- --rules-only`. Bài thử dùng dữ liệu mẫu, không mở lịch sử thật, không gọi Jev và không đổi `.env`. Xem [cách đọc báo cáo và kết quả trên CPU](docs/trials.md).
+
+Trong khung chat, nhấn **Dừng** khi Mây đang trả lời để lấy lại bản nháp. [Hướng dẫn sử dụng](docs/guide.md) giải thích cách lưu lượt trò chuyện.
 
 ## Thử ký ức
 

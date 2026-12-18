@@ -181,3 +181,13 @@ test('local System One rejects malformed responses without retrying through Jev'
   assert.equal(network.mock.callCount(), 1);
   assert.equal(network.mock.calls[0]!.arguments[0], config.ollamaUrl + '/v1/systemone');
 });
+
+test('lost work beats ironic praise, with negated loss and later recovery kept distinct', async () => {
+  const rule = (text: string) => assess(text, { ...config, provider: 'rules' }, signal);
+  for (const text of ['Tuyệt vời thật, cả tuần làm việc mất sạch vì quên lưu.',
+    'Hay qua, anh xoa nham thu muc roi.', 'Tuyệt, mất file rồi, lại không khôi phục được.']) {
+    assert.equal((await rule(text)).emotion, 'disappointment');
+  }
+  assert.equal((await rule('Tuyệt vời, lần này anh không quên lưu.')).emotion, 'joy');
+  assert.equal((await rule('Anh xóa nhầm nhưng đã khôi phục được rồi.')).emotion,'relief');
+});

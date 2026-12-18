@@ -77,16 +77,21 @@ Hệ số rõ nghĩa là 0,5 khi mơ hồ và 1 khi rõ nghĩa. Với độ nh�
 
 `/api/compare` nhận một trạng thái cảm xúc và bộ tính cách thử nghiệm. Hai lượt sinh chạy lần lượt với cùng model, cách xưng hô, mức thân thiết, ngữ cảnh gần đây và seed 2301. Lượt đầu dùng chỉ dẫn chung, lượt sau thêm hướng dẫn từ kế hoạch. Phép thử bỏ qua bước đánh giá sự kiện, không gọi Jev, không ghi lịch sử và không cập nhật mức thân thiết. Cùng seed vẫn có thể cho kết quả khác tùy môi trường chạy.
 
+## Thử hai nguồn đánh giá trên máy
+
+`npm run compare` dùng `src/trials.ts` và `src/report.ts`. Mỗi tình huống có một cơ sở SQLite trong RAM. Hai bên dùng chung bối cảnh, thời điểm tính cảm xúc và seed. Cả hai gọi `composeReply` như khi chat, kể cả bước kiểm tra và sửa cách diễn đạt. Bài thử so sánh nguyên văn tập tin nhắn đầu tiên gửi cho model chat, gồm cả hướng dẫn. Báo cáo chỉ ghi nhận chúng giống hay khác nhau. Xem [cách đọc kết quả](trials.md).
+
 ## HTTP cho giao diện
 
 | Phương thức | Đường dẫn | Dữ liệu |
 |---|---|---|
 | GET | `/api/state` | Model, nguồn đánh giá, lịch sử, ghi chú, cảm xúc, tính cách, `voice`, `familiarity`, kế hoạch gần nhất và thông báo |
 | POST | `/api/voice` | `voice` nhận `classic` hoặc `tsundere`. Trả về trạng thái sau khi đổi |
-| POST | `/api/chat` | `text` từ 1–1.500 ký tự, `provider` lấy từ trạng thái, tùy chọn `stream` |
+| POST | `/api/chat` | `text` từ 1–1.500 ký tự, `provider` lấy từ trạng thái, tùy chọn `stream` và `turnId` riêng cho từng lượt |
+| POST | `/api/cancel` | `turnId` trùng lượt đang chạy, trả 409 nếu đã kết thúc hoặc mã sai |
 | POST | `/api/compare` | `text`, đủ 17 giá trị `emotions` và tám giá trị `personality` trong khoảng 0–1. Trả về `baseline`, `variant` và `plan` |
 | POST | `/api/remember` | `text` từ 1–160 ký tự |
 | POST | `/api/forget` | `id` của ghi chú |
 | POST | `/api/clear` | `{}` để xóa các lượt trò chuyện |
 
-Các yêu cầu POST dùng JSON và chạy lần lượt. Nếu máy chủ đang bận, yêu cầu tiếp theo nhận 409. Với `stream: true`, mỗi dòng NDJSON mang một đoạn `delta`, rồi kết thúc bằng `state` hoặc `error`. Giao diện cần đọc dòng cuối ngay cả khi HTTP đã trả 200.
+Các yêu cầu POST dùng JSON. Khi máy chủ bận, chỉ yêu cầu hủy đúng lượt được đi tiếp. `AbortController` ngắt yêu cầu đang chờ và máy chủ kiểm tra tín hiệu lần cuối trước khi lưu SQLite. Mỗi tab tạo một UUID mới cho từng lượt chat. Với `stream: true`, mỗi dòng NDJSON mang một đoạn `delta`, rồi kết thúc bằng `state` hoặc `error`. Giao diện cần đọc dòng cuối ngay cả khi HTTP đã trả 200.

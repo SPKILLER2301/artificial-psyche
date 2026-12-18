@@ -74,12 +74,13 @@ const cues: Partial<Record<Appraisal['emotion'], string[]>> = {
   anger: ['bi bat nat', 'bi doi xu bat cong', 'bi lua dao', 'was bullied', 'treated unfairly'],
   sadness: ['qua doi', 'mat nguoi than', 'chia tay', 'vinh biet', 'passed away', 'lost my friend'],
   frustration: ['van khong chay duoc', 'loi lap di lap lai', 'thu mai khong duoc', 'still broken', 'same error again'],
-  disappointment: ['du an bi huy', 'that vong', 'lo hen', 'project was cancelled', 'fell through'],
+  disappointment: ['du an bi huy', 'that vong', 'lo hen', 'quen luu', 'mat het du lieu',
+    'mat sach du lieu', 'mat bai lam', 'mat file', 'xoa nham', 'project was cancelled', 'fell through'],
   concern: ['buon', 'met moi', 'hoi met', 'minh met', 'toi met', 'anh met', 'em met', 'rat met',
     'met qua', 'met lam', 'kiet suc', 'phien phuc', 'ganh nang', 'vo dung', 'lo lang',
     'that bai', 'stress', 'sad', 'worried', 'lost'],
   disgust: ['ghe tom', 'kinh tom', 'do an bi thiu', 'disgusting', 'rotten food'],
-  relief: ['an toan roi', 'thoat nan', 'nhe nhom', 'qua khoi', 'safe now', 'out of danger'],
+  relief: ['khoi phuc duoc', 'khoi phuc thanh cong', 'lay lai duoc', 'an toan roi', 'thoat nan', 'nhe nhom', 'qua khoi', 'safe now', 'out of danger'],
   pride: ['chung ta lam duoc', 'chung ta da lam duoc', 'chung ta da hoan thanh', 'we did it', 'we finished'],
   affection: ['cam on may', 'cam on ban', 'quy ban', 'la ban tot', 'thank you', 'dear friend'],
   excitement: ['hao huc', 'nong long', 'sap ra mat', 'excited', 'can t wait'],
@@ -110,6 +111,12 @@ function byRules(text: string, previous?: string): Appraisal {
       matches.add(emotion as Appraisal['emotion']);
       break;
     }
+  }
+  // A concrete setback takes precedence over ironic praise. A later recovery
+  // changes the interpretation, but a negated recovery should not.
+  if (matches.has('disappointment') && matches.has('relief')
+    && / (?:quen luu|mat (?:het du lieu|sach du lieu|bai lam|file)|xoa nham) .*(?:khoi phuc (?:duoc|thanh cong)|lay lai duoc) /.test(words)) {
+    matches.delete('disappointment');
   }
   // A shared success can also trigger a generic success cue.
   if (matches.has('pride')) matches.delete('joy');

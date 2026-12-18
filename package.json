@@ -1,6 +1,6 @@
 {
   "name": "artificial-psyche",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Mây — Vietnamese local companion with typed emotional decisions",
   "private": true,
   "type": "module",
@@ -13,6 +13,7 @@
     "backup": "node --env-file-if-exists=.env src/backup.ts",
     "test": "node --test \"test/*.test.ts\"",
     "check": "tsc && node --check public/app.js",
+    "compare": "node --env-file-if-exists=.env src/compare.ts",
     "smoke": "node --env-file-if-exists=.env src/smoke.ts"
   },
   "devDependencies": {

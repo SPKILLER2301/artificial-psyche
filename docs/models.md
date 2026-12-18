@@ -73,6 +73,8 @@ Với `DECISION_PROVIDER=ollama`, có thể thử `qwen3:1.7b` làm model phụ 
 
 ## Đo trên chính máy của bạn
 
+Để so sánh toàn bộ lượt chat với hai cách đánh giá trên máy, chạy `npm.cmd run compare` theo [hướng dẫn thử Tev1 và quy tắc](trials.md). Các bước bên dưới dành cho việc đo riêng model chat.
+
 Chạy `npm run smoke` để thử một lượt đầy đủ với ví dụ về mèo Bắp. Bài thử dùng SQLite trong RAM, không đọc hoặc sửa lịch sử thật và không dùng Jev. Nếu cấu hình đang chọn Jev, bài thử sẽ dùng Ollama để đánh giá. Kết quả in ra gồm thời gian cả lượt, phản hồi thực và trạng thái cảm xúc. Xem kỹ cảnh báo nếu đánh giá phải chuyển sang quy tắc.
 
 1. Sau một lượt chat, mở terminal thứ hai và chạy `ollama ps`. Xem `PROCESSOR` và `CONTEXT`. Nếu hiện cả CPU lẫn GPU, một phần model đang dùng RAM hệ thống. Trên NVIDIA, dùng thêm `nvidia-smi` để xem VRAM.

@@ -275,3 +275,57 @@ test('a declined trailing service question stays out of streaming and saved mess
     assert.equal(result.map(e => e.delta).join(''), content);
   }
 });
+
+test('cancelling a stream interrupts Ollama, preserves the draft state and releases the lock', async t => {
+  const {post,store} = await setup(t,'rules');
+  store.setVoice('tsundere');
+  store.remember('Anh thích nhạc');
+  const started = Promise.withResolvers<void>();
+  let blocked = true;
+  t.mock.method(globalThis,'fetch',async (url: string, init:RequestInit) => {
+    if (url.endsWith('/show')) return show();
+    if (!blocked) return answer();
+    started.resolve();
+    return new Promise<Response>((_,reject) => {
+      init.signal!.addEventListener('abort',()=>reject(Error('cancelled')),{once:true});
+    });
+  });
+  const request = post('chat',{text:'Anh có tin vui',turnId:'this-tab',stream:true});
+  await started.promise;
+  assert.equal((await post('cancel',{turnId:'stale-id'})).status,409);
+  assert.equal((await post('clear',{})).status,409);
+  assert.equal((await post('cancel',{turnId:'this-tab'})).status,200);
+  const events = await readEvents(await request);
+  assert.match(events.at(-1).error,/Đã dừng/);
+  assert.equal(store.messages().length,0);
+  assert.equal(store.latestPlan(),null);
+  assert.equal(store.memories().length,1);
+  assert.equal((await post('cancel',{turnId:'this-tab'})).status,409);
+  blocked = false;
+  assert.equal((await post('chat',{text:'Anh có tin vui',turnId:'next'})).status,200);
+  assert.equal(store.messages().length,2);
+});
+
+test('stopping during local appraisal skips fallback and never starts writing a reply', async t => {
+  const {post,store} = await setup(t,'systemone');
+  const started = Promise.withResolvers<void>();
+  const endpoints: string[] = [];
+  t.mock.method(globalThis,'fetch',async (url:string,init:RequestInit) => {
+    endpoints.push(url);
+    if (url.endsWith('/show')) return show();
+    if (!url.endsWith('/v1/systemone')) return answer();
+    started.resolve();
+    return new Promise<Response>((_,reject) =>
+      init.signal!.addEventListener('abort',()=>reject(Error('cancelled')),{once:true}));
+  });
+  const pending = post('chat',{text:'Xin chào',turnId:'appraisal',stream:true});
+  await started.promise;
+  const rejected = await post('cancel',{turnId:'appraisal'},'https://other.example');
+  assert.equal(rejected.status,403);
+  assert.equal((await post('cancel',{turnId:'appraisal'})).status,200);
+  const events = await readEvents(await pending);
+  assert.match(events.at(-1).error,/Đã dừng/);
+  assert.equal(store.latestPlan(),null);
+  assert.equal(store.messages().length,0);
+  assert.ok(!endpoints.some(url=>url.endsWith('/api/chat')));
+});

@@ -7,10 +7,11 @@ import type { Message, Store } from './store.ts';
 
 export class ChatError extends Error {}
 
-export async function checkLocal(config: Config, model: string) {
+export async function checkLocal(config: Config, model: string, signal?: AbortSignal) {
   try {
+    const timeout = AbortSignal.timeout(15000);
     const r = await fetch(config.ollamaUrl + '/api/show', {
-      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000),
+      method: 'POST', redirect: 'error', signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ model }),
     });
@@ -36,7 +37,7 @@ export function recent(history: Message[], budget: number): Message[] {
   return history.slice(from);
 }
 
-type Output = { delta?: (text: string) => void; signal?: AbortSignal };
+type Output = { seed?: number; delta?: (text: string) => void; signal?: AbortSignal };
 
 // Some small models keep offering help even when the plan is to stop.
 // Hold only a possible trailing invitation. Keep the actual answer, quotes,
@@ -179,7 +180,7 @@ function briefReply(answer: string) {
 
 function styleIssue(answer: string, plan: Plan, history: MessageForModel[]) {
   if (!plan.ask && /[?？]/.test(answer)) return 'Dừng sau lời đáp, bỏ mọi câu hỏi.';
-  if (answer.includes('[Giọng Mây') || (answer.length >= 15 &&
+  if (/(?:\[Giọng Mây|em tự mở chuyện|em (?:chỉ )?(?:đưa ra thông tin|trả lời) một cách|không đặt câu hỏi thêm)/iu.test(answer) || (answer.length >= 15 &&
     history.some(m => m.role !== 'system' && fold(m.content).includes(fold(answer))))) {
     return 'Tự diễn đạt theo cách mới, chỉ đáp tin hiện tại. Không lặp tin nhắn hay hướng dẫn.';
   }
@@ -201,7 +202,7 @@ async function informalReply(config: Config, messages: MessageForModel[], output
   const brief = briefActions.has(plan.action);
   const history = messages.slice(1, -1);
   async function draft() {
-    const result = await generate(config, messages, { signal: output.signal }, undefined, !plan.ask, 160);
+    const result = await generate(config, messages, { signal: output.signal }, output.seed, !plan.ask, 160);
     result.answer = result.answer.replace(/^(?:Em|Mây)\s*:\s*(?=\S)/iu, '');
     if (brief) {
       const short = briefReply(result.answer);
@@ -218,7 +219,7 @@ async function informalReply(config: Config, messages: MessageForModel[], output
     if (!revised.truncated) result = revised;
     if (styleIssue(result.answer, plan, history)) notes.push('Model chưa theo sát cách trò chuyện đã chọn.');
   }
-  if (brief && /[?？]/.test(result.answer)) {
+  if ((brief || plan.action === 'Gợi chuyện') && /[?？]/.test(result.answer)) {
     const prefix = result.answer.split(/[?？]/)[0]!.match(/^[\s\S]*[.!…](?=\s|$)/u)?.[0];
     if (!prefix) throw new ChatError('Model vẫn hỏi thêm dù đã được yêu cầu dừng. Lượt này chưa được lưu.');
     result.answer = prefix;
@@ -229,19 +230,17 @@ async function informalReply(config: Config, messages: MessageForModel[], output
 }
 
 export async function chat(store: Store, config: Config, text: string, output: Output = {}): Promise<string> {
-  await checkLocal(config, config.model);
+  await checkLocal(config, config.model, output.signal);
   output.signal?.throwIfAborted();
   const history = store.messages();
   const previousText = history.at(-2)?.content;
-  const previous = store.latestPlan();
-  const voice = store.voice();
   let event: Appraisal;
   const notes: string[] = [];
   const limited = config.provider === 'jev' && !store.reserve(config.dailyLimit);
   if (limited) notes.push('Đã hết lượt Jev hôm nay (UTC). Mây dùng quy tắc trên máy.');
   try {
     if ((config.provider === 'ollama' || config.provider === 'systemone') && config.model !== config.decisionModel) {
-      await checkLocal(config, config.decisionModel);
+      await checkLocal(config, config.decisionModel, output.signal);
     }
     const timeout = AbortSignal.timeout(config.provider === 'jev' ? 12000 : 90000);
     event = await assess(text, limited ? { ...config, provider: 'rules' } : config,
@@ -252,18 +251,30 @@ export async function chat(store: Store, config: Config, text: string, output: O
     event = await assess(text, { ...config, provider: 'rules' }, AbortSignal.timeout(1000), previousText);
   }
 
-  const emotions = react(store.emotions(), event, config.personality);
+  const turn = await composeReply(store, config, history, text, event, output);
+  output.signal?.throwIfAborted();
+  store.save(text, turn.answer, turn.emotions, Date.now(), turn.plan);
+  return [...notes, ...turn.notes].join(' ');
+}
+
+// The offline comparison runs this exact reply path with a fixed clock and seed.
+// Only chat() owns the durable write and the optional Jev quota.
+export async function composeReply(store: Store, config: Config, history: Message[], text: string,
+  event: Appraisal, output: Output, at = Date.now()) {
+  const previous = store.latestPlan();
+  const voice = store.voice();
+  const emotions = react(store.emotions(at), event, config.personality);
   const base = planResponse(emotions, config.personality, text, event, history.at(-1)?.content.includes('?'));
   const plan = stylePlan(base, text, voice, previous, config.personality);
-  if (voice === 'tsundere') plan.rapport = nextRapport(previous?.rapport, text, previousText);
+  if (voice === 'tsundere') plan.rapport = nextRapport(previous?.rapport, text, history.at(-2)?.content, at);
   else if (previous?.rapport) plan.rapport = previous.rapport;
   const messages = context(store, config, text, history, plan, voice, previous)(true);
   const personal = !isWritingRequest(text);
+  const prompt = output.seed === undefined ? undefined : JSON.stringify(messages);
+  const notes: string[] = [];
   const { answer, truncated } = voice === 'tsundere' && personal && text.length <= 200
     ? await informalReply(config, messages, output, plan, notes)
-    : await generate(config, messages, output, undefined, !plan.ask && personal);
-  output.signal?.throwIfAborted();
-  store.save(text, answer, emotions, Date.now(), plan);
+    : await generate(config, messages, output, output.seed, !plan.ask && personal);
   if (truncated) notes.push('Đã chạm giới hạn độ dài. Bạn có thể yêu cầu Mây nói tiếp.');
-  return notes.join(' ');
+  return { answer, emotions, plan, notes, prompt };
 }
