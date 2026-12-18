@@ -182,7 +182,7 @@ summary:hover { text-decoration:underline }
 .voice { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:7px; margin-top:17px }
 .voice label { font-size:14px; font-weight:600 }
 #familiarity { color:var(--muted) }
-#voice {
+#voice,#network {
   width:100%; min-height:39px; padding:6px 10px; color:var(--ink); font:inherit;
   border:1px solid #d4dacd; background-color:var(--paper); border-radius:10px; cursor:pointer;
 }
@@ -197,13 +197,13 @@ summary:hover { text-decoration:underline }
   white-space:nowrap; border:1px solid #bed3ca; border-radius:20px;
   padding:6px 15px; color:var(--teal); font-weight:500;
 }
-#lab,#wiki {
+#lab,#wiki,#preview {
   background:var(--paper); color:var(--ink); width:min(920px,94vw);
   max-height:91dvh; padding:0; border:0; border-radius:24px;
   box-shadow:0 20px 90px #10211c30; overscroll-behavior:contain;
   --space:clamp(18px,3vw,32px);
 }
-#lab::backdrop,#wiki::backdrop { background:#11292373 }
+#lab::backdrop,#wiki::backdrop,#preview::backdrop { background:#11292373 }
 .lab-heading {
   display:flex; justify-content:space-between; align-items:center;
   position:sticky; top:0; z-index:2; background:var(--paper);
@@ -308,3 +308,16 @@ summary:hover { text-decoration:underline }
   #lookup,#clear { padding:0 4px; white-space:nowrap }
   .chathead { flex-wrap:wrap }
 }
+
+.research small,#preview small { display:block; color:var(--muted); line-height:1.5 }
+#library { width:100%; font-size:14px; color:var(--teal) }
+#library summary,.citations summary { cursor:pointer; padding:6px 0 }
+#preview { width:min(470px,94vw) }
+#preview-title { font:normal 24px var(--serif) }
+#public-query { width:100%; margin:16px 0 10px; padding:12px; font:inherit; font-size:16px; border:1px solid var(--line); border-radius:12px }
+#approval div { display:flex; gap:12px; justify-content:flex-end; margin-top:22px }
+#approve { background:var(--teal); padding:0 18px; color:white }
+.citations { margin-top:10px; color:var(--teal); font-size:13px }
+.reference { color:var(--ink); font-size:14px; background:#edf3ed; margin:8px 0; padding:12px 14px; border-radius:14px; overflow-wrap:anywhere }
+.reference a { display:inline-block; color:var(--teal); font-weight:600; margin-bottom:6px }
+.reference button,.offer { color:var(--teal); font-size:13px; border:1px solid #b3c9bf; padding:0 12px; margin-top:8px; border-radius:20px }

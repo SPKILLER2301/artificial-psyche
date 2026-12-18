@@ -55,9 +55,15 @@ Trước khi chọn cấu hình chuẩn cho một dòng máy, đo độ trễ v�
 - [x] Trả trích đoạn có liên kết Wikipedia tiếng Việt khi người dùng chủ động tìm.
 - [x] Lọc đề xuất ký ức và [xếp mẫu JSONL chờ duyệt](docs/learning.md) theo chủ đề, quyền sử dụng, giới hạn hài đen và nội dung người lớn.
 
-## Định hướng · Thư viện tri thức và học từ tài liệu
+## 0.8 · Tìm trong chat và cách nói của Mây
 
-Xem [thiết kế Internet và huấn luyện](docs/internet.md). Tiếp theo là thư viện tri thức tách biệt, tác vụ tự nghiên cứu có giới hạn và đánh giá adapter trước khi triển khai.
+- [x] Hỏi trước, tự tra một số chủ đề hoặc tắt tra trong chat. Kèm nguồn Wikipedia và game mới trên Steam.
+- [x] Lưu trích đoạn đã duyệt vào thư viện riêng để dùng lại, kể cả khi tắt tra cứu.
+- [x] Thay đổi tình huống khi đùa, kiểm tra nhầm vai, lời đùa nhắm vào người dùng và xin lỗi vô cớ. Thông báo khi cần dùng câu dự phòng.
+
+## Định hướng · Mở rộng nguồn và học từ tài liệu
+
+Xem [thiết kế Internet và huấn luyện](docs/internet.md). Tiếp theo là tìm nguồn theo nghĩa, tác vụ tự nghiên cứu có giới hạn và đánh giá adapter trước khi triển khai.
 
 ## Tiếp theo · Đo trên nhiều máy
 

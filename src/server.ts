@@ -1,3 +1,4 @@
+import { planSearch, maySearchAutomatically, publicQuery } from './research.ts';
 import { lookup, validQuery } from './wiki.ts';
 import { stopFlirting } from './play.ts';
 import { randomUUID } from 'node:crypto';
@@ -84,7 +85,7 @@ export function createApp(config: Config, store: Store) {
         voice: store.voice(), familiarity: familiarity(plan?.rapport),
         personality: config.personality, plan,
         model: config.model, provider: config.provider, notice,
-        messages: store.messages(), emotions: store.emotions(), memories,
+        references:store.references(), messages: store.messages(), emotions: store.emotions(), memories,
         experiences, automatic:store.automatic(), learned:preferences(experiences,now), capacity,
         embedding:config.embeddingModel, extractor:config.classifyMemory,
         suggestion: completed ? pending?.entry.text : undefined,
@@ -97,7 +98,7 @@ export function createApp(config: Config, store: Store) {
     let ownsLock = false;
     try {
       if (req.method === 'GET' && route === '/api/state') return state();
-      if (req.method !== 'POST' || !['/api/flirt','/api/wiki','/api/chat','/api/cancel','/api/compare','/api/voice','/api/remember','/api/forget','/api/clear','/api/learn','/api/automatic','/api/edit'].includes(route)) {
+      if (req.method !== 'POST' || !['/api/bookmark','/api/flirt','/api/wiki','/api/chat','/api/cancel','/api/compare','/api/voice','/api/remember','/api/forget','/api/clear','/api/learn','/api/automatic','/api/edit'].includes(route)) {
         return fail(404, 'Không tìm thấy.');
       }
       const data = await body(req);
@@ -114,6 +115,10 @@ export function createApp(config: Config, store: Store) {
       const text = typeof data.text === 'string' ? data.text.trim() : '';
       const flirt = !!consent && data.consent===consent && store.voice()==='tsundere';
       switch (route) {
+        case '/api/bookmark':
+          if (typeof data.url!=='string' || typeof data.remove!=='boolean') return fail(400,'Nguồn không hợp lệ.');
+          if (!store.bookmark(data.url,data.remove,typeof data.accessed==='string'?data.accessed:undefined)) return fail(409,'Nguồn không còn trong lịch sử hoặc đã đủ 32 bài.');
+          break;
         case '/api/wiki':
           if (data.confirmed!==true || !validQuery(text)) return fail(400,'Chỉ nhập từ khóa công khai, tối đa 80 ký tự. Bỏ địa chỉ, liên kết và số điện thoại.');
           try {
@@ -147,6 +152,26 @@ export function createApp(config: Config, store: Store) {
           if (stopFlirting(text)) consent = undefined;
           const allowFlirt = flirt && !!consent;
           res.setHeader('X-Flirt-Active',String(allowFlirt));
+          // Legacy clients never authorize internet access. A preview is side-effect free.
+          const enabled = data.searchMode==='auto' || data.searchMode==='ask';
+          const candidate = planSearch(text);
+          const saved = candidate && store.referenceFor(candidate);
+          let search = enabled && !saved && candidate?.reason!=='interest' ? candidate : undefined;
+          const fallback = data.searchMode==='auto' && search?.reason==='uncertain' ? search : undefined;
+          if (fallback) search=undefined;
+          if (search) {
+            if (data.confirmed===true) {
+              if (search.provider==='wiki') {
+                if (typeof data.query!=='string' || !publicQuery(data.query.trim())) return fail(400,'Kiểm tra từ khóa công khai.');
+                search = {...search,query:data.query.trim()};
+              }
+            } else if (data.searchMode!=='auto' || !maySearchAutomatically(search)) {
+              return json(res,200,{preview:search});
+            }
+          }
+          const options = {signal:controller.signal,flirt:allowFlirt,propose,search,saved,fallback,
+            suggest:enabled && candidate?.reason==='interest' ? candidate : undefined,
+            offline:!enabled && !saved && candidate?.reason==='requested'};
           if (typeof data.turnId === 'string' && data.turnId.length > 0 && data.turnId.length <= 64) {
             active = { id: data.turnId, controller };
           }
@@ -154,13 +179,14 @@ export function createApp(config: Config, store: Store) {
             res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8' });
             res.flushHeaders();
             const notice = await chat(store, config, text, {
-              signal: controller.signal, flirt:allowFlirt, propose,
+              ...options,
+              progress: progress => { res.write(JSON.stringify({progress}) + '\n'); },
               delta: delta => { res.write(JSON.stringify({delta}) + '\n'); },
             });
             res.end(JSON.stringify({state: snapshot(notice, true)}) + '\n');
             return;
           }
-          return json(res, 200, snapshot(await chat(store, config, text, { signal: controller.signal, flirt:allowFlirt, propose }), true));
+          return json(res, 200, snapshot(await chat(store, config, text, options), true));
         case '/api/automatic':
           if (typeof data.enabled !== 'boolean') return fail(400,'Tùy chọn không hợp lệ.');
           store.setAutomatic(data.enabled);

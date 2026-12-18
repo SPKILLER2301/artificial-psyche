@@ -219,10 +219,11 @@ test('an echoed invitation is corrected locally before being shown or stored',as
   const text='Anh nhớ em quá.';
   network.mock.mockImplementationOnce(async()=>Response.json({details:{}}));
   network.mock.mockImplementationOnce(async()=>Response.json({message:{content:text}}),1);
+  network.mock.mockImplementationOnce(async()=>Response.json({message:{content:'Sến thật, anh nói lại lần nữa đi.'}}),2);
   const response=await post('chat',{text,consent});
   assert.equal(response.status,200);
   assert.equal(network.mock.callCount(),3);
-  assert.equal(store.messages().at(-1)?.content,'Em nghe đây.');
+  assert.equal(store.messages().at(-1)?.content,'Sến thật, anh nói lại lần nữa đi.');
 });
 
 test('dark humor follows the local ceiling, with ordinary support taking precedence',async t=>{

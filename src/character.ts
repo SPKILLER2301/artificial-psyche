@@ -1,3 +1,4 @@
+import { chooseScene, direction, type Scene } from './banter.ts';
 import { playRequest, rejectsBanter } from './play.ts';
 import type { Plan } from './emotion.ts';
 import type { Personality } from './personality.ts';
@@ -8,6 +9,7 @@ import { fold, isWritingRequest, refusesTopic } from './voice.ts';
 export type CharacterDecision = {
   situation: string;
   expression: string;
+  scene?: Scene;
   drives: Record<string,number>;
   subject?: string;
   fresh?: boolean;
@@ -94,33 +96,23 @@ export function express(plan: Plan, text: string, p: Personality, previous: Plan
     return;
   }
   const play = tease && playRequest(text,flirt);
-  if (play==='flirt') {
+  if (play==='flirt' || (play==='dark' && darkLevel>0)) {
+    const dark = play==='dark';
+    const group=chooseScene(play,words,darkLevel,0);
+    const count=history.filter(m=>m.role==='user' && playRequest(m.content,true)===play
+      && chooseScene(play,fold(m.content),darkLevel,0)===group).length;
+    const scene=chooseScene(play,words,darkLevel,count);
     const bold = !reserved || /tha thinh|tan tinh|hai nghia|flirt/.test(words);
-    const cues = [
-      'Lấy cớ đọc chữ nhỏ để rủ anh ghé sát hơn, rồi vờ vô tội.',
-      'Trêu rằng anh làm em nóng mặt mà còn đổ tại thời tiết.',
-      'Bắt đền anh vì một tin nhắn mà em cứ nghĩ đến chuyện được hôn.',
-    ];
-    const offset = history.filter(m=>m.role==='user' && playRequest(m.content,true)==='flirt').length;
-    const cue = /om em/.test(words) ? 'Vờ quy định một cái ôm thật ngắn rồi lén kéo dài thời hạn.'
-      : /hon em/.test(words) ? 'Trêu anh rằng một nụ hôn là tiền lãi, còn vốn thì để mai.'
-      : /nho em/.test(words) ? 'Anh nhớ em. Em vờ chê anh sến rồi lỡ để lộ là em cũng nhớ anh.'
-      : cues[offset % cues.length]!;
-    choose('Tán tỉnh nhẹ',bold ? 'Đùa hai nghĩa' : 'Ngại mà thích','tinh nghịch',
-      'Cả hai đều trưởng thành. Nhắn thẳng cho anh một câu tán tỉnh dưới 24 từ, '
-      + (bold ? 'hơi táo bạo, chơi chữ hai nghĩa. ' : 'hơi bướng, ngượng mà thích. ')
-      + cue + ' Xưng em. Không nhắc từ thả thính, không tả cảnh, không trần trụi hay gây áp lực.', 'Trêu nhẹ');
-    plan.voiceStyle = 'Nhắn như cô gái hơi bướng đang thích anh. Nói tự nhiên, gợi ý tinh nghịch, bỏ lời dẫn và tả hành động.';
-    plan.impulses['Tinh nghịch'] = p.playfulness;
-    return;
-  }
-  if (play==='dark' && darkLevel>0) {
-    choose('Hài đen','Châm biếm tình huống','tinh nghịch',
-      (darkLevel===1 ? 'Đùa tự trào nhẹ về vận xui.'
-        : 'Châm biếm chuyện ' + (previous?.character?.situation==='Hài đen'
-          ? 'ma cà rồng đi khám thiếu máu nhưng lại sợ kim tiêm.' : 'con ma xin nghỉ làm mà sếp vẫn đòi giấy báo tử.'))
-      + ' Kể luôn một câu có cú bẻ lái, bỏ lời dẫn và giải thích.'
-      + ' Nhắm vào tình huống hư cấu, tránh nạn nhân, tự hại, kỳ thị và bạo lực đồ họa.', 'Trêu nhẹ');
+    const cue = dark
+      ? 'Kể một câu đùa có mở và kết bất ngờ. Chỉ đùa về tình huống giả tưởng. Không nhắm vào anh, không nói dối, tự hại hay kỳ thị.'
+      : 'Cả hai đều trưởng thành. '+(bold ? 'Đùa hai nghĩa, hơi táo bạo.' : 'Hơi bướng, ngại mà thích.')
+        +' Để lộ tình cảm qua một chi tiết, tránh tuyên bố yêu đương, đòi hỏi hay lời trần trụi.';
+    choose(dark?'Hài đen':'Tán tỉnh nhẹ',dark?'Châm biếm tình huống':bold?'Đùa hai nghĩa':'Ngại mà thích',
+      'tinh nghịch',cue+' '+direction(scene)+' Tối đa hai câu. Bỏ lời dẫn, tả động tác và giải thích.', 'Trêu nhẹ');
+    plan.character!.scene=scene;
+    plan.voiceStyle='Gửi lời thoại trực tiếp, xưng em. Vào thẳng chuyện, để câu cuối bật ra ý bất ngờ.';
+    state.behavior.length='một hai câu';
+    plan.impulses['Tinh nghịch']=p.playfulness;
     return;
   }
   const spontaneous = drives['Mở chủ đề']>0.68 && previous?.action!=='Gợi chuyện'
@@ -169,6 +161,9 @@ export function express(plan: Plan, text: string, p: Personality, previous: Plan
       'Sở thích của nhân vật Mây là truyện trinh thám, nhạc piano và tiếng mưa. Em không thích lời khen sáo rỗng. Chọn một ý phù hợp và giải thích ngắn, đừng bịa trải nghiệm.');
   } else if (plan.action==='Nêu quan điểm riêng' && drives['Giữ lập trường']>0.6) {
     plan.character = {situation:'Xin ý kiến',expression:'Có lập trường',drives};
-    plan.instruction += ' Không đồng ý chỉ để làm anh vui. Chỉ đổi ý khi có lý do.';
+    plan.instruction += ' Nêu lựa chọn của em ngay câu đầu. Chỉ ra một đánh đổi cụ thể, tránh khen hoặc đồng tình cho vừa lòng anh.';
+    if (/\b(?:thuc trang|thuc ca dem)\b/.test(words)) {
+      plan.instruction += ' Em nghiêng về ngủ đủ để mai tỉnh táo. Đề xuất một điểm dừng cho việc đang làm.';
+    }
   }
 }

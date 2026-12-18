@@ -1,4 +1,4 @@
-# Kiến trúc Mây 0.7
+# Kiến trúc Mây 0.8
 
 Mây phục vụ một người và một cuộc trò chuyện trên máy cá nhân. Node 24 chạy TypeScript, phục vụ giao diện HTML/CSS/JavaScript và lưu dữ liệu bằng SQLite. Ollama tạo câu trả lời. Đổi model hội thoại vẫn giữ nguyên dữ liệu trên đĩa.
 
@@ -32,7 +32,7 @@ Nếu dự định là dừng, chat thông thường lọc một số lời mờ
 
 Trong chế độ Anh / em, với các lượt chưa có `plan.character`, Mây đặt chỉ dẫn cho lượt hiện tại cạnh tin nhắn mới nhất khi gửi cho model chat. Mây mô tả mục đích, giọng và giới hạn của lời đáp, không kèm lời thoại mẫu để chép lại. Chỉ dẫn không thay đổi nội dung tin gốc lưu trong lịch sử.
 
-Với tin trò chuyện thường ngày dài tối đa 200 ký tự ở chế độ này, Mây kiểm tra bản nháp trước khi hiển thị. Khi kế hoạch là lắng nghe, trấn an, trêu nhẹ hoặc tôn trọng ý muốn, bộ lọc giữ câu đầu kèm thán từ mở đầu nếu có. Với các lời đáp ngắn khác không cần hỏi thêm, Mây giữ tối đa hai câu chính, trừ khi kế hoạch là trả lời trực tiếp. Nếu phát hiện một số lỗi như hỏi tiếp trái dự định, nhầm vai khi trêu, tả động tác hoặc liệt kê máy móc, ứng dụng có thể yêu cầu model chat viết lại tối đa một lần. Khi trêu sau lời từ chối, lần viết lại bỏ các cặp tin gần đây để hạn chế nhầm vai. Nếu vẫn phát hiện lời nài kể tiếp, ứng dụng báo lỗi và bỏ lượt. Bộ lọc dựa vào cụm từ nên có thể nhận nhầm. Bước này không gọi lại nguồn đánh giá. Các bản nháp bị loại không hiện trên giao diện và không lưu vào SQLite. Chế độ **Thử cảm xúc** giữ nguyên văn hai kết quả.
+Với tin trò chuyện thường ngày dài tối đa 200 ký tự ở chế độ này, Mây kiểm tra bản nháp trước khi hiển thị. Khi kế hoạch là lắng nghe, trấn an, trêu nhẹ hoặc tôn trọng ý muốn, bộ lọc thường giữ câu đầu kèm thán từ mở đầu nếu có. Câu đùa hai nghĩa và hài đen có thể dài hai câu. Với các lời đáp ngắn khác không cần hỏi thêm, Mây giữ tối đa hai câu chính, trừ khi kế hoạch là trả lời trực tiếp. Nếu phát hiện một số lỗi như hỏi tiếp trái dự định, nhầm vai khi trêu, tả động tác hoặc liệt kê máy móc, ứng dụng có thể yêu cầu model chat viết lại tối đa một lần. Khi trêu sau lời từ chối, lần viết lại bỏ các cặp tin gần đây để hạn chế nhầm vai. Nếu vẫn phát hiện lời nài kể tiếp, ứng dụng báo lỗi và bỏ lượt. Bộ lọc dựa vào cụm từ nên có thể nhận nhầm. Bước này không gọi lại nguồn đánh giá. Các bản nháp bị loại không hiện trên giao diện và không lưu vào SQLite. Chế độ **Thử cảm xúc** giữ nguyên văn hai kết quả.
 
 ### Bốn nguồn đánh giá
 
@@ -115,6 +115,9 @@ Trong lượt có `plan.character`, hướng dẫn nằm trong tin hệ thống.
 | GET | `/api/state` | Model, nguồn đánh giá, lịch sử, ghi chú, cảm xúc, tính cách, `voice`, `familiarity`, kế hoạch gần nhất và thông báo |
 | POST | `/api/voice` | `voice` nhận `classic` hoặc `tsundere`. Trả về trạng thái sau khi đổi |
 | POST | `/api/chat` | `text` từ 1–1.500 ký tự, `provider` lấy từ trạng thái, tùy chọn `stream` và `turnId` riêng cho từng lượt |
+| POST | `/api/wiki` | Tra riêng một từ khóa đã xác nhận, không lưu lượt |
+| POST | `/api/bookmark` | Lưu nguồn theo `url` và `accessed` có thật trong lịch sử, hoặc xóa bằng `remove: true` |
+| POST | `/api/flirt` | Bật bằng `enabled: true`, `adult: true` ở giọng Anh / em. Mã xác nhận chỉ giữ trong RAM |
 | POST | `/api/cancel` | `turnId` trùng lượt đang chạy, trả 409 nếu đã kết thúc hoặc mã sai |
 | POST | `/api/compare` | `text`, đủ 17 giá trị `emotions` và 17 giá trị `personality` trong khoảng 0–1. Trả về `baseline`, `variant` và `plan` |
 | POST | `/api/remember` | `text` từ 1–160 ký tự |
@@ -124,12 +127,24 @@ Trong lượt có `plan.character`, hướng dẫn nằm trong tin hệ thống.
 | POST | `/api/forget` | `id` và `library` như khi sửa |
 | POST | `/api/clear` | `{}` để xóa các lượt trò chuyện |
 
-Các yêu cầu POST dùng JSON. Khi máy chủ bận, chỉ yêu cầu hủy đúng lượt được đi tiếp. `AbortController` ngắt yêu cầu đang chờ và máy chủ kiểm tra tín hiệu lần cuối trước khi lưu SQLite. Mỗi tab tạo một UUID mới cho từng lượt chat. Với `stream: true`, mỗi dòng NDJSON mang một đoạn `delta`, rồi kết thúc bằng `state` hoặc `error`. Giao diện cần đọc dòng cuối ngay cả khi HTTP đã trả 200.
+Các yêu cầu POST dùng JSON. Khi máy chủ bận, chỉ yêu cầu hủy đúng lượt được đi tiếp. `AbortController` ngắt yêu cầu đang chờ và máy chủ kiểm tra tín hiệu lần cuối trước khi lưu SQLite. Mỗi tab tạo một UUID mới cho từng lượt chat. Với `stream: true`, mỗi dòng NDJSON có thể mang trạng thái `progress` hoặc một đoạn `delta`, rồi kết thúc bằng `state` hoặc `error`. Giao diện cần đọc dòng cuối ngay cả khi HTTP đã trả 200.
 
-## Phạm vi dữ liệu ở v0.7
+## Phạm vi dữ liệu ở v0.8
 
 Máy chủ phát mã tạm cho tab đã bật chế độ tán tỉnh sau khi xác nhận 18+. Đổi giọng, xóa lịch sử, tắt lựa chọn hoặc một tin dừng được nhận diện sẽ hủy mã. Khi nhận tin dừng, máy chủ hủy mã trước lúc gọi Ollama, kể cả khi lượt đó bị lỗi. Mã không nằm trong SQLite hay `/api/state`. Các tab vẫn dùng chung lịch sử trên máy.
 
 `src/play.ts` xét lời mời, lời từ chối và một số dấu hiệu cần ưu tiên lắng nghe. `src/character.ts` xét thêm động cơ, sở thích trêu đùa và tính cách. Với kế hoạch **Tán tỉnh nhẹ** hoặc **Hài đen**, prompt viết câu trả lời chỉ có hướng dẫn ngắn và tin hiện tại. Bước này không gọi embedding. Các lượt đã đánh dấu tán tỉnh bị loại khỏi tìm kiếm tin cũ và khỏi cửa sổ chat thông thường. Quy tắc chỉ điều khiển cách tạo prompt. Kết quả vẫn phụ thuộc model.
 
-`src/policy.ts` lọc trước bước rút ký ức. `src/curate.ts` dùng chung cấu hình và chạy riêng từ terminal. [Tra cứu](internet.md) chỉ gọi `/api/wiki` sau thao tác Tìm, độc lập với các bước tạo prompt và lưu lượt.
+`src/policy.ts` lọc trước bước rút ký ức. `src/curate.ts` dùng chung cấu hình và chạy riêng từ terminal.
+
+### Quyết định tìm kiếm
+
+`src/research.ts` nhận tin hiện tại, tách chủ đề và phân biệt yêu cầu rõ ràng, câu hỏi kiến thức, game mới, sở thích hoặc câu hỏi mở. `POST /api/chat` nhận `searchMode` là `ask`, `auto` hoặc `off`. Khi cần duyệt, trả JSON `preview` trước khi gọi model hoặc nguồn ngoài. Gửi lại với `confirmed: true` và `query` đã duyệt. Máy chủ tự suy ra nhà cung cấp, không nhận URL từ người dùng. Khi thiếu chế độ, không tra Internet.
+
+Chỉ một số cụm chủ đề công khai được tự tra. Trong chế độ tự động, với nhánh `uncertain`, kiểm tra bản nháp cục bộ trước khi hiển thị. Nếu có dấu hiệu thiếu thông tin, dùng chủ đề đã trích từ tin hiện tại để tra và thay bản nháp. [Giới hạn và ví dụ](internet.md).
+
+Lượt có `plan.evidence` giữ nguồn cùng lịch sử. Tóm tắt dùng ngữ cảnh riêng, bỏ ghi chú và tin cũ. Không lấy lượt này làm ký ức tự động, ví dụ học hoặc ngữ cảnh chat thông thường. Chỉ bản trích được duyệt mới vào bảng `reference_notes` độc lập. Bảng tạo thêm khi mở SQLite, giữ lược đồ 3 và các hàng cũ.
+
+### Cách đùa và câu dự phòng
+
+`src/banter.ts` chọn tình huống theo ý định, độ thân thiết và số lần đùa cùng kiểu. Model nhận mô tả tình huống. Với các lỗi nhận diện được, Mây có thể viết lại một lần rồi mới dùng câu dự phòng, có thông báo. Kiểm tra bằng mẫu từ có thể bỏ sót lỗi hoặc thay nhầm một câu sáng tạo. Tính năng thử cảm xúc giữ kết quả thô.

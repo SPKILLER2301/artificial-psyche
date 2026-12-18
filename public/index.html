@@ -135,6 +135,16 @@
         </div>
         <div id="voice-error" role="alert"></div>
       </section>
+      <section class="voice research">
+        <label for="network">Tra cứu trong chat</label>
+        <select id="network" autocomplete="off" aria-describedby="network-help" disabled>
+          <option value="ask">Hỏi trước khi tra</option>
+          <option value="auto">Tự tra chủ đề công khai</option>
+          <option value="off">Tắt tra cứu trong chat</option>
+        </select>
+        <small id="network-help"></small>
+        <details id="library"><summary>Thư viện nguồn</summary><div id="references"></div></details>
+      </section>
       <section class="notes">
         <div class="section-title">
           <h2><svg aria-hidden="true"><use href="#book"/></svg>Ký ức</h2>
@@ -160,6 +170,18 @@
       <small id="side-model"></small>
     </aside>
   </div>
+  <dialog id="preview" aria-labelledby="preview-title">
+    <div class="lab-heading">
+      <h2 id="preview-title">Mây muốn tra cứu</h2>
+      <button id="back" aria-label="Quay lại tin nhắn"><svg aria-hidden="true"><use href="#x"/></svg></button>
+    </div>
+    <form id="approval" class="wiki-body">
+      <p id="disclosure"></p>
+      <input id="public-query" type="search" aria-label="Từ khóa sẽ gửi" maxlength="80" required autocomplete="off">
+      <small>Trang nhận truy vấn có thể thấy IP của bạn. Nguồn và trích đoạn sẽ nằm trong lịch sử trên máy.</small>
+      <div><button type="button" id="local-only">Bỏ qua tra cứu</button><button id="approve">Đồng ý tra</button></div>
+    </form>
+  </dialog>
   <dialog id="wiki" aria-labelledby="wiki-title">
     <div class="lab-heading">
       <h2 id="wiki-title">Tra cứu Wikipedia</h2>

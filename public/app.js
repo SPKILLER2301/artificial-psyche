@@ -4,6 +4,17 @@ const byId = id => document.getElementById(id);
 const input = byId('input');
 const side = byId('side');
 const voice = byId('voice');
+const network = byId('network');
+network.value='ask';
+function describeNetwork() {
+  byId('network-help').textContent = {
+    ask:'Mây sẽ cho bạn xem từ khóa trước khi tìm.',
+    auto:'Trong tab này, Mây có thể tự gửi từ khóa công khai đến Wikipedia hoặc xem game mới trên Steam. Chủ đề lạ vẫn cần bạn duyệt. Nguồn có thể thấy IP.',
+    off:'Mây chỉ dùng model và các nguồn bạn đã lưu. Cài đặt Jev vẫn giữ nguyên.'
+  }[network.value];
+  if (state && state.provider!=='jev') byId('privacy').textContent = network.value==='auto' ? 'Đã bật tự tra cứu' : 'Trò chuyện trên thiết bị này';
+}
+network.onchange=()=>{describeNetwork();renderMessages();};
 const flirt = byId('flirt');
 let consent;
 const familiarity = { new: 'Mới quen', familiar: 'Đã quen', close: 'Thân thiết' };
@@ -66,12 +77,12 @@ mobile.addEventListener('change', () => showSide(!mobile.matches));
 byId('toggle').onclick = () => showSide(side.hidden);
 byId('close').onclick = byId('scrim').onclick = closeSide;
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !side.hidden && !byId('lab').open && !byId('wiki').open) closeSide();
+  if (event.key === 'Escape' && !side.hidden && !byId('lab').open && !byId('wiki').open && !byId('preview').open) closeSide();
 });
 
 function controls() {
   const locked = busy || !state;
-  voice.disabled = flirt.disabled = byId('lookup').disabled = locked;
+  network.disabled = voice.disabled = flirt.disabled = byId('lookup').disabled = locked;
   if (!locked) flirt.checked = !!consent;
   byId('submit').disabled = locked || !input.value.trim();
   byId('clear').disabled = locked || !state.messages.length;
@@ -79,7 +90,7 @@ function controls() {
   byId('playground').disabled = locked;
   byId('save').disabled = locked || !byId('memory').value.trim();
   byId('memory').readOnly = input.readOnly = busy;
-  document.querySelectorAll('#memories button,#entries button,.suggestions button,#suggestion button').forEach(button => {
+  document.querySelectorAll('#messages button,#references button,#memories button,#entries button,.suggestions button,#suggestion button').forEach(button => {
     button.disabled = locked;
   });
 }
@@ -91,13 +102,24 @@ function node(tag, text) {
 }
 function renderMessages() {
   byId('welcome').hidden = state.messages.length !== 0;
-  const messages = state.messages.map(({role, content}) => {
+  const messages = state.messages.map(({role, content, evidence, suggestion}) => {
     const article = node('article');
     const assistant = role === 'assistant';
     article.className = assistant ? 'assistant' : 'user';
     article.setAttribute('aria-label', assistant ? 'Mây' : 'Bạn');
     if (assistant) article.append(node('strong', 'Mây'));
     article.append(node('p', content));
+    if (evidence?.articles.length) article.append(sourceList(evidence));
+    if (suggestion && network.value!=='off') {
+      const offer=node('button','Tra thêm về '+suggestion.query);
+      offer.className='offer';
+      offer.onclick=()=>{
+        if (!input.value.trim()) input.value='Em tra giúp anh về '+suggestion.query;
+        input.focus();
+        controls();
+      };
+      article.append(offer);
+    }
     return article;
   });
   byId('messages').replaceChildren(...messages);
@@ -167,6 +189,10 @@ function render() {
   byId('privacy').textContent = state.provider === 'jev'
     ? 'Jev gửi tin nhắn hiện tại tới TypeSafe.'
     : 'Trò chuyện trên thiết bị này';
+  describeNetwork();
+  byId('library').querySelector('summary').textContent='Thư viện nguồn · '+state.references.length+'/32';
+  byId('references').replaceChildren(...state.references.map(a=>referenceRow(a,true)));
+  if (!state.references.length) byId('references').append(node('small','Mở nguồn dưới câu trả lời để lưu bài từ Wikipedia.'));
   const levels = Object.entries(labels).sort(([a], [b]) => state.emotions[b] - state.emotions[a]);
   const meters = levels.map(([key, text]) => {
     const label = node('label', text);
@@ -220,6 +246,7 @@ async function request(action, data) {
     pending.append(node('p', data.text));
     byId('messages').append(pending);
     input.value = '';
+    byId('thinking').textContent = 'Mây đang trả lời…';
     byId('thinking').hidden = false;
     scrollEnd();
   }
@@ -242,12 +269,17 @@ async function request(action, data) {
       error.textContent = result.error || 'Có lỗi xảy ra. Bạn thử lại nhé.';
       return;
     }
+    if (chat && result.preview) {
+      previewSearch(result.preview,data);
+      return;
+    }
     if (action==='flirt') {
       consent = result.consent;
       return;
     }
     state = result;
     if (chat) input.value = '';
+    if (action==='bookmark') state.notice=data.remove?'Đã bỏ nguồn khỏi thư viện.':'Đã lưu trích đoạn vào thư viện.';
     if (action === 'learn') state.notice = 'Đã lưu vào sổ trải nghiệm.';
     if (action === 'remember') {
       byId('memory').value = '';
@@ -276,8 +308,8 @@ async function request(action, data) {
       voice.value = state.voice ?? 'classic';
       if (!side.hidden && document.activeElement === document.body) voice.focus();
     }
-    if (chat && !mobile.matches) input.focus();
-    if (!notes && !changingVoice && state?.messages.length) scrollEnd();
+    if (chat && !mobile.matches && !byId('preview').open) input.focus();
+    if (!notes && !changingVoice && action!=='bookmark' && state?.messages.length) scrollEnd();
   }
 }
 
@@ -325,7 +357,7 @@ input.onkeydown = event => {
 byId('chat').onsubmit = event => {
   event.preventDefault();
   const text = input.value.trim();
-  if (state && text) request('chat', {text, consent, provider: state.provider, stream: true, turnId: crypto.randomUUID()});
+  if (state && text) request('chat', {text, searchMode:network.value, consent, provider: state.provider, stream: true, turnId: crypto.randomUUID()});
 };
 
 async function readReply(response) {
@@ -349,6 +381,7 @@ async function readReply(response) {
         const item = JSON.parse(line);
         if (item.error) return item;
         if (item.state) return item.state;
+        if (item.progress) byId('thinking').textContent=item.progress;
         if (item.delta) {
           byId('thinking').hidden = true;
           if (!part.isConnected) byId('messages').append(part);
@@ -600,3 +633,60 @@ byId('wiki-form').onsubmit = async event => {
     byId('find').disabled = keyword.readOnly = false;
   }
 };
+
+const preview=byId('preview');
+const publicQuery=byId('public-query');
+let proposedTurn;
+function previewSearch(plan,data) {
+  proposedTurn=data;
+  const steam=plan.provider==='steam';
+  byId('disclosure').textContent=steam
+    ? 'Mở danh sách game mới của Steam. Không gửi nội dung trò chuyện.'
+    : 'Chỉ gửi từ khóa bên dưới đến Wikipedia tiếng Việt. Bạn có thể sửa trước khi gửi.';
+  publicQuery.value=plan.query;
+  publicQuery.readOnly=steam;
+  preview.showModal();
+  (steam ? byId('approve') : publicQuery).focus();
+}
+byId('back').onclick=()=>preview.close();
+preview.onclose=()=>{proposedTurn=undefined;publicQuery.value='';};
+byId('approval').onsubmit=event=>{
+  event.preventDefault();
+  const data={...proposedTurn,confirmed:true,query:publicQuery.value.trim()};
+  preview.close();
+  request('chat',data);
+};
+byId('local-only').onclick=()=>{
+  const data={...proposedTurn,searchMode:'off'};
+  preview.close();
+  request('chat',data);
+};
+
+function sourceList(evidence) {
+  const list=node('details');
+  list.className='citations';
+  const label=evidence.status==='saved'?'Thư viện':evidence.provider==='steam'?'Steam':'Wikipedia · CC BY-SA';
+  list.append(node('summary',label+' · '+evidence.articles.length+' nguồn · '+new Date(evidence.accessed).toLocaleString('vi-VN')));
+  evidence.articles.forEach((a,i)=>list.append(referenceRow(a,false,i,evidence)));
+  return list;
+}
+function referenceRow(a,inLibrary,index,evidence) {
+  const row=node('div');
+  row.className='reference';
+  const link=node('a',(inLibrary?'':'['+(index+1)+'] ')+a.title);
+  link.href=a.url;
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+  row.append(link,node('div',a.extract));
+  if (inLibrary) row.append(node('small',new Date(a.accessed).toLocaleDateString('vi-VN')));
+  if (inLibrary || (evidence.provider==='wiki' && evidence.status==='live')) {
+    const exists=state.references.some(r=>r.url===a.url);
+    if (!inLibrary && exists) row.append(node('small','Đã lưu'));
+    else {
+      const action=node('button',inLibrary?'Bỏ khỏi thư viện':'Lưu trích đoạn');
+      action.onclick=()=>request('bookmark',{url:a.url,accessed:evidence?.accessed,remove:inLibrary});
+      row.append(action);
+    }
+  }
+  return row;
+}

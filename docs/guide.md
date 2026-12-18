@@ -2,11 +2,11 @@
 
 [Trang chính](../README.md) · [Cài đặt](setup.md) · [Kiến trúc](architecture.md)
 
-## Nâng cấp lên v0.7.0
+## Nâng cấp lên v0.8.0
 
 1. Dừng Mây bằng Ctrl+C. Nếu đã có `data/psyche.sqlite`, **sao lưu trước khi nâng cấp** bằng `npm run backup` trong thư mục đang dùng. Trên PowerShell có thể dùng `npm.cmd` thay cho `npm`. Chỉ tiếp tục khi bản sao đã qua kiểm tra. Cất file `.sqlite` ở nơi riêng tư ngoài thư mục dự án.
 2. Nếu dùng Git, chạy `git pull --ff-only`. Nếu dùng ZIP, giải nén vào thư mục mới và khôi phục bản sao theo hướng dẫn cuối trang.
-3. Giữ nguyên `.env` nếu đã có. Chạy `npm run doctor` rồi `npm start`. Mây tự chuyển dữ liệu v0.1–v0.4 sang **schema 3**. Lịch sử, ghi chú cũ và các trạng thái đã lưu vẫn còn. Từ v0.5 hoặc v0.6 lên v0.7 giữ nguyên cả sổ trải nghiệm và lược đồ 3. Tải lại trang và kiểm tra ghi chú cùng tin nhắn gần nhất.
+3. Giữ nguyên `.env` nếu đã có. Chạy `npm run doctor` rồi `npm start`. Mây tự chuyển dữ liệu v0.1–v0.4 sang **schema 3**. Lịch sử, ghi chú cũ và các trạng thái đã lưu vẫn còn. Từ v0.5–v0.7 lên v0.8 giữ nguyên cả sổ trải nghiệm và lược đồ 3. Tải lại trang và kiểm tra ghi chú cùng tin nhắn gần nhất.
 
 Muốn quay lại bản cũ, hãy dùng bản sao trước khi nâng cấp trong thư mục riêng. Các phiên bản trước v0.5 không đọc được schema 3. Bản sao cũ không có các tin nhắn mới sau nâng cấp.
 
@@ -20,10 +20,16 @@ Mây có hình tượng nữ 20 tuổi. Mặc định tắt tán tỉnh. Nếu �
 - Để tắt hẳn, bỏ chọn hoặc nhắn “Dừng lại”, “Đừng thả thính nữa”. Kiểm tra ô đã bỏ chọn. Lượt tán tỉnh đã đánh dấu vẫn hiển thị trong lịch sử nhưng được loại khỏi ngữ cảnh chat khi tắt. Lệnh dừng dạng tự nhiên được nhận diện bằng mẫu từ, nên dùng ô chọn nếu Mây hiểu sai.
 - [Chọn dữ liệu học và giới hạn hài đen](learning.md) và [tra cứu trích đoạn có nguồn](internet.md) là hai chức năng riêng. Bật tán tỉnh không bật thu thập dữ liệu.
 
+Mây thử điều chỉnh câu chữ dựa trên mức thân thiết, phản ứng cảm xúc và những lần đùa trước. Ví dụ, với “Anh muốn ôm em”, Mây có thể giả vờ giới hạn thời gian ôm. Khi cần đùa, Mây có thể giữ hai câu để dành ý bất ngờ cho câu cuối. Nếu model nhỏ hai lần trả lời chung chung, kể hành động, nhầm vai hoặc trêu sai lúc, ứng dụng có thể thay bằng một câu dự phòng soạn sẵn và hiện thông báo. Những câu này có thể lặp khi trò chuyện lâu.
+
+## Tra cứu trong chat
+
+Nhắn “Em tra giúp anh về piano nhé”. Kiểm tra từ khóa, bấm **Đồng ý tra**, rồi mở **Wikipedia** dưới câu trả lời để đọc và lưu trích đoạn. Bấm **Tra cứu** phía trên để mở công cụ tra riêng nếu muốn tìm mà không ghi vào lịch sử chat. [Hướng dẫn quyền truy cập và thư viện](internet.md).
+
 ## Dùng hằng ngày
 
 - Nhập tối đa 1.500 ký tự. Enter gửi tin, Shift+Enter xuống dòng. Các gợi ý ở trang chào chỉ điền vào ô soạn, bạn có thể sửa trước khi gửi.
-- Mây thường hiển thị câu trả lời từng phần sau bước đánh giá cảm xúc. Lượt đầu có thể mất thời gian nạp model. Máy chủ chỉ lưu cả lượt khi Ollama báo đã kết thúc. Nếu kết nối đứt, tải lại trang để kiểm tra trước khi gửi lại. Khi chạm giới hạn độ dài, phần đã nhận vẫn được lưu và bạn có thể nhắn “Nói tiếp nhé”.
+- Mây thường hiển thị câu trả lời từng phần sau bước đánh giá cảm xúc. Lượt đầu có thể mất thời gian nạp model. Máy chủ lưu cả lượt sau khi xử lý xong. Nếu kết nối đứt, tải lại trang để kiểm tra trước khi gửi lại. Khi chạm giới hạn độ dài, phần đã nhận vẫn được lưu và bạn có thể nhắn “Nói tiếp nhé”.
 - Nhấn **Dừng** trong ô soạn để hủy lượt đang chạy. Khi ứng dụng báo đã dừng, câu bạn nhập trở về ô soạn và phần trả lời dở dang biến mất. Lịch sử, cảm xúc và mức thân thiết giữ nguyên. Lượt đã lưu xong trước khi lệnh dừng đến vẫn được giữ. Nếu dùng Jev, yêu cầu đã gửi có thể tính phí và lượt đã dành sẵn vẫn tính vào hạn mức.
 - Mở bảng ở góc trên bên phải để xem 4 cảm xúc nổi bật nhất, chọn **Xem thêm cảm xúc** để xem đủ 17. Các mức giảm dần về nền theo thời gian và được tính lại khi tải dữ liệu. Sau khi gửi một tin mới, mở **Tâm trạng và động cơ mô phỏng** dưới dự định lượt trước. Bạn có thể xem giọng điệu, độ dài, ý định hỏi thêm và những yếu tố ảnh hưởng tới lựa chọn đó.
 
@@ -131,7 +137,8 @@ Mở từng mục để xem nguồn, số lần ghi nhận, mức quan trọng v
 | Lịch sử | Hiện 50 cặp tin gần nhất. Model nhận tối đa 6 cặp vừa với ngân sách ngữ cảnh và có thể nhận thêm một đoạn tin cũ | Xóa trò chuyện sẽ xóa tất cả các lượt, kể cả các lượt không hiển thị |
 | Cảm xúc và cách đáp | Cập nhật sau khi có phản hồi thành công | Xóa trò chuyện đưa các thanh về mức nền và xóa kế hoạch trả lời |
 | Sổ trải nghiệm | Tối đa 128 mục, mỗi mục 160 ký tự. Tối đa ba trích dẫn liên quan mỗi lượt. Góp ý được tính riêng | Bấm × để xóa mục và chỉ mục tìm kiếm đi kèm |
-| Ghi chú ghim | Tối đa 8 ghi chú, mỗi ghi chú 160 ký tự. Tất cả được gửi vào mỗi lượt tạo câu trả lời cục bộ | Bấm dấu × ở từng ghi chú và xác nhận |
+| Ghi chú ghim | Tối đa 8 ghi chú, mỗi ghi chú 160 ký tự. Dùng làm dữ kiện trong chat thông thường | Bấm dấu × ở từng ghi chú và xác nhận |
+| Thư viện nguồn | Tối đa 32 trích đoạn Wikipedia bạn đã duyệt. Giữ qua thao tác xóa trò chuyện | Bấm **Bỏ khỏi thư viện**. Muốn xóa cả tin gốc, xóa thêm lịch sử chat |
 | Lượt Jev | Đếm theo ngày UTC trên từng cơ sở dữ liệu | Không thay đổi khi xóa lịch sử hoặc ghi chú |
 
 Để gợi lại chuyện cũ, hãy dùng hai từ khóa cụ thể như “đàn guitar”. Mây bỏ qua 6 lượt mới nhất, xét tối đa 200 lượt liền trước đó và bỏ qua các lượt từ v0.1 vì chúng thiếu kế hoạch trả lời. Nếu ít nhất hai từ khóa khác nhau trùng khớp, Mây có thể gửi tối đa 240 ký tự đầu của một tin **do bạn viết** cho model. Cách tìm này có thể bỏ sót từ đồng nghĩa hoặc chữ viết không dấu.
@@ -157,7 +164,7 @@ Model mới có thể diễn đạt khác. Để quay lại, đổi tên về mo
 npm run backup
 ```
 
-Lệnh dùng API sao lưu của SQLite để tạo `backups/psyche-<thời điểm>.sqlite`, sau đó chạy `PRAGMA integrity_check`. File chứa toàn bộ lịch sử, cảm xúc, kế hoạch trả lời, cách xưng hô, mức thân thiết, ký ức và số lượt Jev. **Chép riêng `data/personality.json` và `data/learning-policy.json` nếu đã tùy chỉnh.** Bản sao không gồm file này, model, `.env` hoặc khóa API. **Bản sao chưa mã hóa.** Dùng ổ đĩa mã hóa khi di chuyển và giữ bản gốc đến khi kiểm tra xong.
+Lệnh dùng API sao lưu của SQLite để tạo `backups/psyche-<thời điểm>.sqlite`, sau đó chạy `PRAGMA integrity_check`. File chứa toàn bộ lịch sử, thư viện nguồn, cảm xúc, kế hoạch trả lời, cách xưng hô, mức thân thiết, ký ức và số lượt Jev. **Chép riêng `data/personality.json` và `data/learning-policy.json` nếu đã tùy chỉnh.** Bản sao không gồm file này, model, `.env` hoặc khóa API. **Bản sao chưa mã hóa.** Dùng ổ đĩa mã hóa khi di chuyển và giữ bản gốc đến khi kiểm tra xong.
 
 Mây v0.6 đọc được bản sao schema 1, 2 và 3. Bản sao mới chứa cả sổ trải nghiệm, chỉ mục và tùy chọn tự lưu.
 

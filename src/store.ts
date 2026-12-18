@@ -1,3 +1,5 @@
+import type { Article, Evidence, Search } from './research.ts';
+import { fold } from './voice.ts';
 import { capacity, normalize, strength, type Candidate, type Experience } from './learning.ts';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
@@ -5,7 +7,8 @@ import { dirname } from 'node:path';
 import { decay, type Emotions, type Plan } from './emotion.ts';
 import type { Voice } from './voice.ts';
 
-export type Message = { role: 'assistant' | 'user'; content: string };
+export type Message = { role: 'assistant' | 'user'; content: string; evidence?: Evidence; suggestion?: Search };
+export type Reference = Article & {query:string; accessed:string};
 export type Memory = { id: number; text: string };
 export const databaseFile = 'data/psyche.sqlite';
 
@@ -40,6 +43,9 @@ export class Store {
       ) STRICT;
       ${version === 2 || version === 3 ? '' : 'ALTER TABLE turns ADD COLUMN plan TEXT;'}
       ${version === 3 ? '' : 'ALTER TABLE turns ADD COLUMN excluded INTEGER NOT NULL DEFAULT 0;'}
+      CREATE TABLE IF NOT EXISTS reference_notes (
+        url TEXT PRIMARY KEY, title TEXT NOT NULL, extract TEXT NOT NULL, query TEXT NOT NULL, accessed TEXT NOT NULL
+      ) STRICT;
       CREATE TABLE IF NOT EXISTS learning (
         id INTEGER PRIMARY KEY CHECK(id=1), automatic INTEGER NOT NULL
       ) STRICT;
@@ -62,13 +68,42 @@ export class Store {
     const filter = forModel ? 'WHERE excluded=0' : '';
     const now = Date.now();
     const dormant = new Set(forModel ? this.experiences().filter(m=>strength(m,now)<0.15).map(m=>normalize(m.text)) : []);
-    return this.db.prepare(`SELECT prompt,reply,plan FROM turns ${filter} ORDER BY id DESC LIMIT 50`).all()
-      .filter(row=>!forModel || includeFlirt || !row.plan || JSON.parse(String(row.plan)).character?.situation!=='Tán tỉnh nhẹ')
-      .filter(row=>!dormant.size || (!dormant.has(normalize(String(row.prompt))) && !dormant.has(normalize(String(row.reply)))))
-      .reverse().flatMap(row => [
-        { role: 'user', content: String(row.prompt) },
-        { role: 'assistant', content: String(row.reply) },
-      ]);
+    const rows = this.db.prepare(`SELECT prompt,reply,plan FROM turns ${filter} ORDER BY id DESC LIMIT 50`).all();
+    return rows.reverse().flatMap<Message>(row=>{
+      const plan: Plan | null = row.plan ? JSON.parse(String(row.plan)) : null;
+      if (forModel && (plan?.evidence || (!includeFlirt && plan?.character?.situation==='Tán tỉnh nhẹ')
+        || dormant.has(normalize(String(row.prompt))) || dormant.has(normalize(String(row.reply))))) return [];
+      const reply: Message = {role:'assistant',content:String(row.reply)};
+      if (plan?.evidence) reply.evidence=plan.evidence;
+      if (plan?.suggestion) reply.suggestion=plan.suggestion;
+      return [{role:'user',content:String(row.prompt)},reply];
+    });
+  }
+
+  references(): Reference[] {
+    return this.db.prepare('SELECT * FROM reference_notes ORDER BY accessed DESC').all() as Reference[];
+  }
+
+  bookmark(url: string, remove: boolean, accessed?:string) {
+    if (remove) return this.db.prepare('DELETE FROM reference_notes WHERE url=?').run(url).changes===1;
+    // Never accept excerpts, links or titles supplied by the browser.
+    for (const m of this.messages().reverse()) {
+      const e=m.evidence;
+      if (e?.provider!=='wiki' || e.status!=='live' || e.accessed!==accessed) continue;
+      const article=e.articles.find(a=>a.url===url);
+      if (article) return this.db.prepare(`INSERT OR REPLACE INTO reference_notes(url,title,extract,query,accessed)
+        SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM reference_notes)<32 OR EXISTS (SELECT 1 FROM reference_notes WHERE url=?)`)
+        .run(url,article.title,article.extract,e.articles[0]===article?e.query:article.title,e.accessed,url).changes===1;
+    }
+    return false;
+  }
+
+  referenceFor(search: Search): Evidence | undefined {
+    if (search.provider!=='wiki' || !['fact','uncertain'].includes(search.reason)) return;
+    const saved = this.references().find(a=>[a.title,a.query].some(k=>fold(k)===fold(search.query)));
+    if (!saved) return;
+    const {accessed,query,...article}=saved;
+    return {...search,accessed,articles:[article],status:'saved'};
   }
 
   emotions(at = Date.now()): Emotions {
@@ -104,7 +139,7 @@ export class Store {
     for (const row of rows) {
       if (!row.plan || managed.has(normalize(String(row.prompt)))) continue;
       const plan: Plan = JSON.parse(String(row.plan));
-      if (plan.character?.situation==='Tán tỉnh nhẹ') continue;
+      if (plan.evidence || plan.character?.situation==='Tán tỉnh nhẹ') continue;
       const prompt = String(row.prompt).slice(0, 240);
       const overlap = [...tokens(prompt)].filter(word => search.has(word)).length;
       const score = overlap + plan.intensity * 0.5;

@@ -1,18 +1,20 @@
 # Artificial Psyche · Mây
 
-**v0.7.0 · Trò chuyện tiếng Việt trên máy cá nhân**
+**v0.8.0 · Trò chuyện tiếng Việt trên máy cá nhân**
 
 Mây là một bạn đồng hành AI cho một người dùng. Trước khi trả lời, Mây kết hợp tin nhắn mới với cảm xúc mô phỏng còn lại từ cuộc trò chuyện và 17 đặc điểm tính cách. Từ đó, Mây chọn cách đáp, chẳng hạn chỉ lắng nghe, đùa nhẹ, hỏi thêm hoặc nêu ý kiến riêng. Bạn có thể thử cùng một câu ở nhiều trạng thái để xem điều gì thay đổi.
 
-**Mới ở v0.7** — Trong **Mây · Anh / em**, người dùng từ 18 tuổi có thể bật tán tỉnh nhẹ cho tab hiện tại. Thử “Em thả thính anh đi :))”, sau đó “Dừng lại”. Với câu đùa hơi đen, thử “Kể anh một dark joke đi”. [Cách dùng và giới hạn](docs/guide.md#flirt).
+**Mới ở v0.8** — Nhắn “Em tìm giúp anh về piano” hoặc “Em biết game nào mới ra gần đây không?”. Mây cho xem từ khóa trước khi tìm. Vào **Tra cứu trong chat** ở bảng bên để bật tự tra một số chủ đề công khai hoặc tắt tra cứu. [Cách dùng Wikipedia, Steam và thư viện nguồn](docs/internet.md).
 
-Bấm **Tra cứu** để tìm [trích đoạn có nguồn trên Wikipedia tiếng Việt](docs/internet.md). Chỉ từ khóa trong ô tra cứu được gửi khi bấm **Tìm**. [Bộ lọc học tập](docs/learning.md) giúp chọn mẫu để duyệt trên máy. Mây chưa tự thu thập dữ liệu hay huấn luyện lại.
+**Cách nói của Mây** — Chọn **Mây · Anh / em** để thử “Kể anh một dark joke đi”. Người dùng trưởng thành có thể bật tán tỉnh nhẹ trong tab hiện tại. Khi hai bản nháp đều lạc đề, Mây có thể dùng câu dự phòng có thông báo. [Cách dùng và giới hạn](docs/guide.md#flirt).
+
+**Dữ liệu học** — [Bộ lọc](docs/learning.md) giúp chọn mẫu để duyệt trên máy. Mây chưa tự thu thập nền hay huấn luyện lại.
 
 **Ký ức** — [Sổ trải nghiệm](docs/guide.md#memory) ghi lại dữ kiện, sự kiện, cảm xúc, góp ý và lời Mây. Thử nhắn “Em hỏi nhiều quá đấy.” rồi duyệt gợi ý. Mây sẽ hạn chế hỏi thêm trong những lượt sau. Tự lưu mặc định tắt. Có thể [bật tìm kiếm ngữ nghĩa trên máy](docs/models.md#embedding).
 
-**Tâm trạng và hành vi** — Mây giữ tâm trạng qua nhiều lượt, cân nhắc mức thân thiết và chọn giọng điệu, độ dài cùng việc có nên hỏi tiếp. Mở **Tâm trạng và động cơ mô phỏng** để xem quyết định ở lượt vừa rồi. Câu chữ do model tự viết. Các chỉ số là mô phỏng bằng quy tắc, trò chuyện không tự huấn luyện model.
+**Tâm trạng và hành vi** — Mây giữ tâm trạng qua nhiều lượt, cân nhắc mức thân thiết và chọn giọng điệu, độ dài cùng việc có nên hỏi tiếp. Mở **Tâm trạng và động cơ mô phỏng** để xem quyết định ở lượt vừa rồi. Các chỉ số là mô phỏng bằng quy tắc, trò chuyện không tự huấn luyện model.
 
-**Đang dùng bản cũ?** Dừng ứng dụng và [sao lưu trước khi nâng cấp](docs/guide.md). Mây giữ lịch sử và ghi chú cũ. Bản mới chuyển SQLite sang lược đồ 3. Từ v0.5 hoặc v0.6 lên v0.7 giữ nguyên lược đồ 3. Muốn quay lại v0.4 cần bản sao trước khi nâng cấp.
+**Đang dùng bản cũ?** Dừng ứng dụng và [sao lưu trước khi nâng cấp](docs/guide.md). Mây giữ lịch sử và ghi chú cũ. Bản mới chuyển SQLite sang lược đồ 3. Từ v0.5–v0.7 lên v0.8 giữ nguyên lược đồ 3. Muốn quay lại v0.4 cần bản sao trước khi nâng cấp.
 
 [Hướng dẫn cài đặt](docs/setup.md) · [Chọn model](docs/models.md) · [Sử dụng và sao lưu](docs/guide.md) · [Kiến trúc](docs/architecture.md) · [Lộ trình](ROADMAP.md)
 
@@ -68,7 +70,7 @@ Trong khung chat, nhấn **Dừng** khi Mây đang trả lời để lấy lại
 ## Chức năng hiện tại
 
 - SQLite trên máy lưu lịch sử, trạng thái, dự định, cách trò chuyện và ghi chú.
-- Ba cách đánh giá cảm xúc trên máy gồm Ollama trả JSON có cấu trúc, [System One với Tev1](docs/models.md#nocta) và quy tắc từ khóa. Lựa chọn thứ tư là Jev qua API. Ollama viết câu trả lời trong cả bốn trường hợp.
+- Ba cách đánh giá cảm xúc trên máy gồm Ollama trả JSON có cấu trúc, [System One với Tev1](docs/models.md#nocta) và quy tắc từ khóa. Lựa chọn thứ tư là Jev qua API. Cả bốn lựa chọn dùng cùng model chat Ollama.
 - 17 trạng thái có thể đan xen và trở về mức nền theo thời gian. [Tùy chỉnh tính cách](docs/guide.md) trong tệp riêng hoặc thử bằng thanh kéo.
 - Gợi lại tối đa một đoạn tin cũ do bạn viết nếu có ít nhất hai từ khóa chung. Khi số từ trùng bằng nhau, ưu tiên lượt có phản ứng mạnh hơn.
 - Đổi model, sao lưu và khôi phục ký ức độc lập với trọng số model.
@@ -77,7 +79,7 @@ Có 8 chỗ ghim và 128 mục trong sổ trải nghiệm. Mỗi lượt dùng t
 
 ## Quyền riêng tư
 
-Mặc định dùng Ollama trên máy, không yêu cầu API key. **Bật Jev sẽ gửi nội dung tin nhắn hiện tại đến TypeSafe và có thể tốn phí.** Lịch sử và ghi chú không được đính kèm vào yêu cầu Jev. Xem [cách giới hạn lượt gọi](docs/setup.md#jev).
+Mặc định dùng Ollama trên máy. Tra cứu sẽ kết nối với Wikipedia hoặc Steam, không cần khóa API. **Bật Jev sẽ gửi nội dung tin nhắn hiện tại đến TypeSafe và có thể tốn phí.** Lịch sử và ghi chú không được đính kèm vào yêu cầu Jev. Xem [cách giới hạn lượt gọi](docs/setup.md#jev).
 
 Ứng dụng chỉ lắng nghe trên địa chỉ loopback, không có tài khoản hoặc mật khẩu. Bất kỳ ai dùng được tài khoản máy tính của bạn đều có thể đọc dữ liệu. SQLite và bản sao lưu chưa mã hóa. Không công khai cổng ứng dụng hay commit dữ liệu riêng.
 
