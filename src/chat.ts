@@ -1,4 +1,5 @@
-import { familiarity, fold, identity, isWritingRequest, nextRapport, stylePlan, type Voice } from './voice.ts';
+import { decide } from './psyche.ts';
+import { familiarity, fold, identity, isWritingRequest, refusesTopic, type Voice } from './voice.ts';
 import { assess, type Appraisal } from './decision.ts';
 import type { Config } from './config.ts';
 import type { Personality } from './personality.ts';
@@ -136,10 +137,7 @@ function context(store: Store, config: Config, text: string, history: Message[],
     // Keep the current turn's style cue near the new message for small models.
     // The cue is never stored in chat history, sent to an appraiser or used as a fact.
     const inline = apply && voice === 'tsundere' && !isWritingRequest(text);
-    // A small model can copy a full example. Retire it once used recently.
-    const cue = plan.instruction.replace(/ (?:như|kiểu|Chẳng hạn) “([^”]+)”/g, (sample, line: string) =>
-      previous.some(m => m.role === 'assistant' && m.content.includes(line)) ? '' : sample);
-    const content = inline ? text + '\n\n[Giọng Mây cho lượt này] ' + cue : text;
+    const content = inline ? text + '\n\n[Giọng Mây cho lượt này] ' + plan.instruction : text;
     return [
       { role: 'system', content: [persona, apply && plan.voiceStyle, apply && !inline && plan.instruction, facts].filter(Boolean).join('\n') },
       ...previous, { role: 'user', content },
@@ -154,7 +152,8 @@ export async function compare(store: Store, config: Config, text: string, emotio
   const voice = store.voice();
   const previous = store.latestPlan();
   const base = planResponse(emotions, personality, text, undefined, history.at(-1)?.content.includes('?'));
-  const plan = stylePlan(base, text, voice, previous, personality);
+  const event = { emotion:base.primary, intensity:Math.round(base.intensity*4), uncertain:false };
+  const plan = decide(base, text, voice, previous, personality, emotions, event, history.at(-2)?.content, Date.now());
   const messages = context(store, config, text, history, plan, voice, previous);
   // Sequential requests avoid simultaneous model contexts on a 6 GB laptop GPU.
   const baseline = await generate(config, messages(false), { signal }, 2301);
@@ -164,21 +163,41 @@ export async function compare(store: Store, config: Config, text: string, emotio
 
 // Short informal messages are checked before display. Never emit or persist a
 // discarded draft. A correction only calls the local chat model, not the appraiser.
-const briefActions = new Set<Plan['action']>(['Chỉ lắng nghe', 'Tôn trọng ý muốn', 'Trêu nhẹ', 'Trấn an']);
 const sentences = new Intl.Segmenter('vi', { granularity: 'sentence' });
 
-function briefReply(answer: string) {
-  // For plans that explicitly request a single sentence, stop at its natural
-  // boundary. Keep introductory interjections attached to the following idea.
+function briefReply(answer: string, limit: number) {
+  // Keep an introductory interjection together with the following sentence.
   let prefix = '';
+  let count = 0;
   for (const { segment } of sentences.segment(answer)) {
     prefix += segment;
-    if (prefix.trim().split(/\s+/).length >= 3 || /[?？]/.test(prefix)) break;
+    if (prefix.trim().split(/\s+/).length >= 3 || /[?？]/.test(prefix)) count++;
+    if (count >= limit) break;
   }
+  // Keep a complete quotation if the sentence boundary falls inside it.
+  if (prefix.length < answer.length && ((prefix.match(/"/g)?.length ?? 0) % 2
+    || prefix.lastIndexOf('“') > prefix.lastIndexOf('”'))) return answer;
   return prefix.trim();
 }
 
+function pressesForDetails(answer: string) {
+  const words = fold(answer).replace(/\b(?:khong (?:can|phai|muon)|dung|khoi) (?:ke|bat mi)\b/g, '');
+  return /\b(?:dung ngai (?:ke|noi|chia se)|ke (?:cho em |them )?(?:di|nhe|nha|nghe)|cu ke (?:cho em|di|tiep)|bat mi (?:di|cho em))\b/.test(words);
+}
+
 function styleIssue(answer: string, plan: Plan, history: MessageForModel[]) {
+  // Small models sometimes copy the user's last achievement, changing only the pronoun.
+  const previous = history.at(-2);
+  if (plan.action === 'Trêu nhẹ' && previous?.role === 'user') {
+    const line = (s: string) => fold(s).replace(/[.!…]+$/, '');
+    const reply = line(answer);
+    if (reply.startsWith('em ') && reply.length >= 16 && line(previous.content) === 'anh ' + reply.slice(3)) {
+      return 'Đó là chuyện của anh. Đừng chép lời anh rồi đổi vai. Chỉ viết lời trực tiếp gửi anh qua điện thoại, bỏ mọi miêu tả cử chỉ.';
+    }
+  }
+  if (/^(?:em|mây) (?:chỉ |khẽ |mỉm )?(?:cười một cách|đưa tay|xoa đầu|nhìn anh với|bước đến|lặng im.+nói)/iu.test(answer)) {
+    return 'Chỉ viết lời trực tiếp gửi anh qua điện thoại, bỏ mọi miêu tả cử chỉ.';
+  }
   if (!plan.ask && /[?？]/.test(answer)) return 'Dừng sau lời đáp, bỏ mọi câu hỏi.';
   if (/(?:\[Giọng Mây|em tự mở chuyện|em (?:chỉ )?(?:đưa ra thông tin|trả lời) một cách|không đặt câu hỏi thêm)/iu.test(answer) || (answer.length >= 15 &&
     history.some(m => m.role !== 'system' && fold(m.content).includes(fold(answer))))) {
@@ -198,26 +217,37 @@ function styleIssue(answer: string, plan: Plan, history: MessageForModel[]) {
   }
 }
 
-async function informalReply(config: Config, messages: MessageForModel[], output: Output, plan: Plan, notes: string[]) {
-  const brief = briefActions.has(plan.action);
+async function informalReply(config: Config, messages: MessageForModel[], output: Output, plan: Plan, notes: string[], decline: boolean) {
+  const brief = plan.psyche?.behavior.length === 'một câu';
   const history = messages.slice(1, -1);
   async function draft() {
     const result = await generate(config, messages, { signal: output.signal }, output.seed, !plan.ask, 160);
     result.answer = result.answer.replace(/^(?:Em|Mây)\s*:\s*(?=\S)/iu, '');
-    if (brief) {
-      const short = briefReply(result.answer);
+    if (brief || (!plan.ask && plan.action !== 'Trả lời trực tiếp')) {
+      const short = briefReply(result.answer, brief ? 1 : 2);
       if (short.length < result.answer.length) result.truncated = false;
       result.answer = short;
     }
     return result;
   }
   let result = await draft();
-  const issue = styleIssue(result.answer, plan, history);
+  const issue = decline && pressesForDetails(result.answer)
+    ? 'Tôn trọng việc anh muốn giữ riêng chuyện đó.' : styleIssue(result.answer, plan, history);
   if (issue && !result.truncated) {
-    messages.at(-1)!.content += '\nViết lại thật ngắn. ' + issue;
+    if (decline && plan.action === 'Trêu nhẹ') {
+      // Do not give a small model the same lines it just copied. Preserve the
+      // situation as context and keep the original, latest message.
+      messages.splice(1, history.length);
+      messages.at(-1)!.content += '\nAnh muốn giữ bí mật. Nhắn một câu hờn dỗi vui qua điện thoại, chấp nhận giữ bí mật. Không mời kể tiếp. Không tả cử chỉ.';
+    } else {
+      messages.at(-1)!.content += '\nViết lại thật ngắn. ' + issue;
+    }
     const revised = await draft();
     if (!revised.truncated) result = revised;
     if (styleIssue(result.answer, plan, history)) notes.push('Model chưa theo sát cách trò chuyện đã chọn.');
+  }
+  if (decline && pressesForDetails(result.answer)) {
+    throw new ChatError('Model vẫn gợi kể tiếp dù anh muốn dừng. Lượt này chưa được lưu.');
   }
   if ((brief || plan.action === 'Gợi chuyện') && /[?？]/.test(result.answer)) {
     const prefix = result.answer.split(/[?？]/)[0]!.match(/^[\s\S]*[.!…](?=\s|$)/u)?.[0];
@@ -265,15 +295,13 @@ export async function composeReply(store: Store, config: Config, history: Messag
   const voice = store.voice();
   const emotions = react(store.emotions(at), event, config.personality);
   const base = planResponse(emotions, config.personality, text, event, history.at(-1)?.content.includes('?'));
-  const plan = stylePlan(base, text, voice, previous, config.personality);
-  if (voice === 'tsundere') plan.rapport = nextRapport(previous?.rapport, text, history.at(-2)?.content, at);
-  else if (previous?.rapport) plan.rapport = previous.rapport;
+  const plan = decide(base,text,voice,previous,config.personality,emotions,event,history.at(-2)?.content,at);
   const messages = context(store, config, text, history, plan, voice, previous)(true);
   const personal = !isWritingRequest(text);
   const prompt = output.seed === undefined ? undefined : JSON.stringify(messages);
   const notes: string[] = [];
   const { answer, truncated } = voice === 'tsundere' && personal && text.length <= 200
-    ? await informalReply(config, messages, output, plan, notes)
+    ? await informalReply(config, messages, output, plan, notes, refusesTopic(fold(text)))
     : await generate(config, messages, output, output.seed, !plan.ask && personal);
   if (truncated) notes.push('Đã chạm giới hạn độ dài. Bạn có thể yêu cầu Mây nói tiếp.');
   return { answer, emotions, plan, notes, prompt };

@@ -75,6 +75,16 @@ h1 { font-size:15px; font-weight:600 }
 #thinking { padding-bottom:24px; font-size:14px; color:var(--muted) }
 .composer { padding:12px 0 20px }
 #notice,#error,#side-error { font-size:14px; overflow-wrap:anywhere; margin-bottom:8px }
+#suggestion {
+  display:flex; align-items:center; flex-wrap:wrap; gap:6px;
+  background:#e7f0e9; color:var(--ink); padding:10px 14px; border-radius:16px;
+  font-size:14px; margin-bottom:10px;
+}
+#suggestion div { flex:1 1 210px; min-width:0; overflow-wrap:anywhere }
+#suggestion span { display:flex; gap:6px }
+#suggestion button { padding:0 10px }
+#pin { background:var(--teal); color:white }
+#pin:hover:not(:disabled) { background:#154941 }
 #notice { color:#886120 }
 #error,#side-error { color:#a23624 }
 #chat {

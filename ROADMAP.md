@@ -31,6 +31,12 @@ Trước khi chọn cấu hình chuẩn cho một dòng máy, đo độ trễ v�
 - [x] Hủy được lượt chat đang chạy. Khôi phục bản nháp và bỏ phản hồi dang dở.
 - [x] Kiểm tra thời gian trên CPU và bổ sung quy tắc nhận ra một số trường hợp mất dữ liệu dù lời mở đầu có vẻ tích cực.
 
+## 0.4 · Tâm trạng và hành vi qua nhiều lượt
+
+- [x] Lưu tâm trạng nền, mô phỏng sự thoải mái và độ tin cậy. Chọn hành động, giọng, độ dài và khả năng hỏi thêm theo ngữ cảnh.
+- [x] Bỏ lời thoại mẫu khỏi chỉ dẫn. Tách thay đổi cách đáp khỏi thay đổi nhãn cảm xúc và câu chữ trong báo cáo A/B.
+- [x] Đề xuất ghi nhớ nguyên văn tin về sở thích, thú cưng hoặc cột mốc. Chỉ ghim sau khi người dùng duyệt.
+
 ## Tiếp theo · Đo trên nhiều máy
 
 - Tách thời gian nạp model khỏi thời gian xử lý lượt đầu và đo mức dùng bộ nhớ.
@@ -39,9 +45,8 @@ Trước khi chọn cấu hình chuẩn cho một dòng máy, đo độ trễ v�
 
 **Tiêu chí hoàn thành** — Báo cáo có độ trễ trung vị, mức dùng bộ nhớ, tỷ lệ lỗi cấu trúc và đánh giá giọng điệu từ người thử.
 
-## 0.4 · Ký ức dài hạn do người dùng kiểm soát
+## Tiếp theo · Mở rộng ký ức dài hạn
 
-- Đề xuất ký ức từ cuộc trò chuyện, trích nguồn và chỉ ghim sau khi người dùng duyệt.
 - Tìm kiếm ngữ nghĩa cục bộ, tách dữ liệu gốc khỏi chỉ mục embedding để có thể tạo lại.
 - Phát hiện thông tin mâu thuẫn, cho phép sửa và quên cả dữ liệu dẫn xuất. Bổ sung sao lưu mã hóa và công cụ nhập có xem trước.
 

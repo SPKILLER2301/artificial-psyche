@@ -103,7 +103,7 @@ if (!paired) {
   byId('reveal').hidden = true;
 }
 byId('same').textContent = paired && summary.complete
-  ? 'Trong ' + summary.complete + ' cặp, hai bên chọn cảm xúc khác nhau ở ' + summary.changedEmotions + ' cặp, gửi chỉ dẫn khác nhau ở ' + summary.changedPrompts + ' cặp và trả lời khác nhau ở ' + summary.changedAnswers + ' cặp.' : '';
+  ? 'Trong ' + summary.complete + ' cặp, hai bên chọn cảm xúc khác nhau ở ' + summary.changedEmotions + ' cặp, chọn cách đáp khác nhau ở ' + summary.changedBehaviors + ' cặp, gửi chỉ dẫn khác nhau ở ' + summary.changedPrompts + ' cặp và trả lời khác nhau ở ' + summary.changedAnswers + ' cặp.' : '';
 byId('basis').textContent = 'Đã tính ' + summary.complete + ' tình huống đủ kết quả. Số tình huống lỗi bị loại là ' + summary.failed + '.';
 for (const r of summary.times) {
   const tr = add(byId('timing'),'tr');
@@ -130,7 +130,7 @@ rows.forEach(({scenario,results,samePrompt},index) => {
     if (!r.error) {
       const e = r.event;
       add(details,'p','Phản ứng của Mây · ' + emotions[e.emotion] + ' · ' + e.intensity + '/4' + (e.uncertain ? ' · Chưa chắc chắn' : ''));
-      add(details,'p',r.action + (r.ask ? ' · Có thể hỏi thêm' : ' · Không hỏi thêm'));
+      add(details,'p',r.action + ' · ' + r.tone + ' · ' + r.length + (r.ask ? ' · Có thể hỏi thêm' : ' · Không hỏi thêm'));
       add(details,'p','Đánh giá ' + time(r.decisionMs) + ' · Cả lượt ' + time(r.totalMs));
       for (const note of r.notes) add(details,'p',note,'warn');
     }

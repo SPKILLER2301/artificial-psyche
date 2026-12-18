@@ -96,6 +96,10 @@
         <div id="lab-wait" role="status" hidden>Đang tạo hai câu trả lời thử nghiệm…</div>
         <div id="notice" role="status"></div>
         <div id="error" role="alert"></div>
+        <div id="suggestion" hidden>
+          <div role="status"><strong>Ghi nhớ tin vừa gửi?</strong><p id="suggested-text"></p></div>
+          <span><button id="pin">Lưu ký ức</button><button id="dismiss">Bỏ qua</button></span>
+        </div>
         <form id="chat">
           <textarea rows="1" id="input" aria-label="Tin nhắn" placeholder="Nhắn cho Mây…" maxlength="1500" required></textarea>
           <button id="stop" type="button" hidden aria-label="Dừng trả lời"><svg aria-hidden="true" viewBox="0 0 20 20"><rect x="4" y="4" width="12" height="12" rx="2" fill="currentColor"/></svg>Dừng</button>

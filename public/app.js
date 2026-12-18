@@ -73,7 +73,7 @@ function controls() {
   byId('playground').disabled = locked;
   byId('save').disabled = locked || !byId('memory').value.trim();
   byId('memory').readOnly = input.readOnly = busy;
-  document.querySelectorAll('#memories button,.suggestions button').forEach(button => {
+  document.querySelectorAll('#memories button,.suggestions button,#suggestion button').forEach(button => {
     button.disabled = locked;
   });
 }
@@ -133,6 +133,8 @@ function render() {
     item.append(remove);
     return item;
   }));
+  byId('suggested-text').textContent = state.suggestion || '';
+  byId('suggestion').hidden = !state.suggestion;
   byId('notice').textContent = state.notice || '';
 }
 function scrollEnd() {
@@ -140,12 +142,12 @@ function scrollEnd() {
   history.scrollTop = history.scrollHeight;
 }
 
-async function request(action, data) {
+async function request(action, data, pin = false) {
   if (busy) return;
   busy = true;
   controls();
   const chat = action === 'chat';
-  const notes = action === 'remember' || action === 'forget';
+  const notes = !pin && (action === 'remember' || action === 'forget');
   const changingVoice = action === 'voice';
   const error = byId(changingVoice ? 'voice-error' : notes ? 'side-error' : 'error');
   byId('voice-error').textContent = byId('error').textContent = byId('side-error').textContent = '';
@@ -181,7 +183,8 @@ async function request(action, data) {
     }
     state = result;
     if (chat) input.value = '';
-    if (action === 'remember') {
+    if (pin) state.notice = 'Đã lưu vào ký ức.';
+    if (action === 'remember' && !pin) {
       byId('memory').value = '';
       showEditor(false);
     }
@@ -218,6 +221,13 @@ function showEditor(open) {
   byId('add').querySelector('use').setAttribute('href', open ? '#x' : '#plus');
   if (open) byId('memory').focus();
 }
+byId('pin').onclick = () => request('remember', {text: state.suggestion}, true);
+byId('dismiss').onclick = () => {
+  delete state.suggestion;
+  byId('suggestion').hidden = true;
+  byId('suggested-text').textContent = '';
+  input.focus();
+};
 voice.onchange = () => request('voice', {voice: voice.value});
 byId('add').onclick = () => showEditor(byId('remember').hidden);
 byId('memory').oninput = input.oninput = controls;
@@ -227,7 +237,7 @@ byId('remember').onsubmit = event => {
   if (text) request('remember', {text});
 };
 byId('clear').onclick = () => {
-  if (confirm('Xóa toàn bộ trò chuyện và đặt lại cảm xúc, mức thân thiết và lựa chọn trêu đùa? Mây vẫn giữ cách xưng hô và ký ức bạn đã lưu.')) {
+  if (confirm('Xóa toàn bộ trò chuyện và đặt lại cảm xúc, tâm trạng, mức thân thiết và lựa chọn trêu đùa? Mây vẫn giữ cách xưng hô và ký ức bạn đã lưu.')) {
     request('clear', {});
   }
 };
@@ -299,6 +309,25 @@ function renderPlan(container, plan) {
   container.append(mood);
   if (plan.intensity > 0) container.append(primary);
   container.append(strategy);
+  if (plan.psyche) {
+    const {mood, motivation, relationship, behavior} = plan.psyche;
+    const feeling = mood.valence > 0.16 ? 'vui' : mood.valence < -0.16 ? 'trầm' : 'cân bằng';
+    const energy = mood.energy > 0.55 ? 'sôi nổi' : mood.energy < 0.45 ? 'lắng dịu' : 'vừa phải';
+    container.append(node('div', 'Giọng ' + behavior.tone + ' · ' + behavior.length));
+    const detail = node('details');
+    detail.append(node('summary', 'Tâm trạng và động cơ mô phỏng'));
+    detail.append(node('p', 'Tâm trạng nền ' + feeling + ' · Năng lượng ' + energy));
+    const names = {care:'Quan tâm', explore:'Khám phá', tease:'Trêu đùa', speakUp:'Nêu chính kiến',
+      connect:'Gợi chuyện', giveSpace:'Giữ khoảng lặng'};
+    for (const [key, score] of Object.entries(motivation).sort((a,b) => b[1] - a[1])) {
+      const line = node('div', names[key]);
+      line.append(node('span', percent(score)));
+      detail.append(line);
+    }
+    detail.append(node('p', 'Mức tin cậy ' + percent(relationship.trust) + ' · Thoải mái ' + percent(relationship.comfort)));
+    container.append(detail);
+    return;
+  }
   const impulses = node('details');
   impulses.append(node('summary', 'Xu hướng phản ứng'));
   for (const [name, score] of Object.entries(plan.impulses).sort((a, b) => b[1] - a[1])) {

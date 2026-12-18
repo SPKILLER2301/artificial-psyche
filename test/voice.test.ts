@@ -174,7 +174,7 @@ test('requested dialogue remains verbatim and persistent probing never commits a
   assert.equal(store.messages().length,2);
 });
 
-test('a used example is retired and a copied line is rewritten once', async t => {
+test('no example answer is injected and a copied line is rewritten once', async t => {
   const store = new Store(':memory:');
   t.after(() => store.db.close());
   store.setVoice('tsundere');
@@ -184,7 +184,7 @@ test('a used example is retired and a copied line is rewritten once', async t =>
   mockChat(t,[first,first,second],inputs);
   await chat(store,config,listen);
   await chat(store,config,'Chỉ cần em ngồi bên anh.');
-  assert.ok(inputs[0]!.includes(first));
+  assert.ok(!inputs[0]!.includes(first));
   assert.ok(!inputs[1]!.includes(first));
   assert.equal(inputs.length,3);
   assert.equal(store.messages().at(-1)?.content,second);
@@ -206,4 +206,51 @@ test('a warm previous mood alone does not turn a new message into a celebration'
   assert.doesNotMatch(choose('Anh về rồi.',null,cheerful).instruction,/mừng cho anh/i);
   assert.match(choose('Anh vừa vui vừa tiếc.',null,cheerful).instruction,/băn khoăn/);
   assert.match(choose('Minh khong buon, chi hoi met thoi.',null,cheerful).instruction,/không buồn/);
+});
+
+test('a playful reply cannot silently swap the speaker of the previous achievement', async t => {
+  const store = new Store(':memory:');
+  t.after(() => store.db.close());
+  store.setVoice('tsundere');
+  const inputs: string[] = [];
+  mockChat(t,['Hay thế!', 'Em vừa làm được một chuyện cực kỳ tuyệt vời.', 'Hứ, lại giấu em.'],inputs);
+  await chat(store,config,'Anh vừa làm được một chuyện cực kỳ tuyệt vời.');
+  await chat(store,config,'Thôi, không kể đâu :))');
+  assert.equal(inputs.length,3);
+  assert.match(inputs[2]!,/giữ bí mật/);
+  assert.equal(store.messages().at(-1)?.content,'Hứ, lại giấu em.');
+});
+
+test('short conversational plans stop after two sentences and keep direct answers intact', async t => {
+  const store = new Store(':memory:');
+  t.after(() => store.db.close());
+  store.setVoice('tsundere');
+  const reply = 'Em chọn ngủ sớm. Mai anh còn đi học. Chúc anh một ngày tốt lành.';
+  mockChat(t,[reply,reply]);
+  await chat(store,config,'Theo em, có nên ngủ sớm không?');
+  assert.equal(store.messages().at(-1)?.content,'Em chọn ngủ sớm. Mai anh còn đi học.');
+  await chat(store,config,'Sáng mai anh làm gì?');
+  assert.equal(store.messages().at(-1)?.content,reply);
+});
+
+test('the short reply limit does not split quoted text', async t => {
+  const store = new Store(':memory:');
+  t.after(() => store.db.close());
+  store.setVoice('tsundere');
+  const reply = 'Em có câu này. “Gió vẫn thổi. Mây vẫn bay.”';
+  mockChat(t,[reply]);
+  await chat(store,config,'Tối nay anh rảnh quá.');
+  assert.equal(store.messages().at(-1)?.content,reply);
+});
+
+test('a refusal blocks continued pressure even without a question mark but permits reassurance', async t => {
+  const store = new Store(':memory:');
+  t.after(() => store.db.close());
+  store.setVoice('tsundere');
+  mockChat(t,['Đừng ngại kể nhé, anh.', 'Anh cứ kể cho em nghe.', 'Anh không cần kể cho em nghe đâu.']);
+  const text = 'Anh không muốn kể đâu.';
+  await assert.rejects(chat(store,config,text),/gợi kể tiếp/);
+  assert.equal(store.latestPlan(),null);
+  await chat(store,config,text);
+  assert.equal(store.messages()[1]!.content,'Anh không cần kể cho em nghe đâu.');
 });

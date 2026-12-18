@@ -26,7 +26,7 @@ Invoke-Item -LiteralPath $report.FullName
 
 1. Đọc tin nhắn và phần bối cảnh nếu có. Chọn A, B hoặc **Ngang nhau**. Có thể bỏ qua câu khó đánh giá. Bấm lại lựa chọn để bỏ phiếu đó. Hai bên được xáo riêng cho mỗi tình huống.
 2. Chọn **Xem kết quả**. Mỗi bên hiển thị phản ứng mô phỏng, cường độ 0–4, dự định của Mây và thời gian. Phiếu chỉ nằm trong trang hiện tại, không dùng để huấn luyện. Tải lại sẽ mất lựa chọn và xáo lại vị trí.
-3. Xem số cặp có chỉ dẫn khác nhau. Ví dụ, nếu anh yêu cầu được lắng nghe, hai nguồn có thể đánh giá cảm xúc khác nhau nhưng đều dẫn tới cùng một chỉ dẫn. Lời đáp vẫn có thể khác do model chat. Không nên quy mọi chênh lệch cho Tev1.
+3. Đọc riêng số cặp khác nhãn cảm xúc, khác cách đáp, khác chỉ dẫn và khác lời đáp. Cách đáp thay đổi khi ít nhất một trong bốn yếu tố thay đổi gồm hành động, giọng, độ dài dự kiến và việc hỏi thêm. Ví dụ, nếu anh yêu cầu được lắng nghe, hai nguồn có thể đánh giá cảm xúc khác nhau nhưng đều dẫn tới cùng một chỉ dẫn. Lời đáp vẫn có thể khác do model chat. Không nên quy mọi chênh lệch cho Tev1.
 4. Đối chiếu lúc anh từ chối kể tiếp, lúc anh mệt và lúc hỏi về Bắp. Ưu tiên khả năng hiểu đúng ý, tôn trọng mong muốn và nhớ đúng chi tiết. Chỉ giữ Tev1 nếu bạn thấy lời đáp tốt hơn và độ trễ chấp nhận được.
 
 ## Cách đo
@@ -36,7 +36,7 @@ Invoke-Item -LiteralPath $report.FullName
 - Nếu một bên lỗi, báo cáo ghi rõ và loại cả cặp khỏi thống kê thời gian. Khi thử Tev1, ứng dụng không dùng kết quả quy tắc để thay cho một lần gọi lỗi. Khi chat thông thường, chế độ dự phòng vẫn hoạt động.
 - Nếu model phải nạp lại liên tục trên GPU 6 GB, xem `ollama ps` trong terminal thứ hai. Thử đóng ứng dụng dùng GPU, rồi chạy lại cùng bộ câu trước khi kết luận.
 
-## Một lần đo với Qwen3 1.7B
+## Một lần đo với Qwen3 1.7B trên v0.3.1
 
 Môi trường Linux dùng CPU giới hạn hai lõi, RAM 8 GB, Node 24.22.3, Ollama 0.40.22, `qwen3:1.7b` và ngữ cảnh 4.096 token. Đã hoàn tất 8/8 tình huống. Lượt làm nóng mất 14,75 giây.
 

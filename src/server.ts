@@ -1,3 +1,4 @@
+import { suggestMemory } from './memory.ts';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { decay } from './emotion.ts';
@@ -62,13 +63,15 @@ export function createApp(config: Config, store: Store) {
       res.end(asset.data);
       return;
     }
-    const snapshot = (notice = '') => {
+    const snapshot = (notice = '', source?: string) => {
       const plan = store.latestPlan();
+      const memories = store.memories();
       return {
         voice: store.voice(), familiarity: familiarity(plan?.rapport),
         personality: config.personality, plan,
         model: config.model, provider: config.provider, notice,
-        messages: store.messages(), emotions: store.emotions(), memories: store.memories(),
+        messages: store.messages(), emotions: store.emotions(), memories,
+        suggestion: source && suggestMemory(source, memories),
       };
     };
 
@@ -118,10 +121,10 @@ export function createApp(config: Config, store: Store) {
               signal: controller.signal,
               delta: delta => { res.write(JSON.stringify({delta}) + '\n'); },
             });
-            res.end(JSON.stringify({state: snapshot(notice)}) + '\n');
+            res.end(JSON.stringify({state: snapshot(notice, text)}) + '\n');
             return;
           }
-          return state(await chat(store, config, text, { signal: controller.signal }));
+          return json(res, 200, snapshot(await chat(store, config, text, { signal: controller.signal }), text));
         case '/api/remember':
           if (!text || text.length > 160) return fail(400, 'Nhập từ 1 đến 160 ký tự.');
           if (!store.remember(text)) return fail(409, 'Ghi chú đã có hoặc đã đủ 8 ký ức.');

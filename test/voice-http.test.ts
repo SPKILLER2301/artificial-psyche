@@ -93,3 +93,21 @@ for (const unavailable of [false, true]) {
     assert.deepEqual(store.db.prepare('SELECT * FROM usage').all(), []);
   });
 }
+
+test('a suggestion is transient until approved and comparisons do not change saved state', async t => {
+  const { state, post } = await setup(t);
+  const text = 'Anh thích tự tập đàn piano.';
+  const result = await (await post('chat',{text})).json();
+  assert.equal(result.suggestion,text);
+  assert.deepEqual(result.memories,[]);
+  const before = await state();
+  assert.ok(before.plan.psyche);
+  assert.equal(before.suggestion,undefined);
+  await post('compare',{text,emotions:before.emotions,personality:before.personality});
+  const after = await state();
+  assert.deepEqual(after.plan,before.plan);
+  assert.deepEqual(after.memories,[]);
+  const approved = await (await post('remember',{text:result.suggestion})).json();
+  assert.equal(approved.memories[0].text,text);
+  assert.equal((await (await post('chat',{text})).json()).suggestion,undefined);
+});

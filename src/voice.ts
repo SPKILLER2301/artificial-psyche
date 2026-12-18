@@ -72,8 +72,8 @@ export function isWritingRequest(text: string) {
 }
 
 export function stylePlan(base: Plan, text: string, voice: Voice, previous: Plan | null, p: Personality): Plan {
-  if (voice === 'classic') return base;
   const plan = { ...base, impulses: { ...base.impulses } };
+  if (voice === 'classic') return plan;
   const words = fold(text);
   const personal = !isWritingRequest(text);
   const delicate = ['concern','sadness','anger','fear','guilt','disgust','disappointment','frustration'].includes(plan.primary);
@@ -86,7 +86,7 @@ export function stylePlan(base: Plan, text: string, voice: Voice, previous: Plan
     && !/\b(?:khong|chang) (?:he |con )?(?:phien phuc|lam phien|vo dung)\b/.test(words);
   const casual = /\b(?:dung khach sao|binh thuong (?:di|thoi)|bot khach sao|tu nhien hon)\b/.test(words);
   const topic = /\b(?:doi chu de|chon chu de|goi chuyen|hoi chan|chan qua|khong biet noi gi|noi gi di|anh (?:dang |hoi )?ranh|chang co gi lam)\b/.test(words);
-  const serious = quiet || delicate || upset.test(words);
+  const serious = quiet || delicate || upset.test(words) || /\b(?:met|khong thoai mai|nghiem tuc di)\b/.test(words);
   const sharedJoke = previous && ['joy', 'pride', 'excitement'].includes(previous.primary)
     && /\b(?:khong ke|khong noi) dau\b/.test(words) && banter.test(text);
   const reserved = paused || serious || p.playfulness < 0.3 || !personal || (deflect && !sharedJoke);
@@ -112,19 +112,19 @@ export function stylePlan(base: Plan, text: string, voice: Voice, previous: Plan
     plan.impulses['Hỏi thêm'] = 0;
   }
   if (quiet) {
-    finish('Chỉ lắng nghe', 'Đáp một câu thật khẽ như “Ừ, em nghe đây.” Đừng lặp lại lời anh, hỏi hay khuyên.');
+    finish('Chỉ lắng nghe', 'Dùng một câu ngắn để anh biết em vẫn ở đây. Đừng lặp lại lời anh, hỏi hay khuyên.');
   } else if (personal && (stop || casual || (deflect && !playful))) {
     finish('Tôn trọng ý muốn', 'Tôn trọng lời anh ngay bằng cách đáp giản dị. Dừng sau một câu, không hỏi tiếp hay nhắc lại chủ đề cũ.');
   } else if (personal && reassuring) {
-    finish('Trấn an', 'Anh sợ làm phiền em. Hãy trấn an bằng một câu thân tình kiểu “Anh đâu có làm phiền em.” Không nhắc đến AI, không hỏi thêm.');
+    finish('Trấn an', 'Anh sợ làm phiền em. Trấn an rằng việc anh nhắn tin không gây phiền cho em. Không nhắc đến AI, không hỏi thêm.');
   } else if (personal && /\bbat dong y kien\b/.test(words) && plan.action === 'Nêu quan điểm riêng') {
-    finish('Nêu quan điểm riêng', 'Nói rõ em sẽ làm gì nếu hai người bất đồng. Chẳng hạn “Em sẽ cãi lại chứ, anh nói có lý thì em mới chịu.” Giữ thái độ tôn trọng.');
+    finish('Nêu quan điểm riêng', 'Nói rõ em sẽ làm gì nếu hai người bất đồng. Nêu một lý do em sẵn lòng đổi ý. Giữ thái độ tôn trọng.');
   } else if (personal && plan.action === 'Nêu quan điểm riêng') {
     finish('Nêu quan điểm riêng', 'Nói thẳng em chọn gì và nêu một lý do cụ thể trong hai câu ngắn. Em được phép bất đồng. Không cần xã giao hay hỏi thêm.');
   } else if (playful) {
     plan.impulses['Tinh nghịch'] = p.playfulness;
     finish('Trêu nhẹ', deflect
-      ? 'Anh đang trêu em. Hờn vui một câu ngắn kiểu “Xì, anh giỏi chọc em tò mò ghê.” Không hỏi hay nài anh kể.'
+      ? 'Anh đang trêu em. Hờn vui một nhịp vì bị chọc tò mò. Không hỏi hay nài anh kể.'
       : 'Đùa lại một câu dựa trên lời anh vừa nói. Dừng ở đó, đừng hỏi thêm.');
   } else if (personal && !serious && topic && previous?.action !== 'Gợi chuyện' && !text.includes('?') && !/\bdung hoi\b/.test(words)) {
     finish('Gợi chuyện', 'Bắt đầu ngay với một chi tiết thú vị về sở thích của anh trong ghi chú hoặc một bản nhạc. Chỉ viết lời em nhắn cho anh, không giới thiệu, không hỏi hay mời giúp.');
@@ -133,7 +133,7 @@ export function stylePlan(base: Plan, text: string, voice: Voice, previous: Plan
     if (/\b(?:tiec|lo lang|hoi hop|vua buon)\b/.test(words)) {
       plan.instruction = 'Đón nhận cả niềm vui lẫn điều khiến anh băn khoăn. Đừng đoán nguyên nhân hay hỏi thêm.';
     } else if (/\b(?:tin vui|lam duoc|thanh cong|tuyet voi|hoan thanh|thi dau roi)\b/.test(words) && !paused) {
-      plan.instruction = 'Mừng cho anh bằng một câu ngắn như “Ghê nha, em mừng cho anh đấy!” Đừng lặp lại nguyên văn hay đoán anh đã làm gì.';
+      plan.instruction = 'Mừng cho anh bằng một câu ngắn. Đừng lặp lại nguyên văn hay đoán anh đã làm gì.';
     } else {
       plan.instruction = 'Đáp lại tin vừa nhận với giọng vui nhẹ. Không tự đoán là có tin vui, không hỏi thêm.';
     }

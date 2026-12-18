@@ -86,7 +86,7 @@ test('missing model stops before warm-up with the exact local pull command', asy
 test('report uses paired samples and safely encodes model output as text', () => {
   const injected = '</script><img src=x onerror=alert(1)>$&';
   const success = (totalMs:number,answer='A'):Result => ({
-    event:{emotion:'joy',intensity:2,uncertain:false}, action:'Đáp ngắn gọn',ask:false,answer,notes:[],
+    event:{emotion:'joy',intensity:2,uncertain:false}, action:'Đáp ngắn gọn',ask:false,tone:'điềm đạm',length:'một hai câu',answer,notes:[],
     decisionMs:1,totalMs,
   });
   const scenario = {title:'Bài thử', text:'Tin nhắn', hint:'Gợi ý'};
@@ -97,8 +97,12 @@ test('report uses paired samples and safely encodes model output as text', () =>
   ]};
   assert.deepEqual(summarize(report),{
     times:[{method:'rules',decision:1,total:2},{method:'systemone',decision:1,total:6}],
-    complete:2,failed:1,changedEmotions:0,changedPrompts:1,changedAnswers:1,
+    complete:2,failed:1,changedEmotions:0,changedBehaviors:0,changedPrompts:1,changedAnswers:1,
   });
+  const other = report.rows[1]!.results.systemone!;
+  assert.ok('tone' in other);
+  other.tone = 'ấm áp';
+  assert.equal(summarize(report).changedBehaviors,1);
   const html = renderReport(report);
   assert.doesNotMatch(html,/<img src=x/);
   const data = html.match(/id="data">(.+?)<\/script>/)![1]!;

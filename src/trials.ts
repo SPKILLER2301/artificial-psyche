@@ -2,6 +2,7 @@ import { assess, type Appraisal } from './decision.ts';
 import { ChatError, checkLocal, composeReply } from './chat.ts';
 import { readConfig, type Config } from './config.ts';
 import { decay, planResponse, react, type Plan } from './emotion.ts';
+import { decide, type Psyche } from './psyche.ts';
 import { Store } from './store.ts';
 
 type Scenario = {
@@ -37,6 +38,8 @@ export type Result = {
   event: Appraisal;
   action: Plan['action'];
   ask: boolean;
+  tone: Psyche['behavior']['tone'];
+  length: Psyche['behavior']['length'];
   answer: string;
   notes: string[];
   decisionMs: number;
@@ -64,7 +67,8 @@ async function runPair(config: Config, scenario: Scenario, order: Method[], seed
     const prior = scenario.prior;
     if (prior) {
       const state = react(decay(), prior.event, config.personality);
-      const plan = planResponse(state, config.personality, prior.text, prior.event);
+      const base = planResponse(state, config.personality, prior.text, prior.event);
+      const plan = decide(base, prior.text, 'tsundere', null, config.personality, state, prior.event, undefined, at - 15000);
       store.save(prior.text, prior.reply, state, at - 15000, plan);
     }
     const history = store.messages();
@@ -82,7 +86,8 @@ async function runPair(config: Config, scenario: Scenario, order: Method[], seed
       try {
         const turn = await composeReply(store, local, history, scenario.text, event, { seed }, at);
         prompts[provider] = turn.prompt;
-        results[provider] = { event, action: turn.plan.action, ask: turn.plan.ask, answer: turn.answer,
+        const { intent, tone, length, allowQuestion } = turn.plan.psyche!.behavior;
+        results[provider] = { event, action: intent, tone, length, ask: allowQuestion, answer: turn.answer,
           notes: turn.notes, decisionMs, totalMs: performance.now() - start };
       } catch (err) {
         if (!(err instanceof ChatError)) throw err;

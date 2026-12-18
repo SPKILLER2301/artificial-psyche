@@ -23,6 +23,9 @@ export function summarize({ methods, rows }: Report) {
     times, complete: complete.length, failed: rows.length - complete.length,
     changedEmotions: pairs.filter(({ results: {rules, systemone} }) => rules && 'event' in rules
       && systemone && 'event' in systemone && rules.event.emotion !== systemone.event.emotion).length,
+    changedBehaviors: pairs.filter(({ results: {rules, systemone} }) => rules && 'action' in rules
+      && systemone && 'action' in systemone && (rules.action !== systemone.action || rules.tone !== systemone.tone
+        || rules.length !== systemone.length || rules.ask !== systemone.ask)).length,
     changedPrompts: pairs.filter(row => !row.samePrompt).length,
     changedAnswers: pairs.filter(({ results: {rules, systemone} }) => rules && 'answer' in rules
       && systemone && 'answer' in systemone && rules.answer !== systemone.answer).length,

@@ -1,3 +1,4 @@
+import type { Psyche } from './psyche.ts';
 import { fold, isWritingRequest, refusesTopic, type Rapport } from './voice.ts';
 import type { Appraisal } from './decision.ts';
 import { defaultPersonality, type Personality } from './personality.ts';
@@ -62,6 +63,7 @@ const upbeat: Emotion[] = ['joy', 'excitement', 'pride', 'relief'];
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 
 export type Plan = {
+  psyche?: Psyche;
   rapport?: Rapport;
   voiceStyle?: string;
   primary: Emotion;

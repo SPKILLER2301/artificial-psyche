@@ -1,4 +1,4 @@
-# Kiến trúc Mây 0.3
+# Kiến trúc Mây 0.4
 
 Mây phục vụ một người và một cuộc trò chuyện trên máy cá nhân. Node 24 chạy TypeScript, phục vụ giao diện HTML/CSS/JavaScript và lưu dữ liệu bằng SQLite. Ollama tạo câu trả lời. Đổi model hội thoại vẫn giữ nguyên dữ liệu trên đĩa.
 
@@ -12,7 +12,9 @@ flowchart TD
   P[Tính cách] --> E
   P --> Plan[Chọn cách đáp]
   SQL -->|Cách xưng hô và mức thân thiết| Plan
-  E --> Plan
+  E --> Mood[Tâm trạng nền và động cơ]
+  SQL -->|Tâm trạng trước và sự thoải mái| Mood
+  Mood --> Plan
   Plan --> Chat[Ollama hội thoại]
   SQL -->|Ghi chú và lịch sử liên quan| Chat
   Chat -->|Lời đáp| UI
@@ -28,9 +30,9 @@ flowchart TD
 
 Nếu dự định là dừng, chat thông thường lọc một số lời mời hỏi thêm ở cuối câu trả lời như “Anh có muốn kể thêm không?”. Bộ lọc chỉ xét phần sau một câu đã hoàn thành và bỏ qua một số yêu cầu viết, dịch hoặc trích dẫn. Đây là quy tắc theo cụm từ, có thể bỏ sót hoặc nhận nhầm.
 
-Trong chế độ Anh / em, Mây đặt chỉ dẫn cho lượt hiện tại cạnh tin nhắn mới nhất khi gửi cho model chat. Một số chỉ dẫn có câu ví dụ. Nếu model vừa dùng nguyên câu đó trong ngữ cảnh gần nhất, Mây bỏ ví dụ ở lần sau. Chỉ dẫn không thay đổi nội dung tin gốc lưu trong lịch sử.
+Trong chế độ Anh / em, Mây đặt chỉ dẫn cho lượt hiện tại cạnh tin nhắn mới nhất khi gửi cho model chat. Mây mô tả mục đích, giọng và giới hạn của lời đáp, không kèm lời thoại mẫu để chép lại. Chỉ dẫn không thay đổi nội dung tin gốc lưu trong lịch sử.
 
-Với tin trò chuyện thường ngày dài tối đa 200 ký tự ở chế độ này, Mây kiểm tra bản nháp trước khi hiển thị. Khi kế hoạch là lắng nghe, trấn an, trêu nhẹ hoặc tôn trọng ý muốn, bộ lọc giữ câu đầu kèm thán từ mở đầu nếu có. Nếu phát hiện một số lỗi như hỏi tiếp trái dự định, xưng hô sai hoặc liệt kê máy móc, ứng dụng có thể yêu cầu model chat viết lại tối đa một lần. Bước này không gọi lại nguồn đánh giá. Các bản nháp bị loại không hiện trên giao diện và không lưu vào SQLite. Chế độ **Thử cảm xúc** giữ nguyên văn hai kết quả.
+Với tin trò chuyện thường ngày dài tối đa 200 ký tự ở chế độ này, Mây kiểm tra bản nháp trước khi hiển thị. Khi kế hoạch là lắng nghe, trấn an, trêu nhẹ hoặc tôn trọng ý muốn, bộ lọc giữ câu đầu kèm thán từ mở đầu nếu có. Với các lời đáp ngắn khác không cần hỏi thêm, Mây giữ tối đa hai câu chính, trừ khi kế hoạch là trả lời trực tiếp. Nếu phát hiện một số lỗi như hỏi tiếp trái dự định, nhầm vai khi trêu, tả động tác hoặc liệt kê máy móc, ứng dụng có thể yêu cầu model chat viết lại tối đa một lần. Khi trêu sau lời từ chối, lần viết lại bỏ các cặp tin gần đây để hạn chế nhầm vai. Nếu vẫn phát hiện lời nài kể tiếp, ứng dụng báo lỗi và bỏ lượt. Bộ lọc dựa vào cụm từ nên có thể nhận nhầm. Bước này không gọi lại nguồn đánh giá. Các bản nháp bị loại không hiện trên giao diện và không lưu vào SQLite. Chế độ **Thử cảm xúc** giữ nguyên văn hai kết quả.
 
 ### Bốn nguồn đánh giá
 
@@ -57,6 +59,17 @@ mức mới của chiều được chọn = mức sau khi nghỉ + (1 − mức 
 
 Hệ số rõ nghĩa là 0,5 khi mơ hồ và 1 khi rõ nghĩa. Với độ nhạy mặc định 0,76, niềm vui ở nền 0,08 nhận điểm 3 rõ nghĩa sẽ tăng lên 0,632. Sau 45 phút nghỉ, mức này còn 0,356. Các chiều khác được nhân với `1 − 0,24 × tác động`. Khi phản ứng mới là bình yên, hệ số 0,24 tăng lên 0,55.
 
+## Từ cảm xúc tới hành vi
+
+Sau khi có kế hoạch ban đầu, `decide` trong `src/psyche.ts` tính `plan.psyche` cho cả hai cách xưng hô. Các bản ghi cũ không có trường này vẫn đọc được.
+
+- `mood` lưu sắc thái âm/dương và năng lượng. Sau mỗi ba giờ nghỉ, khoảng cách tới mức trung tính giảm một nửa. Mỗi lượt làm dịu tâm trạng cũ một chút rồi thêm tác động của sự kiện mới. Chỉ tính sự kiện một lần để chuỗi tin trung tính không khuếch đại cùng một niềm vui.
+- `relationship` lấy mức quen từ `rapport`. Một số cụm từ như “anh tin em” hoặc “em nhớ sai” thay đổi mức tin cậy mô phỏng. Sự thoải mái tăng dần sau tương tác thân thiện và giảm khi có yêu cầu ngừng trêu. Câu lặp liền nhau và yêu cầu soạn văn bản không tăng hai mức này.
+- `motivation` gồm sáu mức độc lập về quan tâm, khám phá, trêu, nêu chính kiến, gợi chuyện và giữ khoảng lặng. Với lời nhắn mở, các mức này có thể đổi hành động. Ví dụ, khi đã quen và thấy thoải mái, Mây có thể chuyển từ đáp ngắn sang gợi chuyện khi anh báo đã xong việc.
+- `behavior` ghi cách đáp, giọng, độ dài và việc có thể hỏi thêm. Mây chuyển quyết định thành chỉ dẫn bằng lời. Khi người dùng muốn dừng hoặc chỉ cần lắng nghe, Mây ưu tiên ý đó. Kế hoạch là dự định, model vẫn có thể diễn đạt sai.
+
+Bảng bên hiển thị kế hoạch tại thời điểm lưu lượt gần nhất. Tâm trạng được tính tiếp khi có tin mới. Lượt thử nghiệm chỉ tính tạm. Các thay đổi được lưu trong cùng bản ghi SQLite với cặp tin đã hoàn thành.
+
 ## Cách trò chuyện và mức thân thiết
 
 `preferences` lưu lựa chọn `classic` (mình / bạn, mặc định) hoặc `tsundere` (anh / em). Trong chế độ Anh / em, `identity` dùng mức thân thiết từ lượt đã lưu gần nhất để hướng dẫn cách xưng hô. `stylePlan` có thể chọn trấn an, trêu nhẹ hoặc gợi chuyện tùy tin nhắn và phản ứng gần nhất. Gợi chuyện chỉ diễn ra trong lời đáp.
@@ -68,9 +81,10 @@ Hệ số rõ nghĩa là 0,5 khi mơ hồ và 1 khi rõ nghĩa. Với độ nh�
 ## Trí nhớ và quyền riêng tư
 
 - `src/store.ts` lưu `data/psyche.sqlite`. Phiên bản lược đồ 2 thêm cột kế hoạch vào `turns` khi mở dữ liệu cũ. Các chiều còn thiếu trong trạng thái năm chiều cũ nhận giá trị nền.
-- Giao diện lấy tối đa 50 lượt gần nhất. Model nhận tối đa sáu cặp tin gần nhất theo ngân sách ký tự ước tính, cùng tối đa tám ghi chú do người dùng nhập. Token thực tế tùy model.
+- Giao diện lấy tối đa 50 lượt gần nhất. Model nhận tối đa sáu cặp tin gần nhất theo ngân sách ký tự ước tính, cùng tối đa tám ghi chú do người dùng lưu. Token thực tế tùy model.
 - Sau khi bỏ qua sáu lượt mới nhất, Mây tìm trong tối đa 200 lượt cũ có thể xét. Với mỗi lượt có kế hoạch, Mây xét 240 ký tự đầu của tin người dùng. Cần ít nhất hai từ có nghĩa trùng nhau. Điểm bằng số từ khác nhau trùng khớp cộng nửa cường độ cảm xúc chính lúc đó. Mây chỉ đưa vào ngữ cảnh tối đa một tin cũ và không dùng câu trả lời trước làm dữ kiện ở bước này.
-- Xóa lịch sử đặt lại cảm xúc, kế hoạch, mức thân thiết và cờ tạm dừng trêu. Cách xưng hô, ghi chú và bộ đếm Jev vẫn còn. Xóa một ghi chú không xóa những chỗ từng đề cập tới nội dung đó trong lịch sử. Bản sao SQLite trong `backups/` không mã hóa, cần giữ riêng tư. Tệp tính cách tùy chỉnh cần sao lưu riêng.
+- `src/memory.ts` có thể trả về `suggestion` trong kết quả cuối của `/api/chat`. Đây là nguyên văn một tin của người dùng có dấu hiệu về sở thích, thú cưng hoặc cột mốc. Bộ lọc cục bộ bỏ qua một số dạng câu hỏi, tin nhạy cảm, ghi chú trùng và sổ đã đầy. Chỉ nút lưu gọi `/api/remember`. Đề xuất không có bảng lưu riêng.
+- Xóa lịch sử đặt lại cảm xúc, tâm trạng, kế hoạch, mức thân thiết và cờ tạm dừng trêu. Cách xưng hô, ghi chú và bộ đếm Jev vẫn còn. Xóa một ghi chú không xóa những chỗ từng đề cập tới nội dung đó trong lịch sử. Bản sao SQLite trong `backups/` không mã hóa, cần giữ riêng tư. Tệp tính cách tùy chỉnh cần sao lưu riêng.
 - Máy chủ chỉ lắng nghe trên `127.0.0.1`, kiểm tra Host, Origin và kiểu JSON. Mây kiểm tra model qua `/api/show`, từ chối cờ model từ xa và tên chứa `cloud`. Chỉ nên dùng máy chủ Ollama cục bộ đáng tin cậy. Ứng dụng không cách ly dữ liệu khỏi các chương trình khác chạy dưới cùng tài khoản.
 
 ## So sánh cách đáp

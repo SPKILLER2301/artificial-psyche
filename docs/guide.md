@@ -2,11 +2,11 @@
 
 [Trang chính](../README.md) · [Cài đặt](setup.md) · [Kiến trúc](architecture.md)
 
-## Nâng cấp lên v0.3.1
+## Nâng cấp lên v0.4.0
 
 1. Dừng Mây bằng Ctrl+C. Nếu đã có `data/psyche.sqlite`, **sao lưu trước khi nâng cấp** bằng `npm run backup` trong thư mục đang dùng. Trên PowerShell có thể dùng `npm.cmd` thay cho `npm`. Chỉ tiếp tục khi bản sao đã qua kiểm tra. Cất file `.sqlite` ở nơi riêng tư ngoài thư mục dự án.
 2. Nếu dùng Git, chạy `git pull --ff-only`. Nếu dùng ZIP, giải nén vào thư mục mới và khôi phục bản sao theo hướng dẫn cuối trang.
-3. Giữ nguyên `.env` nếu đã có. Chạy `npm run doctor` rồi `npm start`. Mây chuyển dữ liệu v0.1 sang **schema 2**, giữ nguyên schema 2 của v0.2 và thêm bảng lưu cách trò chuyện. Tải lại trang và kiểm tra ghi chú cùng tin nhắn gần nhất.
+3. Giữ nguyên `.env` nếu đã có. Chạy `npm run doctor` rồi `npm start`. Mây chuyển dữ liệu v0.1 sang **schema 2**, giữ nguyên schema 2 của v0.2 và v0.3. Tâm trạng nền bắt đầu từ lượt đầu tiên của v0.4, mức thân thiết đã lưu từ v0.3 vẫn còn. Tải lại trang và kiểm tra ghi chú cùng tin nhắn gần nhất.
 
 Muốn quay lại v0.1, hãy dùng bản sao trước khi nâng cấp trong thư mục v0.1 riêng. V0.1 không đọc được schema 2. Bản sao cũ không có các tin nhắn mới sau nâng cấp.
 
@@ -15,7 +15,7 @@ Muốn quay lại v0.1, hãy dùng bản sao trước khi nâng cấp trong thư
 - Nhập tối đa 1.500 ký tự. Enter gửi tin, Shift+Enter xuống dòng. Các gợi ý ở trang chào chỉ điền vào ô soạn, bạn có thể sửa trước khi gửi.
 - Mây thường hiển thị câu trả lời từng phần sau bước đánh giá cảm xúc. Lượt đầu có thể mất thời gian nạp model. Máy chủ chỉ lưu cả lượt khi Ollama báo đã kết thúc. Nếu kết nối đứt, tải lại trang để kiểm tra trước khi gửi lại. Khi chạm giới hạn độ dài, phần đã nhận vẫn được lưu và bạn có thể nhắn “Nói tiếp nhé”.
 - Nhấn **Dừng** trong ô soạn để hủy lượt đang chạy. Khi ứng dụng báo đã dừng, câu bạn nhập trở về ô soạn và phần trả lời dở dang biến mất. Lịch sử, cảm xúc và mức thân thiết giữ nguyên. Lượt đã lưu xong trước khi lệnh dừng đến vẫn được giữ. Nếu dùng Jev, yêu cầu đã gửi có thể tính phí và lượt đã dành sẵn vẫn tính vào hạn mức.
-- Mở bảng ở góc trên bên phải để xem 4 cảm xúc nổi bật nhất, chọn **Xem thêm cảm xúc** để xem đủ 17. Các mức giảm dần về nền theo thời gian và được tính lại khi tải dữ liệu. Mục **Xu hướng phản ứng** cho biết cách hệ thống dự định trả lời ở lượt gần nhất.
+- Mở bảng ở góc trên bên phải để xem 4 cảm xúc nổi bật nhất, chọn **Xem thêm cảm xúc** để xem đủ 17. Các mức giảm dần về nền theo thời gian và được tính lại khi tải dữ liệu. Sau khi gửi một tin mới, mở **Tâm trạng và động cơ mô phỏng** dưới dự định lượt trước. Bạn có thể xem giọng điệu, độ dài, ý định hỏi thêm và những yếu tố ảnh hưởng tới lựa chọn đó.
 
 Các mức phần trăm biểu thị cường độ mô phỏng của Mây. Chúng có thể cùng cao, không cần cộng thành 100% và không đo tâm trạng của bạn. Mây không tự huấn luyện từ các lượt trò chuyện.
 
@@ -41,9 +41,15 @@ Mây bắt đầu là bạn đồng hành ở mức **Mới quen**. Trong chế 
 - **Đã quen** sau 3 lượt thân thiện. Mây có thể gọi “anh này” hoặc lược bớt đại từ.
 - **Thân thiết** sau ít nhất 9 lượt thân thiện trên ít nhất 3 ngày khác nhau theo giờ UTC. Khi cả hai đang đùa, Mây có thể gọi “ông anh”.
 
-Nghỉ trò chuyện hoặc chuyển sang Mình / bạn vẫn giữ mức đã đạt. Mức thân thiết chỉ điều chỉnh cách nói, không tự chuyển quan hệ sang yêu đương. **Xóa trò chuyện** đặt lại mức thân thiết và yêu cầu dừng trêu, vẫn giữ cách xưng hô đã chọn và các ghi chú.
+Nghỉ trò chuyện hoặc chuyển sang Mình / bạn vẫn giữ mức đã đạt. Mức thân thiết chỉ điều chỉnh cách nói, không tự chuyển quan hệ sang yêu đương. **Xóa trò chuyện** đặt lại tâm trạng nền, độ tin cậy, sự thoải mái, mức thân thiết và yêu cầu dừng trêu, vẫn giữ cách xưng hô đã chọn và các ghi chú.
 
 Để thử model đang dùng trong một lượt riêng, chạy `npm run smoke -- --tsundere`. Bài thử dùng cơ sở dữ liệu tạm trong RAM và không gọi Jev. Xem [cấu hình Nocta và Tev1](models.md#nocta) nếu muốn tách model đánh giá và model trò chuyện.
+
+### Quan sát tâm trạng qua nhiều lượt
+
+Thử báo một tin vui rồi nhắn “Anh về rồi.”. So sánh với lúc nhắn câu đó sau một ngày không vui. Cảm xúc gần nhất có thể thay đổi nhanh, còn tâm trạng nền dịu dần trong vài giờ. Khi đã quen và thoải mái, Mây có thể tự gợi chuyện lúc nghe “Xong việc rồi.”. Nếu anh chỉ muốn được lắng nghe, yêu cầu đó được ưu tiên.
+
+Các tỷ lệ mô phỏng mô tả cách ứng dụng chọn lời đáp. Chúng độc lập với nhau, không đo giá trị của người dùng hay cảm xúc thật. Model có thể diễn đạt khác dự định. Nghỉ trò chuyện không làm giảm mức thân thiết.
 
 ## So sánh hai cách trả lời
 
@@ -83,6 +89,8 @@ Khởi động lại Mây và tải lại trang sau khi sửa. Nếu cấu hình
 
 Để gợi lại chuyện cũ, hãy dùng hai từ khóa cụ thể như “đàn guitar”. Mây bỏ qua 6 lượt mới nhất, xét tối đa 200 lượt liền trước đó và bỏ qua các lượt từ v0.1 vì chúng thiếu kế hoạch trả lời. Nếu ít nhất hai từ khóa khác nhau trùng khớp, Mây có thể gửi tối đa 240 ký tự đầu của một tin **do bạn viết** cho model. Cách tìm này có thể bỏ sót từ đồng nghĩa hoặc chữ viết không dấu.
 
+Khi bạn gửi một câu ngắn như “Anh thích tự tập đàn piano.”, “Mèo của anh tên Bắp.” hoặc “Hôm nay mình đã tốt nghiệp!”, Mây có thể đề xuất ghi nhớ nguyên văn. Đọc lại rồi chọn **Lưu ký ức** hoặc **Bỏ qua**. Gợi ý chỉ hiện tạm thời sau lượt vừa gửi. Tải lại trang sẽ bỏ gợi ý. Tin gốc vẫn nằm trong lịch sử dù bạn bỏ qua. Mây dùng một số mẫu tiếng Việt trên máy, có thể nhận nhầm hoặc bỏ sót. Không gửi thông tin bí mật.
+
 Để giữ sở thích qua nhiều lần trò chuyện, nhấn **+** trong mục **Ký ức**, nhập “Mình thích câu trả lời ngắn, có ví dụ” và chọn **Lưu ký ức**. Muốn sửa thì xóa ghi chú cũ và thêm lại. Chỉ nói “hãy nhớ” trong cuộc trò chuyện sẽ không tự tạo ghi chú.
 
 Xóa ghi chú không xóa các tin nhắn từng nhắc đến nó. Khi cần quên một thông tin, hãy kiểm tra cả lịch sử và các bản sao lưu. Không dùng ghi chú để lưu mật khẩu hay khóa API.
@@ -104,7 +112,7 @@ npm run backup
 
 Lệnh dùng API sao lưu của SQLite để tạo `backups/psyche-<thời điểm>.sqlite`, sau đó chạy `PRAGMA integrity_check`. File chứa toàn bộ lịch sử, cảm xúc, kế hoạch trả lời, cách xưng hô, mức thân thiết, ký ức và số lượt Jev. **Chép riêng `data/personality.json` nếu đã tùy chỉnh.** Bản sao không gồm file này, model, `.env` hoặc khóa API. **Bản sao chưa mã hóa.** Dùng ổ đĩa mã hóa khi di chuyển và giữ bản gốc đến khi kiểm tra xong.
 
-Mây v0.3 đọc được bản sao schema 1 và 2.
+Mây v0.4 đọc được bản sao schema 1 và 2.
 
 1. Cài Node, Ollama và model, giải nén mã nguồn. Dừng mọi tiến trình Mây trước khi chép file.
 2. Nếu có thư mục `data`, sao lưu dữ liệu hiện tại trước. Dùng một thư mục dự án mới để tránh ghi đè.
