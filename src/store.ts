@@ -58,11 +58,12 @@ export class Store {
     `);
   }
 
-  messages(forModel = false): Message[] {
+  messages(forModel = false, includeFlirt = false): Message[] {
     const filter = forModel ? 'WHERE excluded=0' : '';
     const now = Date.now();
     const dormant = new Set(forModel ? this.experiences().filter(m=>strength(m,now)<0.15).map(m=>normalize(m.text)) : []);
-    return this.db.prepare(`SELECT prompt,reply FROM turns ${filter} ORDER BY id DESC LIMIT 50`).all()
+    return this.db.prepare(`SELECT prompt,reply,plan FROM turns ${filter} ORDER BY id DESC LIMIT 50`).all()
+      .filter(row=>!forModel || includeFlirt || !row.plan || JSON.parse(String(row.plan)).character?.situation!=='Tán tỉnh nhẹ')
       .filter(row=>!dormant.size || (!dormant.has(normalize(String(row.prompt))) && !dormant.has(normalize(String(row.reply)))))
       .reverse().flatMap(row => [
         { role: 'user', content: String(row.prompt) },
@@ -103,6 +104,7 @@ export class Store {
     for (const row of rows) {
       if (!row.plan || managed.has(normalize(String(row.prompt)))) continue;
       const plan: Plan = JSON.parse(String(row.plan));
+      if (plan.character?.situation==='Tán tỉnh nhẹ') continue;
       const prompt = String(row.prompt).slice(0, 240);
       const overlap = [...tokens(prompt)].filter(word => search.has(word)).length;
       const score = overlap + plan.intensity * 0.5;

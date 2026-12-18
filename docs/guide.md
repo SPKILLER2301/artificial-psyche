@@ -2,13 +2,23 @@
 
 [Trang chính](../README.md) · [Cài đặt](setup.md) · [Kiến trúc](architecture.md)
 
-## Nâng cấp lên v0.6.0
+## Nâng cấp lên v0.7.0
 
 1. Dừng Mây bằng Ctrl+C. Nếu đã có `data/psyche.sqlite`, **sao lưu trước khi nâng cấp** bằng `npm run backup` trong thư mục đang dùng. Trên PowerShell có thể dùng `npm.cmd` thay cho `npm`. Chỉ tiếp tục khi bản sao đã qua kiểm tra. Cất file `.sqlite` ở nơi riêng tư ngoài thư mục dự án.
 2. Nếu dùng Git, chạy `git pull --ff-only`. Nếu dùng ZIP, giải nén vào thư mục mới và khôi phục bản sao theo hướng dẫn cuối trang.
-3. Giữ nguyên `.env` nếu đã có. Chạy `npm run doctor` rồi `npm start`. Mây tự chuyển dữ liệu v0.1–v0.4 sang **schema 3**. Lịch sử, ghi chú cũ và các trạng thái đã lưu vẫn còn. Từ v0.5 lên v0.6 giữ nguyên cả sổ trải nghiệm và lược đồ 3. Tải lại trang và kiểm tra ghi chú cùng tin nhắn gần nhất.
+3. Giữ nguyên `.env` nếu đã có. Chạy `npm run doctor` rồi `npm start`. Mây tự chuyển dữ liệu v0.1–v0.4 sang **schema 3**. Lịch sử, ghi chú cũ và các trạng thái đã lưu vẫn còn. Từ v0.5 hoặc v0.6 lên v0.7 giữ nguyên cả sổ trải nghiệm và lược đồ 3. Tải lại trang và kiểm tra ghi chú cùng tin nhắn gần nhất.
 
 Muốn quay lại bản cũ, hãy dùng bản sao trước khi nâng cấp trong thư mục riêng. Các phiên bản trước v0.5 không đọc được schema 3. Bản sao cũ không có các tin nhắn mới sau nâng cấp.
+
+<a id="flirt"></a>
+## Đùa hai nghĩa trong chế độ Anh / em
+
+Mây có hình tượng nữ 20 tuổi. Mặc định tắt tán tỉnh. Nếu đủ 18 tuổi, chọn **Mây · Anh / em** ở bảng bên rồi đánh dấu **Tôi đủ 18 tuổi và muốn Mây tán tỉnh nhẹ**. Trên điện thoại bấm biểu tượng mở bảng ở góc phải. Xác nhận chỉ có hiệu lực trong tab vừa bật. Tải lại trang, chọn lại giọng, xóa trò chuyện, bật từ tab khác hoặc khởi động lại máy chủ sẽ làm mất hiệu lực.
+
+- Thử “Em thả thính anh đi :))” hoặc “Anh muốn ôm em”. Xem **Dự định lượt trước** để biết Mây chọn đùa hai nghĩa hay đáp kín đáo. Tính cách, cảm xúc, yêu cầu dừng trêu và một số dấu hiệu tuổi nhỏ có thể khiến Mây giữ giọng bạn bè.
+- Nhắn “Hôm nay anh hơi mệt, chỉ muốn ngồi yên”. Mây ưu tiên lắng nghe. Một lời mời mới phù hợp mới có thể kích hoạt lại cách đáp tinh nghịch.
+- Để tắt hẳn, bỏ chọn hoặc nhắn “Dừng lại”, “Đừng thả thính nữa”. Kiểm tra ô đã bỏ chọn. Lượt tán tỉnh đã đánh dấu vẫn hiển thị trong lịch sử nhưng được loại khỏi ngữ cảnh chat khi tắt. Lệnh dừng dạng tự nhiên được nhận diện bằng mẫu từ, nên dùng ô chọn nếu Mây hiểu sai.
+- [Chọn dữ liệu học và giới hạn hài đen](learning.md) và [tra cứu trích đoạn có nguồn](internet.md) là hai chức năng riêng. Bật tán tỉnh không bật thu thập dữ liệu.
 
 ## Dùng hằng ngày
 
@@ -147,7 +157,7 @@ Model mới có thể diễn đạt khác. Để quay lại, đổi tên về mo
 npm run backup
 ```
 
-Lệnh dùng API sao lưu của SQLite để tạo `backups/psyche-<thời điểm>.sqlite`, sau đó chạy `PRAGMA integrity_check`. File chứa toàn bộ lịch sử, cảm xúc, kế hoạch trả lời, cách xưng hô, mức thân thiết, ký ức và số lượt Jev. **Chép riêng `data/personality.json` nếu đã tùy chỉnh.** Bản sao không gồm file này, model, `.env` hoặc khóa API. **Bản sao chưa mã hóa.** Dùng ổ đĩa mã hóa khi di chuyển và giữ bản gốc đến khi kiểm tra xong.
+Lệnh dùng API sao lưu của SQLite để tạo `backups/psyche-<thời điểm>.sqlite`, sau đó chạy `PRAGMA integrity_check`. File chứa toàn bộ lịch sử, cảm xúc, kế hoạch trả lời, cách xưng hô, mức thân thiết, ký ức và số lượt Jev. **Chép riêng `data/personality.json` và `data/learning-policy.json` nếu đã tùy chỉnh.** Bản sao không gồm file này, model, `.env` hoặc khóa API. **Bản sao chưa mã hóa.** Dùng ổ đĩa mã hóa khi di chuyển và giữ bản gốc đến khi kiểm tra xong.
 
 Mây v0.6 đọc được bản sao schema 1, 2 và 3. Bản sao mới chứa cả sổ trải nghiệm, chỉ mục và tùy chọn tự lưu.
 
@@ -163,6 +173,6 @@ New-Item -ItemType Directory -Path .\data -ErrorAction Stop
 Copy-Item -LiteralPath $source -Destination .\data\psyche.sqlite -ErrorAction Stop
 ```
 
-4. Chép lại `data/personality.json` nếu có và tạo `.env` mới nếu cần. Chạy `npm run doctor` rồi `npm start`. Đối chiếu các ghi chú, tính cách và lượt chat gần nhất trước khi dọn máy cũ.
+4. Chép lại `data/personality.json` và `data/learning-policy.json` nếu có và tạo `.env` mới nếu cần. Chạy `npm run doctor` rồi `npm start`. Đối chiếu các ghi chú, tính cách và lượt chat gần nhất trước khi dọn máy cũ.
 
 Không chạy hai bản máy chủ chung một file SQLite. Không đồng bộ nóng thư mục `data` bằng phần mềm đồng bộ đám mây. Sao lưu ra file riêng trước khi di chuyển.

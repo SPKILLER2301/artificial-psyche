@@ -1,8 +1,16 @@
-# Để Mây tự tìm hiểu trên Internet
+# Tra cứu có nguồn và hướng phát triển
 
-Đây là thiết kế cho giai đoạn sau v0.6. Hiện Mây không tự duyệt web, chạy tác vụ thu thập hay cập nhật trọng số. Mặc định Ollama chạy trên máy. Jev là tùy chọn riêng có gửi tin hiện tại ra ngoài.
+## Đang dùng được ở v0.7
 
-## Ba việc khác nhau
+Bấm **Tra cứu** cạnh tiêu đề trò chuyện, nhập từ khóa công khai như “piano” rồi bấm **Tìm**. Máy chủ gửi từ khóa tới API của Wikipedia tiếng Việt và hiển thị tối đa ba trích đoạn có liên kết cùng giờ truy cập. Mở tên bài để xem tác giả, lịch sử sửa đổi, giấy phép và nguồn dẫn. Đây là trích đoạn do Wikipedia cung cấp. Hãy kiểm tra nguồn gốc trước khi tin một thông tin quan trọng.
+
+Chỉ bấm Tìm khi bạn muốn gửi truy vấn. Wikipedia có thể thấy từ khóa và địa chỉ IP. Không đính kèm lịch sử, ghi chú hay thông tin Ollama. Chỉ gọi một địa chỉ HTTPS cố định, chặn chuyển hướng, giới hạn 9 giây và 128 KiB. Giao diện hiển thị văn bản thuần. Đóng hộp thoại để xóa kết quả khỏi giao diện. Khi mất mạng, chat Ollama vẫn dùng được. Jev là lựa chọn riêng có gửi tin nhắn hiện tại ra ngoài.
+
+Kết quả không tự chuyển vào model, sổ cá nhân hay [danh sách duyệt dữ liệu](learning.md). Mây chưa tự chọn từ khóa, thu thập nền hoặc cập nhật trọng số.
+
+## Thiết kế cho các bản sau
+
+### Ba việc khác nhau
 
 | Anh muốn Mây làm gì? | Cách thực hiện | Cách sửa khi sai |
 |---|---|---|

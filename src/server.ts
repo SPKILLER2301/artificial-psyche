@@ -1,3 +1,5 @@
+import { lookup, validQuery } from './wiki.ts';
+import { stopFlirting } from './play.ts';
 import { randomUUID } from 'node:crypto';
 import { capacity, preferences, strength, type Candidate } from './learning.ts';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
@@ -37,6 +39,8 @@ async function body(req: IncomingMessage): Promise<Record<string, unknown> | und
 
 export function createApp(config: Config, store: Store) {
   let busy = false;
+  // This token goes only to the tab that opted in. Never persist it in SQLite.
+  let consent: string | undefined;
   let pending: {token: string; entry: Candidate} | undefined;
   let active: { id: string; controller: AbortController } | undefined;
   return createServer(async (req, res) => {
@@ -93,7 +97,7 @@ export function createApp(config: Config, store: Store) {
     let ownsLock = false;
     try {
       if (req.method === 'GET' && route === '/api/state') return state();
-      if (req.method !== 'POST' || !['/api/chat','/api/cancel','/api/compare','/api/voice','/api/remember','/api/forget','/api/clear','/api/learn','/api/automatic','/api/edit'].includes(route)) {
+      if (req.method !== 'POST' || !['/api/flirt','/api/wiki','/api/chat','/api/cancel','/api/compare','/api/voice','/api/remember','/api/forget','/api/clear','/api/learn','/api/automatic','/api/edit'].includes(route)) {
         return fail(404, 'Không tìm thấy.');
       }
       const data = await body(req);
@@ -108,23 +112,41 @@ export function createApp(config: Config, store: Store) {
       if (busy) return fail(409, 'Mây đang xử lý một lượt khác. Hãy thử lại sau.');
       busy = ownsLock = true;
       const text = typeof data.text === 'string' ? data.text.trim() : '';
+      const flirt = !!consent && data.consent===consent && store.voice()==='tsundere';
       switch (route) {
+        case '/api/wiki':
+          if (data.confirmed!==true || !validQuery(text)) return fail(400,'Chỉ nhập từ khóa công khai, tối đa 80 ký tự. Bỏ địa chỉ, liên kết và số điện thoại.');
+          try {
+            return json(res,200,await lookup(text,controller.signal));
+          } catch {
+            return fail(502,'Chưa đọc được Wikipedia. Kiểm tra kết nối hoặc thử lại sau.');
+          }
+        case '/api/flirt':
+          if (typeof data.enabled!=='boolean' || (data.enabled && (data.adult!==true || store.voice()!=='tsundere'))) {
+            return fail(400,'Cần chọn Anh / em và xác nhận đủ 18 tuổi.');
+          }
+          consent = data.enabled ? randomUUID() : undefined;
+          return json(res,200,{consent});
         case '/api/voice':
           if (data.voice !== 'classic' && data.voice !== 'tsundere') return fail(400, 'Cách trò chuyện không hợp lệ.');
           store.setVoice(data.voice);
+          consent = undefined;
           break;
         case '/api/compare':
           if (!text || text.length > 1500 || !isVector(data.emotions, decay())
             || !isVector(data.personality, config.personality)) {
             return fail(400, 'Kiểm tra tin nhắn, cảm xúc và tính cách.');
           }
-          return json(res, 200, await compare(store, config, text, data.emotions, data.personality, controller.signal));
+          return json(res, 200, await compare(store, config, text, data.emotions, data.personality, controller.signal, flirt));
         case '/api/chat':
           // A tab opened before Jev was enabled must first display its privacy notice.
           if (config.provider === 'jev' && data.provider !== 'jev') {
             return fail(409, 'Cấu hình đã đổi sang Jev. Tải lại trang để xem thay đổi trước khi gửi.');
           }
           if (!text || text.length > 1500) return fail(400, 'Nhập từ 1 đến 1.500 ký tự.');
+          if (stopFlirting(text)) consent = undefined;
+          const allowFlirt = flirt && !!consent;
+          res.setHeader('X-Flirt-Active',String(allowFlirt));
           if (typeof data.turnId === 'string' && data.turnId.length > 0 && data.turnId.length <= 64) {
             active = { id: data.turnId, controller };
           }
@@ -132,13 +154,13 @@ export function createApp(config: Config, store: Store) {
             res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8' });
             res.flushHeaders();
             const notice = await chat(store, config, text, {
-              signal: controller.signal, propose,
+              signal: controller.signal, flirt:allowFlirt, propose,
               delta: delta => { res.write(JSON.stringify({delta}) + '\n'); },
             });
             res.end(JSON.stringify({state: snapshot(notice, true)}) + '\n');
             return;
           }
-          return json(res, 200, snapshot(await chat(store, config, text, { signal: controller.signal, propose }), true));
+          return json(res, 200, snapshot(await chat(store, config, text, { signal: controller.signal, flirt:allowFlirt, propose }), true));
         case '/api/automatic':
           if (typeof data.enabled !== 'boolean') return fail(400,'Tùy chọn không hợp lệ.');
           store.setAutomatic(data.enabled);
@@ -161,6 +183,7 @@ export function createApp(config: Config, store: Store) {
           }
           break;
         case '/api/clear':
+          consent = undefined;
           store.clear();
           break;
       }

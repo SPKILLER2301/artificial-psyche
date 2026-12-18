@@ -197,13 +197,13 @@ summary:hover { text-decoration:underline }
   white-space:nowrap; border:1px solid #bed3ca; border-radius:20px;
   padding:6px 15px; color:var(--teal); font-weight:500;
 }
-#lab {
+#lab,#wiki {
   background:var(--paper); color:var(--ink); width:min(920px,94vw);
   max-height:91dvh; padding:0; border:0; border-radius:24px;
   box-shadow:0 20px 90px #10211c30; overscroll-behavior:contain;
   --space:clamp(18px,3vw,32px);
 }
-#lab::backdrop { background:#11292373 }
+#lab::backdrop,#wiki::backdrop { background:#11292373 }
 .lab-heading {
   display:flex; justify-content:space-between; align-items:center;
   position:sticky; top:0; z-index:2; background:var(--paper);
@@ -287,3 +287,24 @@ summary:hover { text-decoration:underline }
 #entries strong { font-size:12px; color:var(--teal); font-weight:600 }
 #entries details { margin:4px 0 0; font-size:13px }
 #entries summary { font-size:12px }
+
+#lookup { color:var(--teal); margin-left:auto; font-size:13px; padding:0 8px }
+#lookup svg { width:16px }
+#flirt-option { padding:10px 12px; background:#eaf1eb; border-radius:12px }
+#flirt-option label { font-size:13px; cursor:pointer }
+#flirt { accent-color:var(--teal); vertical-align:middle }
+#flirt-option small,#wiki small { display:block; margin-top:5px; color:var(--muted) }
+#wiki { width:min(560px,94vw) }
+#wiki-title { font:normal 25px var(--serif) }
+.wiki-body { padding:6px var(--space) var(--space); font-size:14px; overflow-wrap:anywhere }
+#wiki-form { display:flex; gap:10px; margin:18px 0 12px }
+#keyword { min-width:0; flex:1; font:inherit; border:1px solid var(--line); padding:10px; border-radius:10px }
+#find { background:var(--teal); color:white; padding:0 22px }
+#wiki-status { color:var(--muted); font-size:13px }
+#sources a { display:block; margin:14px 0 5px; color:var(--teal); font:normal 20px var(--serif) }
+#sources:not(:empty) { padding-bottom:16px; margin-bottom:12px; border-bottom:1px solid var(--line) }
+@media(max-width:470px) {
+  #lookup svg,#clear svg { display:none }
+  #lookup,#clear { padding:0 4px; white-space:nowrap }
+  .chathead { flex-wrap:wrap }
+}

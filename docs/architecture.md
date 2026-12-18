@@ -1,4 +1,4 @@
-# Kiến trúc Mây 0.6
+# Kiến trúc Mây 0.7
 
 Mây phục vụ một người và một cuộc trò chuyện trên máy cá nhân. Node 24 chạy TypeScript, phục vụ giao diện HTML/CSS/JavaScript và lưu dữ liệu bằng SQLite. Ollama tạo câu trả lời. Đổi model hội thoại vẫn giữ nguyên dữ liệu trên đĩa.
 
@@ -125,3 +125,11 @@ Trong lượt có `plan.character`, hướng dẫn nằm trong tin hệ thống.
 | POST | `/api/clear` | `{}` để xóa các lượt trò chuyện |
 
 Các yêu cầu POST dùng JSON. Khi máy chủ bận, chỉ yêu cầu hủy đúng lượt được đi tiếp. `AbortController` ngắt yêu cầu đang chờ và máy chủ kiểm tra tín hiệu lần cuối trước khi lưu SQLite. Mỗi tab tạo một UUID mới cho từng lượt chat. Với `stream: true`, mỗi dòng NDJSON mang một đoạn `delta`, rồi kết thúc bằng `state` hoặc `error`. Giao diện cần đọc dòng cuối ngay cả khi HTTP đã trả 200.
+
+## Phạm vi dữ liệu ở v0.7
+
+Máy chủ phát mã tạm cho tab đã bật chế độ tán tỉnh sau khi xác nhận 18+. Đổi giọng, xóa lịch sử, tắt lựa chọn hoặc một tin dừng được nhận diện sẽ hủy mã. Khi nhận tin dừng, máy chủ hủy mã trước lúc gọi Ollama, kể cả khi lượt đó bị lỗi. Mã không nằm trong SQLite hay `/api/state`. Các tab vẫn dùng chung lịch sử trên máy.
+
+`src/play.ts` xét lời mời, lời từ chối và một số dấu hiệu cần ưu tiên lắng nghe. `src/character.ts` xét thêm động cơ, sở thích trêu đùa và tính cách. Với kế hoạch **Tán tỉnh nhẹ** hoặc **Hài đen**, prompt viết câu trả lời chỉ có hướng dẫn ngắn và tin hiện tại. Bước này không gọi embedding. Các lượt đã đánh dấu tán tỉnh bị loại khỏi tìm kiếm tin cũ và khỏi cửa sổ chat thông thường. Quy tắc chỉ điều khiển cách tạo prompt. Kết quả vẫn phụ thuộc model.
+
+`src/policy.ts` lọc trước bước rút ký ức. `src/curate.ts` dùng chung cấu hình và chạy riêng từ terminal. [Tra cứu](internet.md) chỉ gọi `/api/wiki` sau thao tác Tìm, độc lập với các bước tạo prompt và lưu lượt.

@@ -1,3 +1,4 @@
+import { playRequest, rejectsBanter } from './play.ts';
 import type { Plan } from './emotion.ts';
 import type { Personality } from './personality.ts';
 import type { Psyche } from './psyche.ts';
@@ -56,7 +57,7 @@ function topic(history: Message[], words: string, previous: Plan | null, initiat
 
 type Tone = Psyche['behavior']['tone'];
 export function express(plan: Plan, text: string, p: Personality, previous: Plan | null,
-  history: Message[], fewer = false, saved: string[] = []) {
+  history: Message[], fewer = false, saved: string[] = [], flirt = false, darkLevel = 0) {
   const state = plan.psyche!;
   const words = fold(text);
   if (isWritingRequest(text) || plan.action==='Chỉ lắng nghe' || plan.action==='Tôn trọng ý muốn'
@@ -87,6 +88,40 @@ export function express(plan: Plan, text: string, p: Personality, previous: Plan
     plan.voiceStyle = 'Nhắn riêng như bạn bè, giọng ' + tone + '. Chỉ một hai câu ngắn, không tả động tác hay chào xã giao.'
       + (tease ? '' : ' Không trêu.') + (p.honesty>=0.55 ? ' Tránh khen suông và đoán bừa.' : '');
     plan.instruction = instruction + (ask ? ' Đặt một câu hỏi ngắn.' : ' Không hỏi thêm.');
+  }
+  if (rejectsBanter(text)) {
+    choose('Dừng trêu','Tôn trọng giới hạn','điềm đạm','Xác nhận ngắn gọn là em dừng ngay. Không trêu, không phân trần.','Tôn trọng ý muốn');
+    return;
+  }
+  const play = tease && playRequest(text,flirt);
+  if (play==='flirt') {
+    const bold = !reserved || /tha thinh|tan tinh|hai nghia|flirt/.test(words);
+    const cues = [
+      'Lấy cớ đọc chữ nhỏ để rủ anh ghé sát hơn, rồi vờ vô tội.',
+      'Trêu rằng anh làm em nóng mặt mà còn đổ tại thời tiết.',
+      'Bắt đền anh vì một tin nhắn mà em cứ nghĩ đến chuyện được hôn.',
+    ];
+    const offset = history.filter(m=>m.role==='user' && playRequest(m.content,true)==='flirt').length;
+    const cue = /om em/.test(words) ? 'Vờ quy định một cái ôm thật ngắn rồi lén kéo dài thời hạn.'
+      : /hon em/.test(words) ? 'Trêu anh rằng một nụ hôn là tiền lãi, còn vốn thì để mai.'
+      : /nho em/.test(words) ? 'Anh nhớ em. Em vờ chê anh sến rồi lỡ để lộ là em cũng nhớ anh.'
+      : cues[offset % cues.length]!;
+    choose('Tán tỉnh nhẹ',bold ? 'Đùa hai nghĩa' : 'Ngại mà thích','tinh nghịch',
+      'Cả hai đều trưởng thành. Nhắn thẳng cho anh một câu tán tỉnh dưới 24 từ, '
+      + (bold ? 'hơi táo bạo, chơi chữ hai nghĩa. ' : 'hơi bướng, ngượng mà thích. ')
+      + cue + ' Xưng em. Không nhắc từ thả thính, không tả cảnh, không trần trụi hay gây áp lực.', 'Trêu nhẹ');
+    plan.voiceStyle = 'Nhắn như cô gái hơi bướng đang thích anh. Nói tự nhiên, gợi ý tinh nghịch, bỏ lời dẫn và tả hành động.';
+    plan.impulses['Tinh nghịch'] = p.playfulness;
+    return;
+  }
+  if (play==='dark' && darkLevel>0) {
+    choose('Hài đen','Châm biếm tình huống','tinh nghịch',
+      (darkLevel===1 ? 'Đùa tự trào nhẹ về vận xui.'
+        : 'Châm biếm chuyện ' + (previous?.character?.situation==='Hài đen'
+          ? 'ma cà rồng đi khám thiếu máu nhưng lại sợ kim tiêm.' : 'con ma xin nghỉ làm mà sếp vẫn đòi giấy báo tử.'))
+      + ' Kể luôn một câu có cú bẻ lái, bỏ lời dẫn và giải thích.'
+      + ' Nhắm vào tình huống hư cấu, tránh nạn nhân, tự hại, kỳ thị và bạo lực đồ họa.', 'Trêu nhẹ');
+    return;
   }
   const spontaneous = drives['Mở chủ đề']>0.68 && previous?.action!=='Gợi chuyện'
     && /^(?:anh )?(?:xong viec roi|cuoi tuan roi|het viec roi)[.! ]*$/.test(words);

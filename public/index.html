@@ -38,6 +38,7 @@
     <main>
       <div class="chathead">
         <h1>Trò chuyện với Mây</h1>
+        <button id="lookup" aria-haspopup="dialog" aria-controls="wiki"><svg aria-hidden="true"><use href="#book"/></svg>Tra cứu</button>
         <button id="clear" disabled><svg aria-hidden="true"><use href="#trash"/></svg>Xóa trò chuyện</button>
       </div>
       <div id="history" tabindex="0" aria-label="Nội dung trò chuyện">
@@ -128,6 +129,10 @@
           <option value="classic">Mây · Mình / bạn</option>
           <option value="tsundere">Mây · Anh / em</option>
         </select>
+        <div id="flirt-option" hidden>
+          <label><input type="checkbox" id="flirt" autocomplete="off" disabled> Tôi đủ 18 tuổi và muốn Mây tán tỉnh nhẹ</label>
+          <small>Chỉ trong tab này. Khi anh hưởng ứng, Mây có thể đùa hai nghĩa. Bỏ chọn hoặc nhắn “Dừng lại” để tắt.</small>
+        </div>
         <div id="voice-error" role="alert"></div>
       </section>
       <section class="notes">
@@ -155,6 +160,22 @@
       <small id="side-model"></small>
     </aside>
   </div>
+  <dialog id="wiki" aria-labelledby="wiki-title">
+    <div class="lab-heading">
+      <h2 id="wiki-title">Tra cứu Wikipedia</h2>
+      <button id="close-wiki" aria-label="Đóng tra cứu"><svg aria-hidden="true"><use href="#x"/></svg></button>
+    </div>
+    <div class="wiki-body">
+      <p id="wiki-help">Bấm Tìm để gửi riêng từ khóa đến Wikipedia tiếng Việt. Trang này có thể thấy địa chỉ IP của bạn. Tránh nhập thông tin riêng tư.</p>
+      <form id="wiki-form">
+        <input id="keyword" type="search" maxlength="80" required autocomplete="off" aria-label="Từ khóa công khai" aria-describedby="wiki-help" placeholder="Ví dụ, dương cầm">
+        <button id="find">Tìm</button>
+      </form>
+      <p id="wiki-status" role="status"></p>
+      <div id="sources"></div>
+      <small>Trích dẫn từ các tác giả Wikipedia (CC BY-SA). Mở tên bài để đọc bản đầy đủ. Ứng dụng không lưu kết quả vào ký ức hoặc dữ liệu học.</small>
+    </div>
+  </dialog>
   <dialog id="lab" aria-labelledby="lab-title" aria-describedby="lab-info">
     <div class="lab-heading">
       <h2 id="lab-title"><svg aria-hidden="true"><use href="#adjust"/></svg>Thử cảm xúc</h2>

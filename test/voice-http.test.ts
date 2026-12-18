@@ -141,3 +141,97 @@ test('learning needs explicit consent, validates stale approvals and separates e
   await post('clear',{});
   assert.equal((await state()).experiences[0].text,b.suggestion);
 });
+
+test('flirt is tab scoped, reversible, and never promoted to a memory',async t=>{
+  const {state,post,prompts,store}=await setup(t);
+  const text='Em thả thính anh đi :))';
+  const optIn = {enabled:true,adult:true};
+  assert.equal((await post('flirt',optIn)).status,400);
+  await post('voice',{voice:'tsundere'});
+  assert.equal((await post('flirt',{enabled:true})).status,400);
+  const {consent}=await (await post('flirt',optIn)).json();
+  assert.ok(consent);
+  assert.ok(!JSON.stringify(await state()).includes(consent));
+  await post('chat',{text});
+  assert.doesNotMatch(prompts.at(-1)!,/Cả hai đều trưởng thành/);
+  const active=await (await post('chat',{text,consent})).json();
+  assert.equal(active.plan.character.situation,'Tán tỉnh nhẹ');
+  assert.match(prompts.at(-1)!,/Cả hai đều trưởng thành/);
+  assert.equal(active.suggestion,undefined);
+  assert.equal(store.messages(true).length,2);
+  assert.equal(store.messages().length,4);
+  const tired=await (await post('chat',{text:'Anh hơi mệt, thả thính anh đi.',consent})).json();
+  assert.notEqual(tired.plan.character?.situation,'Tán tỉnh nhẹ');
+  const stopped=await post('chat',{text:'dung lai',consent});
+  assert.equal(stopped.headers.get('x-flirt-active'),'false');
+  const stale=await (await post('chat',{text,consent})).json();
+  assert.notEqual(stale.plan.character?.situation,'Tán tỉnh nhẹ');
+  const current=await (await post('flirt',optIn)).json();
+  await post('clear',{});
+  const cleared=await post('chat',{text,consent:current.consent});
+  assert.equal(cleared.headers.get('x-flirt-active'),'false');
+});
+
+test('stopping revokes consent before even a failed reply, and age cues block reactivation',async t=>{
+  const {post,network}=await setup(t);
+  await post('voice',{voice:'tsundere'});
+  const enable=async()=> (await (await post('flirt',{adult:true,enabled:true})).json()).consent;
+  const consent=await enable();
+  network.mock.mockImplementationOnce(async()=>new Response('offline',{status:500}));
+  assert.equal((await post('chat',{text:'Đừng tán tỉnh nữa.',consent})).status,502);
+  const text='Thả thính anh đi';
+  assert.equal((await post('chat',{text,consent})).headers.get('x-flirt-active'),'false');
+  await post('chat',{text:'Anh mới 17 tuổi.'});
+  const reply=await (await post('chat',{text,consent:await enable()})).json();
+  assert.notEqual(reply.plan.character?.situation,'Tán tỉnh nhẹ');
+});
+
+test('wiki requires confirmation, sends only keywords and leaves personal state intact',async t=>{
+  const {post,network,state}=await setup(t,'jev');
+  await post('remember',{text:'Mèo tên Bắp'});
+  const before=await state();
+  assert.equal((await post('wiki',{text:'piano'})).status,400);
+  assert.equal(network.mock.callCount(),0);
+  network.mock.mockImplementationOnce(async()=>Response.json({query:{pages:[]}}));
+  assert.equal((await post('wiki',{text:'piano',confirmed:true})).status,200);
+  assert.equal(network.mock.callCount(),1);
+  const [url,options]=network.mock.calls[0]!.arguments;
+  assert.equal(new URL(String(url)).searchParams.get('gsrsearch'),'piano');
+  assert.doesNotMatch(JSON.stringify(options),/Bắp|must-not-send/);
+  assert.deepEqual(await state(),before);
+});
+
+test('excluded topics still receive a reply without proposing or auto-saving a memory',async t=>{
+  const {post,store}=await setup(t);
+  await post('automatic',{enabled:true});
+  for (const text of ['Anh thích lập trình game.','Anh thích chính trị.','Anh thích NSFW.']) {
+    const result=await (await post('chat',{text})).json();
+    assert.equal(result.messages.at(-1).role,'assistant');
+    assert.equal(result.suggestion,undefined);
+  }
+  assert.equal(store.experiences().length,0);
+});
+
+test('an echoed invitation is corrected locally before being shown or stored',async t=>{
+  const {post,network,store}=await setup(t);
+  await post('voice',{voice:'tsundere'});
+  const {consent}=await (await post('flirt',{enabled:true,adult:true})).json();
+  const text='Anh nhớ em quá.';
+  network.mock.mockImplementationOnce(async()=>Response.json({details:{}}));
+  network.mock.mockImplementationOnce(async()=>Response.json({message:{content:text}}),1);
+  const response=await post('chat',{text,consent});
+  assert.equal(response.status,200);
+  assert.equal(network.mock.callCount(),3);
+  assert.equal(store.messages().at(-1)?.content,'Em nghe đây.');
+});
+
+test('dark humor follows the local ceiling, with ordinary support taking precedence',async t=>{
+  const {post,config}=await setup(t);
+  await post('voice',{voice:'tsundere'});
+  const text='Kể anh một dark joke đi.';
+  const planned=async (text:string)=>(await (await post('chat',{text})).json()).plan;
+  assert.equal((await planned(text)).character?.situation,'Hài đen');
+  assert.notEqual((await planned('Anh đang buồn, '+text)).character?.situation,'Hài đen');
+  config.policy.maxDarkHumor=0;
+  assert.notEqual((await planned(text)).character?.situation,'Hài đen');
+});

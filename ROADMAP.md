@@ -49,9 +49,15 @@ Trước khi chọn cấu hình chuẩn cho một dòng máy, đo độ trễ v�
 - [x] Nhận diện một số câu hỏi không dấu, góp ý, sở thích và tình huống gợi chuyện. Có thể đổi chủ đề sau khi người dùng từ chối.
 - [x] Cho phép yêu cầu chạy riêng embedding trên CPU để thử giảm tải GPU.
 
-## Định hướng · Tra cứu và học từ tài liệu
+## 0.7 · Giới hạn trò chuyện, tra cứu và lọc mẫu
 
-Xem [thiết kế Internet và huấn luyện](docs/internet.md). Ưu tiên tìm kiếm có nguồn theo yêu cầu, sau đó bổ sung thư viện tri thức tách biệt, tác vụ tự nghiên cứu có giới hạn và đánh giá adapter trước khi triển khai.
+- [x] Cho người dùng trưởng thành chọn tán tỉnh nhẹ theo tab, ưu tiên lắng nghe và dừng khi được yêu cầu.
+- [x] Trả trích đoạn có liên kết Wikipedia tiếng Việt khi người dùng chủ động tìm.
+- [x] Lọc đề xuất ký ức và [xếp mẫu JSONL chờ duyệt](docs/learning.md) theo chủ đề, quyền sử dụng, giới hạn hài đen và nội dung người lớn.
+
+## Định hướng · Thư viện tri thức và học từ tài liệu
+
+Xem [thiết kế Internet và huấn luyện](docs/internet.md). Tiếp theo là thư viện tri thức tách biệt, tác vụ tự nghiên cứu có giới hạn và đánh giá adapter trước khi triển khai.
 
 ## Tiếp theo · Đo trên nhiều máy
 

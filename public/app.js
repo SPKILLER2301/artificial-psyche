@@ -4,6 +4,8 @@ const byId = id => document.getElementById(id);
 const input = byId('input');
 const side = byId('side');
 const voice = byId('voice');
+const flirt = byId('flirt');
+let consent;
 const familiarity = { new: 'Mới quen', familiar: 'Đã quen', close: 'Thân thiết' };
 const welcomeCopy = [...document.querySelectorAll('[data-tsundere]')].map(element => ({
   element, classic: element.dataset.prompt ?? element.textContent
@@ -64,12 +66,13 @@ mobile.addEventListener('change', () => showSide(!mobile.matches));
 byId('toggle').onclick = () => showSide(side.hidden);
 byId('close').onclick = byId('scrim').onclick = closeSide;
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !side.hidden && !byId('lab').open) closeSide();
+  if (event.key === 'Escape' && !side.hidden && !byId('lab').open && !byId('wiki').open) closeSide();
 });
 
 function controls() {
   const locked = busy || !state;
-  voice.disabled = locked;
+  voice.disabled = flirt.disabled = byId('lookup').disabled = locked;
+  if (!locked) flirt.checked = !!consent;
   byId('submit').disabled = locked || !input.value.trim();
   byId('clear').disabled = locked || !state.messages.length;
   byId('add').disabled = byId('automatic').disabled = locked;
@@ -149,6 +152,8 @@ byId('automatic').onchange = () => request('automatic',{enabled:byId('automatic'
 
 function render() {
   voice.value = state.voice ?? 'classic';
+  byId('flirt-option').hidden = state.voice !== 'tsundere';
+  if (state.voice !== 'tsundere') consent = undefined;
   byId('familiarity').hidden = state.voice !== 'tsundere';
   byId('familiarity').textContent = familiarity[state.familiarity] ?? familiarity.new;
   for (const {element, classic} of welcomeCopy) {
@@ -202,7 +207,8 @@ async function request(action, data) {
   controls();
   const chat = action === 'chat';
   const notes = ['remember','forget','edit','automatic'].includes(action);
-  const changingVoice = action === 'voice';
+  const changingVoice = action === 'voice' || action === 'flirt';
+  if (changingVoice || action==='clear') consent = undefined;
   const error = byId(changingVoice ? 'voice-error' : notes ? 'side-error' : 'error');
   byId('voice-error').textContent = byId('error').textContent = byId('side-error').textContent = '';
   byId('notice').textContent = '';
@@ -223,6 +229,7 @@ async function request(action, data) {
       headers: {'Content-Type':'application/json'},
       body: JSON.stringify(data)
     });
+    if (chat && response.headers.get('X-Flirt-Active')!=='true') consent = undefined;
     const streamed = chat && response.ok && response.headers.get('content-type')?.includes('application/x-ndjson');
     if (streamed) {
       runningTurn = data.turnId;
@@ -235,6 +242,10 @@ async function request(action, data) {
       error.textContent = result.error || 'Có lỗi xảy ra. Bạn thử lại nhé.';
       return;
     }
+    if (action==='flirt') {
+      consent = result.consent;
+      return;
+    }
     state = result;
     if (chat) input.value = '';
     if (action === 'learn') state.notice = 'Đã lưu vào sổ trải nghiệm.';
@@ -245,6 +256,7 @@ async function request(action, data) {
     render();
     renderMessages();
   } catch {
+    if (chat) consent = undefined;
     error.textContent = 'Không kết nối được với ứng dụng. Hãy kiểm tra máy chủ và tải lại trang.';
   } finally {
     runningTurn = undefined;
@@ -283,6 +295,7 @@ byId('dismiss').onclick = () => {
   byId('suggested-text').textContent = '';
   input.focus();
 };
+flirt.onchange = () => request('flirt', {enabled:flirt.checked, adult:flirt.checked});
 voice.onchange = () => request('voice', {voice: voice.value});
 byId('add').onclick = () => showEditor(byId('remember').hidden);
 byId('memory').oninput = input.oninput = controls;
@@ -312,7 +325,7 @@ input.onkeydown = event => {
 byId('chat').onsubmit = event => {
   event.preventDefault();
   const text = input.value.trim();
-  if (state && text) request('chat', {text, provider: state.provider, stream: true, turnId: crypto.randomUUID()});
+  if (state && text) request('chat', {text, consent, provider: state.provider, stream: true, turnId: crypto.randomUUID()});
 };
 
 async function readReply(response) {
@@ -496,7 +509,7 @@ byId('trial').onsubmit = async event => {
   if (busy || !sample.value.trim()) return;
   clearTrial();
   const data = {
-    text: sample.value.trim(),
+    text: sample.value.trim(), consent,
     emotions: rangeValues('emotion', allKeys),
     personality: rangeValues('trait', traitKeys)
   };
@@ -536,3 +549,54 @@ byId('trial').onsubmit = async event => {
 };
 
 request('state');
+
+const wiki = byId('wiki');
+const keyword = byId('keyword');
+const sources = byId('sources');
+const wikiStatus = byId('wiki-status');
+let lookupController;
+byId('lookup').onclick = () => {
+  wiki.showModal();
+  keyword.focus();
+};
+byId('close-wiki').onclick = () => wiki.close();
+wiki.onclose = () => {
+  lookupController?.abort();
+  keyword.value = wikiStatus.textContent = '';
+  sources.replaceChildren();
+};
+byId('wiki-form').onsubmit = async event => {
+  event.preventDefault();
+  const text = keyword.value.trim();
+  if (!text || byId('find').disabled) return;
+  const {signal} = lookupController = new AbortController();
+  byId('find').disabled = keyword.readOnly = true;
+  sources.replaceChildren();
+  wikiStatus.textContent = 'Đang tra cứu…';
+  try {
+    const response = await fetch('/api/wiki', {
+      method:'POST', headers:{'Content-Type':'application/json'}, signal,
+      body:JSON.stringify({text,confirmed:true})
+    });
+    const data = await response.json();
+    if (signal.aborted) return;
+    if (!response.ok) {
+      wikiStatus.textContent = data.error;
+      return;
+    }
+    wikiStatus.textContent = data.articles.length
+      ? 'Truy cập lúc ' + new Date(data.accessed).toLocaleString('vi-VN')
+      : 'Không tìm thấy trích đoạn. Thử từ khóa khác.';
+    for (const article of data.articles) {
+      const link = node('a',article.title);
+      link.href = article.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      sources.append(link,node('p',article.extract));
+    }
+  } catch {
+    if (!signal.aborted) wikiStatus.textContent = 'Chưa kết nối được với ứng dụng.';
+  } finally {
+    byId('find').disabled = keyword.readOnly = false;
+  }
+};

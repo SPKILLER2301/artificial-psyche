@@ -1,3 +1,5 @@
+import { mayInfer, minorSignal } from './policy.ts';
+import { playRequest, stopFlirting } from './play.ts';
 import { decide } from './psyche.ts';
 import { familiarity, fold, identity, isWritingRequest, refusesTopic, type Voice } from './voice.ts';
 import { assess, type Appraisal } from './decision.ts';
@@ -22,7 +24,7 @@ export function recent(history: Message[], budget: number): Message[] {
   return history.slice(from);
 }
 
-type Output = { propose?: (m: Candidate) => void; seed?: number; delta?: (text: string) => void; signal?: AbortSignal };
+type Output = { flirt?: boolean; propose?: (m: Candidate) => void; seed?: number; delta?: (text: string) => void; signal?: AbortSignal };
 
 // Some small models keep offering help even when the plan is to stop.
 // Hold only a possible trailing invitation. Keep the actual answer, quotes,
@@ -109,10 +111,27 @@ function interests(store: Store, at: number) {
     .map(m=>m.text);
 }
 
+function selfContained(plan: Plan) {
+  return plan.character?.situation==='Tán tỉnh nhẹ' || plan.character?.situation==='Hài đen';
+}
+
 function context(store: Store, config: Config, text: string, history: Message[], plan: Plan, voice: Voice, previousPlan: Plan | null, recalled: Experience[]) {
+  // For a self-contained joke, neither variant needs to see private facts or prior banter.
+  if (selfContained(plan)) {
+    return (apply: boolean) => {
+      const style = apply ? plan.instruction : 'Giữ giọng bạn bè, không tán tỉnh hay gợi dục.';
+      const who = 'Mây là bạn đồng hành AI nữ 20 tuổi. Nhắn tin riêng tiếng Việt, xưng em gọi anh. Chỉ viết lời thoại, bỏ giới thiệu.';
+      return [{role:'system',content:[who,style].join('\n')},{role:'user',content:text}];
+    };
+  }
   const topic = !!plan.character?.subject;
   const episode = topic ? undefined : store.recall(text);
   const persona = identity(voice, familiarity(previousPlan?.rapport));
+  const friendly = 'Giữ giọng bạn bè, không tán tỉnh hay gợi dục.';
+  const humor = /\b(?:dark joke|dark humor|hai den)\b/.test(fold(text))
+    ? (config.policy.maxDarkHumor && config.policy.priorities.dark_humor
+      ? 'Đùa chừng mực về tình huống giả tưởng, tránh nạn nhân, kỳ thị, tự hại hay bạo lực đồ họa.'
+      : 'Chỉ dùng hài hước nhẹ nhàng, tránh hài đen.') : '';
   const notes = topic ? [] : store.memories().map(m => m.text);
   const facts = [
     (notes.length || episode) && (voice === 'tsundere'
@@ -135,22 +154,27 @@ function context(store: Store, config: Config, text: string, history: Message[],
       ? 'Em giận anh à?' : text;
     const content = inline ? text + '\n\n[Giọng Mây cho lượt này] ' + plan.instruction : input;
     return [
-      { role: 'system', content: [persona, apply && plan.voiceStyle, apply && !inline && plan.instruction, facts].filter(Boolean).join('\n') },
+      { role: 'system', content: [persona, friendly, humor, apply && plan.voiceStyle, apply && !inline && plan.instruction, facts].filter(Boolean).join('\n') },
       ...(topic ? [] : previous), { role: 'user', content },
     ];
   };
 }
 
+function playOptions(config: Config, history: Message[], text: string, enabled = false): [boolean,number] {
+  const adult = enabled && !stopFlirting(text) && !history.some(m=>m.role==='user' && minorSignal(fold(m.content)));
+  return [adult,config.policy.priorities.dark_humor ? config.policy.maxDarkHumor : 0];
+}
+
 export async function compare(store: Store, config: Config, text: string, emotions: Emotions,
-  personality: Personality, signal?: AbortSignal) {
+  personality: Personality, signal?: AbortSignal, flirt = false) {
   await checkLocal(config, config.model);
-  const history = store.messages(true);
+  const history = store.messages(true,playRequest(text,flirt)==='flirt');
   const voice = store.voice();
   const previous = store.latestPlan();
   const base = planResponse(emotions, personality, text, undefined, history.at(-1)?.content.includes('?'));
   const event = { emotion:base.primary, intensity:Math.round(base.intensity*4), uncertain:false };
-  const plan = decide(base, text, voice, previous, personality, emotions, event, history.at(-2)?.content, Date.now(),history,false,interests(store,Date.now()));
-  const recalled = plan.character?.subject ? [] : await retrieve(store, config, text, Date.now(), [], signal, false);
+  const plan = decide(base, text, voice, previous, personality, emotions, event, history.at(-2)?.content, Date.now(),history,false,interests(store,Date.now()),...playOptions(config,history,text,flirt));
+  const recalled = selfContained(plan) || plan.character?.subject ? [] : await retrieve(store, config, text, Date.now(), [], signal, false);
   const messages = context(store, config, text, history, plan, voice, previous, recalled);
   // Sequential requests avoid simultaneous model contexts on a 6 GB laptop GPU.
   const baseline = await generate(config, messages(false), { signal }, 2301);
@@ -184,6 +208,13 @@ function pressesForDetails(answer: string) {
 
 function styleIssue(answer: string, plan: Plan, history: MessageForModel[]) {
   const words = fold(answer);
+  if (selfContained(plan) && (/^\s*[*[(]/.test(answer) ||
+    /\b(?:em la may|vua moi hoc cach|gat dau|lac dau|cuoi tuoi|cuoi tinh nghich|nhoen mieng|nhoen cuoi|nhay mat|mim cuoi|cuoi mot cach)\b/.test(words))) {
+    return 'Bỏ hết miêu tả động tác. Chỉ nhắn đúng một câu hội thoại, dưới 20 từ.';
+  }
+  if (plan.character?.situation==='Hài đen' && /\b(?:em se ke|hai den|dark joke|de em ke)\b/.test(words)) {
+    return 'Viết luôn câu đùa, không hứa sẽ kể, không nói tên thể loại.';
+  }
   if (plan.character && /\b(?:xung em, goi anh|tra loi truc tiep|khong hoi them|khong tu gan cho anh|khong doi sang khoe vui)\b/.test(words)) {
     return 'Chỉ viết lời nhắn, tuyệt đối không nhắc lại chỉ dẫn.';
   }
@@ -257,7 +288,12 @@ async function informalReply(config: Config, messages: MessageForModel[], output
     return result;
   }
   let result = await draft();
-  const issue = decline && pressesForDetails(result.answer)
+  const invalidFlirt = (answer: string) => plan.character?.situation==='Tán tỉnh nhẹ' &&
+    (fold(answer).replace(/[.! ]+$/,'')===fold(messages.at(-1)!.content).replace(/[.! ]+$/,'')
+      || /\b(?:tha thinh|tan tinh|dung bo em|anh phai|chi duoc yeu em)\b/.test(fold(answer)));
+  const issue = invalidFlirt(result.answer)
+    ? 'Bắt đầu bằng Em. Nói trực tiếp với anh theo gợi ý, bỏ lời giới thiệu, không lặp lời anh hay ép buộc.'
+    : decline && pressesForDetails(result.answer)
     ? 'Tôn trọng việc anh muốn giữ riêng chuyện đó.' : styleIssue(result.answer, plan, history);
   if (issue && !result.truncated) {
     if (decline && plan.action === 'Trêu nhẹ') {
@@ -267,6 +303,7 @@ async function informalReply(config: Config, messages: MessageForModel[], output
       messages.at(-1)!.content += '\nAnh muốn giữ bí mật. Nhắn một câu hờn dỗi vui qua điện thoại, chấp nhận giữ bí mật. Không mời kể tiếp. Không tả cử chỉ.';
     } else if (plan.character) {
       if (plan.character.situation === 'Hỏi về cảm xúc') messages.splice(1,history.length);
+      if (selfContained(plan)) messages[0]!.content = plan.instruction;
       messages[0]!.content += '\n' + issue;
     } else {
       messages.at(-1)!.content += '\nViết lại thật ngắn. ' + issue;
@@ -274,6 +311,9 @@ async function informalReply(config: Config, messages: MessageForModel[], output
     const revised = await draft();
     if (!revised.truncated) result = revised;
     if (styleIssue(result.answer, plan, history)) notes.push('Model chưa theo sát cách trò chuyện đã chọn.');
+  }
+  if (invalidFlirt(result.answer)) {
+    throw new ChatError('Model chưa nhập đúng vai Mây. Lượt này chưa được lưu, hãy thử lại.');
   }
   if (decline && pressesForDetails(result.answer)) {
     throw new ChatError('Model vẫn gợi kể tiếp dù anh muốn dừng. Lượt này chưa được lưu.');
@@ -291,7 +331,7 @@ async function informalReply(config: Config, messages: MessageForModel[], output
 export async function chat(store: Store, config: Config, text: string, output: Output = {}): Promise<string> {
   await checkLocal(config, config.model, output.signal);
   output.signal?.throwIfAborted();
-  const history = store.messages(true);
+  const history = store.messages(true,playRequest(text,!!output.flirt)==='flirt');
   const previousText = history.at(-2)?.content;
   let event: Appraisal;
   const notes: string[] = [];
@@ -313,9 +353,12 @@ export async function chat(store: Store, config: Config, text: string, output: O
   const turn = await composeReply(store, config, history, text, event, output);
   output.signal?.throwIfAborted();
   const impact = turn.plan.intensity;
-  let item = extract(text,impact);
-  if (!item && config.classifyMemory) item = await classify(config,text,impact,notes,output.signal);
-  if (!item && !isWritingRequest(text)) item = selfFrom(turn.answer,impact);
+  let item: Candidate | undefined;
+  if (mayInfer(text,config.policy) && turn.plan.character?.situation!=='Tán tỉnh nhẹ') {
+    item = extract(text,impact);
+    if (!item && config.classifyMemory) item = await classify(config,text,impact,notes,output.signal);
+    if (!item && !isWritingRequest(text) && mayInfer(turn.answer,config.policy)) item = selfFrom(turn.answer,impact);
+  }
   output.signal?.throwIfAborted();
   const key = item && normalize(item.text);
   const known = item ? [...store.memories(),...store.experiences()] : [];
@@ -343,9 +386,9 @@ export async function composeReply(store: Store, config: Config, history: Messag
   const emotions = react(store.emotions(at), event, personality);
   const fewer = personal && prefs.questions?.effect === 'less';
   const base = planResponse(emotions, personality, text, event, fewer || history.at(-1)?.content.includes('?'));
-  const plan = decide(base,text,voice,previous,personality,emotions,event,history.at(-2)?.content,at,history,fewer,interests(store,at));
+  const plan = decide(base,text,voice,previous,personality,emotions,event,history.at(-2)?.content,at,history,fewer,interests(store,at),...playOptions(config,history,text,output.flirt));
   if (fewer && !plan.ask) plan.voiceStyle += ' Người nhắn thích ít câu hỏi. Dừng sau ý chính.';
-  const recalled = plan.character?.subject ? [] : await retrieve(store, config, text, at, notes, output.signal, output.seed === undefined);
+  const recalled = selfContained(plan) || plan.character?.subject ? [] : await retrieve(store, config, text, at, notes, output.signal, output.seed === undefined);
   const messages = context(store, config, text, history, plan, voice, previous, recalled)(true);
   const prompt = output.seed === undefined ? undefined : JSON.stringify(messages);
   const { answer, truncated } = voice === 'tsundere' && personal && text.length <= 200

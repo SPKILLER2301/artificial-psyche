@@ -62,7 +62,7 @@ function relationship(previous: Plan | null, plan: Plan, words: string, distinct
 }
 
 export function decide(base: Plan, text: string, voice: Voice, previous: Plan | null,
-  p: Personality, emotions: Emotions, event: Appraisal, priorText: string | undefined, at: number, history: Message[] = [], fewer = false, saved: string[] = []): Plan {
+  p: Personality, emotions: Emotions, event: Appraisal, priorText: string | undefined, at: number, history: Message[] = [], fewer = false, saved: string[] = [], flirt = false, darkLevel = 0): Plan {
   const plan = stylePlan(base, text, voice, previous, p);
   if (voice === 'tsundere') plan.rapport = nextRapport(previous?.rapport,text,priorText,at);
   else if (previous?.rapport) plan.rapport = previous.rapport;
@@ -128,6 +128,6 @@ export function decide(base: Plan, text: string, voice: Voice, previous: Plan | 
     : motivation.giveSpace > 0.53 ? 'Giữ giọng chậm, tránh gán cảm xúc cho người nhắn.'
     : motivation.connect > 0.57 ? 'Có thể nhắc một chi tiết chung nếu liên quan.' : '';
   plan.voiceStyle = [plan.voiceStyle, 'Giọng ' + tone + ', ' + behavior.length + '.', nuance].filter(Boolean).join(' ');
-  if (voice === 'tsundere') express(plan,text,p,previous,history,fewer,saved);
+  if (voice === 'tsundere') express(plan,text,p,previous,history,fewer,saved,!noJoke && flirt,noJoke ? 0 : darkLevel);
   return plan;
 }

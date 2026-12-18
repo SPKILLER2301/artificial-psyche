@@ -1,3 +1,4 @@
+import { readPolicy } from './policy.ts';
 import { readPersonality } from './personality.ts';
 import type { Provider } from './decision.ts';
 
@@ -36,6 +37,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
   const decisionModel = localName(env.DECISION_MODEL || (provider === 'systemone' ? 'tev1:0.8b' : model));
   return {
     personality: readPersonality(),
+    policy: readPolicy(),
     model, decisionModel,
     embeddingCpu: env.EMBEDDING_DEVICE === 'cpu',
     embeddingModel: env.EMBEDDING_MODEL ? localName(env.EMBEDDING_MODEL) : '',

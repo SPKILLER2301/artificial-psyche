@@ -1,18 +1,18 @@
 # Artificial Psyche · Mây
 
-**v0.6.0 · Trò chuyện tiếng Việt trên máy cá nhân**
+**v0.7.0 · Trò chuyện tiếng Việt trên máy cá nhân**
 
 Mây là một bạn đồng hành AI cho một người dùng. Trước khi trả lời, Mây kết hợp tin nhắn mới với cảm xúc mô phỏng còn lại từ cuộc trò chuyện và 17 đặc điểm tính cách. Từ đó, Mây chọn cách đáp, chẳng hạn chỉ lắng nghe, đùa nhẹ, hỏi thêm hoặc nêu ý kiến riêng. Bạn có thể thử cùng một câu ở nhiều trạng thái để xem điều gì thay đổi.
 
-**Mới ở v0.6** — Chọn **Mây · Anh / em** và nhắn “Em tự kiếm chuyện gì nói đi.” Mây có thể tiếp tục một sở thích từng được nhắc hoặc chọn chủ đề mới. Xem cách Mây cân nhắc giữ ý, bộc lộ tình cảm và chủ động trong **Tâm trạng và động cơ mô phỏng**.
+**Mới ở v0.7** — Trong **Mây · Anh / em**, người dùng từ 18 tuổi có thể bật tán tỉnh nhẹ cho tab hiện tại. Thử “Em thả thính anh đi :))”, sau đó “Dừng lại”. Với câu đùa hơi đen, thử “Kể anh một dark joke đi”. [Cách dùng và giới hạn](docs/guide.md#flirt).
 
-[Hướng phát triển tra cứu Internet, thư viện tri thức và huấn luyện](docs/internet.md) giải thích cách mở rộng sau này. Bản hiện tại chưa tự duyệt web hoặc huấn luyện.
+Bấm **Tra cứu** để tìm [trích đoạn có nguồn trên Wikipedia tiếng Việt](docs/internet.md). Chỉ từ khóa trong ô tra cứu được gửi khi bấm **Tìm**. [Bộ lọc học tập](docs/learning.md) giúp chọn mẫu để duyệt trên máy. Mây chưa tự thu thập dữ liệu hay huấn luyện lại.
 
 **Ký ức** — [Sổ trải nghiệm](docs/guide.md#memory) ghi lại dữ kiện, sự kiện, cảm xúc, góp ý và lời Mây. Thử nhắn “Em hỏi nhiều quá đấy.” rồi duyệt gợi ý. Mây sẽ hạn chế hỏi thêm trong những lượt sau. Tự lưu mặc định tắt. Có thể [bật tìm kiếm ngữ nghĩa trên máy](docs/models.md#embedding).
 
 **Tâm trạng và hành vi** — Mây giữ tâm trạng qua nhiều lượt, cân nhắc mức thân thiết và chọn giọng điệu, độ dài cùng việc có nên hỏi tiếp. Mở **Tâm trạng và động cơ mô phỏng** để xem quyết định ở lượt vừa rồi. Câu chữ do model tự viết. Các chỉ số là mô phỏng bằng quy tắc, trò chuyện không tự huấn luyện model.
 
-**Đang dùng bản cũ?** Dừng ứng dụng và [sao lưu trước khi nâng cấp](docs/guide.md). Mây giữ lịch sử và ghi chú cũ. Bản mới chuyển SQLite sang lược đồ 3. Từ v0.5 lên v0.6 giữ nguyên lược đồ 3. Muốn quay lại v0.4 cần bản sao trước khi nâng cấp.
+**Đang dùng bản cũ?** Dừng ứng dụng và [sao lưu trước khi nâng cấp](docs/guide.md). Mây giữ lịch sử và ghi chú cũ. Bản mới chuyển SQLite sang lược đồ 3. Từ v0.5 hoặc v0.6 lên v0.7 giữ nguyên lược đồ 3. Muốn quay lại v0.4 cần bản sao trước khi nâng cấp.
 
 [Hướng dẫn cài đặt](docs/setup.md) · [Chọn model](docs/models.md) · [Sử dụng và sao lưu](docs/guide.md) · [Kiến trúc](docs/architecture.md) · [Lộ trình](ROADMAP.md)
 

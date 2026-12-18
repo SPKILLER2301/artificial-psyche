@@ -1,0 +1,20 @@
+{
+  "priorities": {
+    "psychology": 1,
+    "relationships": 1,
+    "daily_conversation": 1,
+    "humor": 1,
+    "internet_culture": 0.95,
+    "dark_humor": 0.75,
+    "adult_topics": 0.6,
+    "gaming": 0.85,
+    "anime": 0.8,
+    "music": 0.8,
+    "philosophy": 0.6,
+    "science": 0.4,
+    "politics": 0,
+    "programming": 0,
+    "advanced_math": 0
+  },
+  "maxDarkHumor": 2
+}
