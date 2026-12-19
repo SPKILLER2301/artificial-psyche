@@ -236,3 +236,14 @@ test('dark humor follows the local ceiling, with ordinary support taking precede
   config.policy.maxDarkHumor=0;
   assert.notEqual((await planned(text)).character?.situation,'Hài đen');
 });
+
+test('a speaker clarifying his joke keeps tab consent while an explicit stop still revokes it',async t=>{
+  const {post}=await setup(t);
+  await post('voice',{voice:'tsundere'});
+  const {consent}=await (await post('flirt',{enabled:true,adult:true})).json();
+  const justKidding=await post('chat',{text:'Thôi anh đùa đấy.',consent});
+  assert.equal(justKidding.headers.get('x-flirt-active'),'true');
+  assert.equal((await justKidding.json()).plan.dialogue.intent,'correction');
+  const stop=await post('chat',{text:'Thôi anh đùa đấy, đừng trêu nữa.',consent});
+  assert.equal(stop.headers.get('x-flirt-active'),'false');
+});

@@ -1,3 +1,4 @@
+import { dialogueQuestions, readDialogue, type Reading } from './dialogue.ts';
 export const emotions = {
   joy: 'Happiness at welcome news or a success',
   sadness: 'Sorrow over a loss or goodbye',
@@ -19,6 +20,7 @@ export const emotions = {
 } as const;
 
 export type Appraisal = {
+  reading?: Reading;
   emotion: keyof typeof emotions;
   intensity: number;
   uncertain: boolean;
@@ -164,7 +166,7 @@ function validate(data: unknown): Appraisal {
   return { emotion: emotion as Appraisal['emotion'], intensity, uncertain };
 }
 
-function parseSystemOne(data: unknown): Appraisal {
+function parseSystemOne(data: unknown, local: boolean): Appraisal {
   const answers = record(record(data).answers);
   const choice = record(answers.emotion);
   const score = record(answers.intensity);
@@ -173,11 +175,13 @@ function parseSystemOne(data: unknown): Appraisal {
     throw new Error('System One trả về sai loại câu trả lời.');
   }
   // The score is continuous. Confidence is not emotional intensity.
-  return validate({
+  const result=validate({
     emotion: choice.choice,
     intensity: Math.round(bounded(score.score, levels.length - 1)),
     uncertain: bounded(noul.noul, 1) >= 0.5,
   });
+  const reading=local ? readDialogue(answers) : undefined;
+  return reading ? {...result,reading} : result;
 }
 
 export async function assess(text: string, config: DecisionConfig, signal: AbortSignal,
@@ -197,7 +201,7 @@ export async function assess(text: string, config: DecisionConfig, signal: Abort
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (jev) headers.Authorization = 'Bearer ' + config.jevKey;
   const payload = systemOne ? {
-    model: jev ? 'jev-latest' : config.decisionModel, state, questions,
+    model: jev ? 'jev-latest' : config.decisionModel, state, questions:jev ? questions : {...questions,...dialogueQuestions},
   } : {
     model: config.decisionModel,
     stream: false,
@@ -220,7 +224,7 @@ export async function assess(text: string, config: DecisionConfig, signal: Abort
     });
     if (!response.ok) throw new Error('HTTP ' + response.status);
     const data: unknown = await response.json();
-    if (systemOne) return parseSystemOne(data);
+    if (systemOne) return parseSystemOne(data,!jev);
     const content = record(record(data).message).content;
     if (typeof content !== 'string') throw new Error('Thiếu nội dung.');
     return validate(JSON.parse(content));

@@ -1,3 +1,4 @@
+import type { Dialogue } from './dialogue.ts';
 import type { Cognition } from './cognition.ts';
 import type { Evidence, Search } from './research.ts';
 import type { CharacterDecision } from './character.ts';
@@ -66,6 +67,7 @@ const upbeat: Emotion[] = ['joy', 'excitement', 'pride', 'relief'];
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 
 export type Plan = {
+  dialogue?: Dialogue;
   cognition?: Cognition;
   evidence?: Evidence;
   suggestion?: Search;
@@ -93,7 +95,7 @@ export function planResponse(s: Emotions, p: Personality, text: string, event?: 
   const invites = /\b(?:hoi (?:minh|toi|tui|anh|them)|dat (?:mot )?cau hoi|ask me)\b/.test(words);
   const decline = personal && refusesTopic(words);
   const refuses = decline || /(?:dung|khoi|khong (?:can|duoc|muon)) (?:(?:ban|em|may) )?(?:dat cau )?hoi|(?:do not|don't) ask/.test(words);
-  const opinion = /\b(?:(?:ban|em|may) nghi (?:sao|gi|the nao|rang|la)|theo (?:ban|em|may)|dong y khong|y kien|phan bien|co nen|what do you think)\b/.test(words);
+  const opinion = /\b(?:(?:ban|em|may) (?:nghi (?:sao|gi|the nao|rang|la)|thay (?:sao|the nao))|theo (?:ban|em|may)|dong y khong|y kien|phan bien|co nen|what do you think)\b/.test(words);
   const question = text.includes('?') || /\b(?:ten gi|co nho|bao nhieu|khi nao|o dau|tai sao|la gi|cach nao)\b/.test(words);
   const current = event && event.intensity > 0 && event.emotion !== 'calm' ? event.emotion : undefined;
   const rank = (k: Emotion) => s[k] * (k === 'calm' ? 0.65 : 1) + (current === k ? 0.38 : 0);

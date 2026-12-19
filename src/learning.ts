@@ -25,7 +25,7 @@ export function feedback(text: string): Feedback | undefined {
   if (/^(?:(?:em|may|ban) )?(?:hoi nhieu qua|hoi it (?:thoi|lai)|bot hoi|dung hoi don|dung hoi nhieu|anh khong thich bi hoi don)(?: day| nhe| di)?$/.test(s)) return 'less';
   if (/^(?:(?:em|may|ban) )?(?:cu hoi them|hoi nhieu hon|chu dong hoi hon)(?: nhe| di)?$/.test(s)) return 'more';
   if (/^(?:haha |hihi )?(?:em|may|ban) (?:treu|choc) (?:vui|hay|duyen) (?:day|ghe|qua)$/.test(s)) return 'play';
-  if (/^(?:(?:anh|minh|toi) (?:rat )?thich (?:khi |duoc )?(?:(?:em|may|ban) )?(?:treu|choc)(?: anh| nhe)?|(?:em )?cu treu (?:anh|di))$/.test(s)) return 'play';
+  if (/^(?:(?:anh|minh|toi) (?:rat )?thich (?:khi |duoc )?(?:(?:em|may|ban) )?(?:treu|choc)(?: anh| nhe)?|(?:em )?cu treu (?:anh(?: di)?|di))$/.test(s)) return 'play';
   if (/^(?:(?:em )?(?:dung|ngung|thoi) treu(?: anh)?(?: nua| nhe)?|anh khong thich (?:bi |em )?treu)$/.test(s)) return 'serious';
 }
 

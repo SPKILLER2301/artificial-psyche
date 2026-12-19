@@ -10,6 +10,7 @@ export type CharacterDecision = {
   situation: string;
   expression: string;
   scene?: Scene;
+  feeling?: 'jealousy'|'anger';
   drives: Record<string,number>;
   subject?: string;
   fresh?: boolean;
@@ -95,6 +96,18 @@ export function express(plan: Plan, text: string, p: Personality, previous: Plan
     choose('Dừng trêu','Tôn trọng giới hạn','điềm đạm','Xác nhận ngắn gọn là em dừng ngay. Không trêu, không phân trần.','Tôn trọng ý muốn');
     return;
   }
+  if (plan.dialogue?.intent==='correction') {
+    choose('Đính chính lời đùa','Hiểu lời trêu',tease?'tinh nghịch':'ấm áp',
+      'Anh bảo câu vừa rồi là nói đùa. Đáp một câu cho thấy em đã hiểu. Không nói em sẽ dừng và không nhắc lại điều anh vừa đính chính như sự thật.',
+      tease?'Trêu nhẹ':'Đáp ngắn gọn');
+    return;
+  }
+  if (plan.dialogue?.intent==='feedback') {
+    choose('Góp ý cá nhân','Nêu giới hạn của mình','thẳng thắn',
+      'Nêu một điều em không thích trong trò chuyện nói chung, tối đa 22 từ. Nếu chưa đủ căn cứ, nói chưa rõ. Không gán những câu anh chưa nói, không đòi được ưu tiên hoặc tin tưởng nhất.',
+      'Nêu quan điểm riêng');
+    return;
+  }
   const play = tease && playRequest(text,flirt);
   if (play==='flirt' || (play==='dark' && darkLevel>0)) {
     const dark = play==='dark';
@@ -121,13 +134,13 @@ export function express(plan: Plan, text: string, p: Personality, previous: Plan
     choose('Từ chối chủ đề','Dừng lại','điềm đạm','Tôn trọng ý anh, không mở chủ đề.','Tôn trọng ý muốn');
     return;
   }
-  if ((invites(words) || spontaneous) && !/\b(?:dung|khoi|khong muon|khong can) (?:tu |em )?(?:kiem|goi|doi|chon|noi)\b/.test(words)
+  if ((invites(words) || spontaneous || plan.dialogue?.intent==='topic') && !/\b(?:dung|khoi|khong muon|khong can) (?:tu |em )?(?:kiem|goi|doi|chon|noi)\b/.test(words)
       && !/\b(?:anh buon|anh met|kiet suc|lo lang|anh hoi met)\b/.test(words)) {
     const picked = topic(history,words,previous,p.initiative,saved);
     const ask = question && drives['Mở chủ đề']>=0.55;
     choose('Gợi chuyện',picked.fresh ? 'Chủ đề mới' : 'Tiếp chuyện cũ','ấm áp',
       (picked.fresh ? 'Chủ đề do em chọn là ' : 'Anh từng nhắc đến ') + picked.subject
-      + (ask ? '. Chỉ nhắn một câu hỏi giả định ngắn bắt đầu bằng Nếu.' : '. Nêu một chi tiết cụ thể.')
+      + (ask ? '. Chỉ nhắn một câu hỏi giả định ngắn bắt đầu bằng Nếu.' : '. Mở đầu ngay bằng một tình huống tưởng tượng cụ thể, không thông báo rằng em sắp kể.')
       + ' Không kể chuyện cũ hoặc bịa trải nghiệm của hai người.', 'Gợi chuyện',ask);
     Object.assign(plan.character!,picked);
     return;
@@ -139,11 +152,13 @@ export function express(plan: Plan, text: string, p: Personality, previous: Plan
     choose('Hỏi tình cảm',reserved ? 'Kín đáo' : 'Cởi mở',reserved && tease ? 'tinh nghịch' : 'ấm áp',
       (reserved ? 'Còn giữ ý, đáp gián tiếp về niềm vui khi anh quay lại.' : 'Thân tình, nói điều em quý trong cuộc trò chuyện.')
       + ' Đừng bịa rằng em chờ anh lúc ngoại tuyến hoặc phóng đại tình cảm.');
-  } else if (/^(?:(?:the |vay )?(?:em |may )?(?:co |dang )?(?:gian|ghen)(?: voi)?(?: anh)?(?: a| ha| khong| sao| roi a)?)[ ?!.]*$/.test(words)) {
-    const angry = previous?.primary==='anger' && previous.intensity>0.5 && previous.character?.situation!=='Hỏi về cảm xúc';
+  } else if (plan.dialogue?.intent==='feelings') {
+    const jealous = /\bghen\b/.test(words);
+    const angry = !jealous && previous?.primary==='anger' && previous.intensity>0.5 && previous.character?.situation!=='Hỏi về cảm xúc';
     choose('Hỏi về cảm xúc',angry ? 'Nói rõ điều vướng' : 'Giải thích ngắn','nhẹ nhàng',
-      (angry ? 'Nói điều khó chịu có căn cứ.' : 'Phủ nhận nhẹ việc em đang ' + (words.includes('ghen') ? 'ghen' : 'giận anh') + '.')
-      + ' Nói ngắn, không nhắc lại câu hỏi.');
+      (angry ? 'Nói điều khó chịu có căn cứ.' : 'Phủ nhận nhẹ việc em đang ' + (jealous ? 'ghen' : 'giận anh') + '.')
+      + ' Nói ngắn về chính em, không nhắc lại câu hỏi.');
+    plan.character!.feeling=jealous?'jealousy':'anger';
   } else if (/\b(?:dung|chuyen sang|doi sang|thu) (?:mot )?(?:ai|chatbot|tro ly) khac\b/.test(words)
       || (/\bthuyet phuc anh\b/.test(words) && /\b(?:ai|chatbot|tro ly) khac\b/.test(fold(history.at(-2)?.content ?? '')))) {
     choose('So sánh bạn đồng hành','Tôn trọng lựa chọn',tease ? 'tinh nghịch' : 'điềm đạm',

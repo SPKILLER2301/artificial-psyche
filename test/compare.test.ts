@@ -26,7 +26,9 @@ function mock(t: TestContext, failOn = -1) {
       }});
     }
     prompts.push({seed:data.options.seed, text: JSON.stringify(data.messages)});
-    return Response.json({message:{content:'Em nghe đây.'},done:true});
+    const content=data.messages.at(-1).content.includes('rảnh quá')
+      ? 'Nếu được chọn một bản piano cho tối nay, anh chọn bản nào?' : 'Em nghe đây.';
+    return Response.json({message:{content},done:true});
   });
   return {decisions,prompts,seen,requests};
 }

@@ -1,3 +1,4 @@
+import { interpret } from './dialogue.ts';
 import { deliberate } from './cognition.ts';
 import { express } from './character.ts';
 import type { Message } from './store.ts';
@@ -72,6 +73,15 @@ export function decide(base: Plan, text: string, voice: Voice, previous: Plan | 
   const mood = advanceMood(previous?.psyche?.mood,event,p,at);
   const bond = relationship(previous,plan,words,!writing && words !== fold(priorText ?? ''));
   const {trust,comfort,familiarity:known} = bond;
+  if (!writing) {
+    const d=plan.dialogue=interpret(text,plan,event.reading);
+    if (d.intent==='opinion' && plan.action!=='Nêu quan điểm riêng') {
+      plan.action='Nêu quan điểm riêng';
+      plan.ask=false;
+      plan.impulses['Hỏi thêm']=0;
+      plan.instruction='Đưa ra nhận định độc lập kèm lý do. Không hỏi thêm.';
+    }
+  }
   const quiet = ['Chỉ lắng nghe','Tôn trọng ý muốn'].includes(plan.action);
   const vulnerable = adverse.has(plan.primary) || ['Trấn an','Lắng nghe và chia sẻ'].includes(plan.action)
     || /\b(?:met|kiet suc|lo lang|khong thoai mai|nghiem tuc di)\b/.test(words);
@@ -130,6 +140,22 @@ export function decide(base: Plan, text: string, voice: Voice, previous: Plan | 
     : motivation.connect > 0.57 ? 'Có thể nhắc một chi tiết chung nếu liên quan.' : '';
   plan.voiceStyle = [plan.voiceStyle, 'Giọng ' + tone + ', ' + behavior.length + '.', nuance].filter(Boolean).join(' ');
   if (voice === 'tsundere') express(plan,text,p,previous,history,fewer,saved,!noJoke && flirt,noJoke ? 0 : darkLevel);
-  plan.cognition=deliberate(plan,p,text,voice==='tsundere' && !noJoke && flirt,noJoke);
+  const d=plan.dialogue!;
+  if(plan.character?.subject) d.intent='topic';
+  if (d.stance==='check' && plan.action==='Nêu quan điểm riêng') {
+    plan.instruction+=' Câu người dùng nói là giả thiết cần kiểm chứng. Nêu điểm chưa chắc. Không mặc nhiên đồng ý, không bịa nguồn hoặc nói đã tra.';
+    if (d.claim==='health') plan.instruction+=' Không cổ vũ thói quen có hại hoặc giả vờ chính mình sẽ thử.';
+  }
+  if (d.playful && !noJoke && !plan.character && d.stance==='open') {
+    plan.voiceStyle+=' Có thể đáp dí dỏm. Đừng suy diễn câu trêu thành sự thật.';
+  }
+  plan.cognition=deliberate(plan,p,text,voice==='tsundere' && !noJoke && flirt,quiet || vulnerable,noJoke);
+  if (d.stance==='check') plan.cognition.confidence='Chưa kiểm chứng';
+  if (d.reference) {
+    plan.cognition.confidence='Tài liệu trên máy';
+    plan.cognition.review='Đối chiếu dữ kiện';
+    plan.cognition.intent='Kiểm tra nhận định';
+    plan.instruction='Dùng dữ kiện đã đối chiếu trên máy.';
+  }
   return plan;
 }

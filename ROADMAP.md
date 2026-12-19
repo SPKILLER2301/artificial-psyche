@@ -68,12 +68,23 @@ Trước khi chọn cấu hình chuẩn cho một dòng máy, đo độ trễ v�
 - [x] Lọc kết quả Wikipedia và kiểm tra trích dẫn từng câu.
 - [x] Thêm lựa chọn GOG, chẩn đoán mạng từng nguồn và tôn trọng lệnh hủy.
 
-## 0.10 · Dự kiến đánh giá chất lượng hội thoại
+## 0.10 · Hiểu ngữ cảnh và nêu ý kiến
+
+- [x] Hỏi System One về ý định, loại nhận định và dấu hiệu đùa trong cùng lần đánh giá.
+- [x] Tách lời đính chính của người nói khỏi yêu cầu dừng. Hiển thị lý do hạn chế trêu.
+- [x] Đối chiếu hai nhóm nhận định với tài liệu có sẵn, hạn chế hùa theo và kiểm tra lại lời gợi chuyện.
+- [x] Chạy tám lượt trên dữ liệu mẫu, đo thời gian và đếm số lần dùng câu dự phòng.
+
+## 0.11 · Cá tính và khả năng chủ động
+
+- [ ] Duy trì sở thích riêng nhất quán và mở chủ đề theo ngữ cảnh nhiều lượt.
+
+## 0.12 · Học từ góp ý
 
 - [ ] Cho người dùng đánh dấu câu phù hợp hoặc lạc đề, duyệt và xóa phản hồi ngay trên máy.
-- [ ] Đo tỷ lệ dùng câu dự phòng và so sánh phản hồi nhiều lượt trên cùng bộ tình huống.
+- [ ] So sánh các phiên bản bằng cùng bộ hội thoại và đánh giá của người dùng.
 
-## Định hướng · Mở rộng nguồn và học từ tài liệu
+## 0.13–0.14 · Mở rộng nguồn và chuẩn bị dữ liệu huấn luyện
 
 Xem [thiết kế Internet và huấn luyện](docs/internet.md). Tiếp theo là tìm nguồn theo nghĩa, tác vụ tự nghiên cứu có giới hạn và đánh giá adapter trước khi triển khai.
 

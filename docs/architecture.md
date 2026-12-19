@@ -1,4 +1,4 @@
-# Kiến trúc Mây 0.9
+# Kiến trúc Mây 0.10
 
 Mây phục vụ một người và một cuộc trò chuyện trên máy cá nhân. Node 24 chạy TypeScript, phục vụ giao diện HTML/CSS/JavaScript và lưu dữ liệu bằng SQLite. Ollama tạo câu trả lời. Đổi model hội thoại vẫn giữ nguyên dữ liệu trên đĩa.
 
@@ -15,10 +15,15 @@ flowchart TD
   E --> Mood[Tâm trạng nền và động cơ]
   SQL -->|Tâm trạng trước và sự thoải mái| Mood
   Mood --> Plan
+  D --> Intent[Nhận diện ý định, nhận định và lời đùa]
+  Intent --> Plan
   Plan --> Chat[Ollama hội thoại]
   SQL -->|Ghi chú và lịch sử liên quan| Chat
-  Chat -->|Lời đáp| UI
-  Chat -->|Lượt hoàn tất| SQL
+  Chat --> Review[Kiểm tra bản nháp theo tình huống]
+  Plan -->|Hai trường hợp có tài liệu trên máy| Answer[Lời đáp cuối]
+  Review --> Answer
+  Answer --> UI
+  Answer --> SQL
 ```
 
 ## Một lượt trò chuyện
@@ -34,6 +39,14 @@ Trong chế độ Anh / em, với các lượt chưa có `plan.character`, Mây 
 
 Với tin trò chuyện thường ngày dài tối đa 200 ký tự ở chế độ này, Mây kiểm tra bản nháp trước khi hiển thị. Khi kế hoạch là lắng nghe, trấn an, trêu nhẹ hoặc tôn trọng ý muốn, bộ lọc thường giữ câu đầu kèm thán từ mở đầu nếu có. Câu đùa hai nghĩa và hài đen có thể dài hai câu. Với các lời đáp ngắn khác không cần hỏi thêm, Mây giữ tối đa hai câu chính, trừ khi kế hoạch là trả lời trực tiếp. Nếu phát hiện một số lỗi như hỏi tiếp trái dự định, nhầm vai khi trêu, tả động tác hoặc liệt kê máy móc, ứng dụng có thể yêu cầu model chat viết lại tối đa một lần. Khi trêu sau lời từ chối, lần viết lại bỏ các cặp tin gần đây để hạn chế nhầm vai. Nếu vẫn phát hiện lời nài kể tiếp, ứng dụng báo lỗi và bỏ lượt. Bộ lọc dựa vào cụm từ nên có thể nhận nhầm. Bước này không gọi lại nguồn đánh giá. Các bản nháp bị loại không hiện trên giao diện và không lưu vào SQLite. Chế độ **Thử cảm xúc** giữ nguyên văn hai kết quả.
 
+### Quyết định hội thoại
+
+Với `DECISION_PROVIDER=systemone`, `src/decision.ts` gửi sáu câu hỏi trong một lần gọi Ollama. Ngoài ba câu về cảm xúc, `src/dialogue.ts` đọc hai lựa chọn `intent`, `claim` và điểm `playful` trong [0, 1]. Từ 0,65 trở lên là dấu hiệu có thể đang đùa. Nếu một trong ba trường mới thiếu hoặc sai, ứng dụng giữ kết quả cảm xúc hợp lệ và tự nhận diện ngữ cảnh bằng quy tắc. Jev vẫn nhận ba câu hỏi cảm xúc và duy nhất tin hiện tại.
+
+`plan.dialogue.reading` giữ dự đoán đã kiểm tra định dạng. `plan.dialogue.stance` thể hiện cách xử lý. Mây có thể trò chuyện thông thường, đưa lý do riêng, tỏ ý cần kiểm chứng hoặc dùng dữ kiện có sẵn. Chỉ dẫn dừng và quyền riêng tư vẫn do ứng dụng quản lý. Model không thể tự cho phép truy cập mạng, lưu ký ức hay bật tán tỉnh.
+
+Hai nhóm nhận định hẹp dùng bản tóm lược trên máy từ [NOAA về hình dạng Trái Đất](https://oceanservice.noaa.gov/facts/earth-round.html) và [CDC về thời gian ngủ của người trưởng thành](https://www.cdc.gov/sleep/about/index.html). Máy chủ trả lời trực tiếp sau bước đánh giá, không gọi model chat để diễn giải hay tự tải trang. Liên kết mở khi người dùng bấm. Phạm vi nhận diện còn giới hạn, chẳng hạn chỉ xét một số phát biểu về ngủ 1–5 tiếng. Những nhận định khác có thể vẫn sai. `src/reply-review.ts` phát hiện một số lỗi đồng tình thiếu căn cứ, nhầm lời đùa, gợi chuyện trống và gán lời cho người dùng. Với lỗi phát hiện được, Mây có thể yêu cầu viết lại một lần rồi dùng câu dự phòng có thông báo.
+
 ### Cân nhắc theo ngữ cảnh
 
 Sau bước chọn cách thể hiện, `src/cognition.ts` tạo `plan.cognition` cho hội thoại. Chín tín hiệu tính từ 17 đặc điểm, độ thân thiết, động cơ và tin hiện tại có thể điều chỉnh hướng dẫn, cách gợi tra cứu và việc kiểm tra câu trả lời. Tán tỉnh và ghen đùa phụ thuộc vào lựa chọn trong tab. Yêu cầu soạn văn bản bỏ qua bước này. Kế hoạch cũ vẫn đọc được khi thiếu trường mới.
@@ -45,7 +58,7 @@ Sau bước chọn cách thể hiện, `src/cognition.ts` tạo `plan.cognition`
 | `DECISION_PROVIDER` | Cách đánh giá |
 |---|---|
 | `ollama` | Mặc định dùng [Structured Outputs](https://docs.ollama.com/capabilities/structured-outputs). Nếu để trống `DECISION_MODEL`, hai bước chạy lần lượt trên cùng model. |
-| `systemone` | Gọi [System One của Ollama](https://docs.ollama.com/capabilities/decision) tại `/v1/systemone` trên máy với cùng ba câu hỏi có kiểu dữ liệu như Jev. Model mặc định là `tev1:0.8b`. Không dùng khóa Jev. |
+| `systemone` | Gọi [System One của Ollama](https://docs.ollama.com/capabilities/decision) tại `/v1/systemone` trên máy với ba câu hỏi cảm xúc và ba câu hỏi về ngữ cảnh. Model mặc định là `tev1:0.8b`. Không dùng khóa Jev. |
 | `rules` | So khớp cụm từ tiếng Việt và tiếng Anh, có xử lý một số câu phủ định. Có thể xét tin vui ở lượt trước khi người dùng đùa rằng họ không kể nữa. Dễ sai với lời mỉa mai. Bước viết câu trả lời vẫn cần Ollama. |
 | `jev` | [TypeSafe System One](https://docs.typesafe.ai/introduction/quickstart) nhận tin hiện tại và ba câu hỏi cố định. Choice chọn phản ứng, Score làm tròn thành cường độ, Noul từ 0,5 đánh dấu mơ hồ. |
 
@@ -135,7 +148,7 @@ Trong lượt có `plan.character`, hướng dẫn nằm trong tin hệ thống.
 
 Các yêu cầu POST dùng JSON. Khi máy chủ bận, chỉ yêu cầu hủy đúng lượt được đi tiếp. `AbortController` ngắt yêu cầu đang chờ và máy chủ kiểm tra tín hiệu lần cuối trước khi lưu SQLite. Mỗi tab tạo một UUID mới cho từng lượt chat. Với `stream: true`, mỗi dòng NDJSON có thể mang trạng thái `progress` hoặc một đoạn `delta`, rồi kết thúc bằng `state` hoặc `error`. Giao diện cần đọc dòng cuối ngay cả khi HTTP đã trả 200.
 
-## Phạm vi dữ liệu ở v0.9
+## Phạm vi dữ liệu ở v0.10
 
 Máy chủ phát mã tạm cho tab đã bật chế độ tán tỉnh sau khi xác nhận 18+. Đổi giọng, xóa lịch sử, tắt lựa chọn hoặc một tin dừng được nhận diện sẽ hủy mã. Khi nhận tin dừng, máy chủ hủy mã trước lúc gọi Ollama, kể cả khi lượt đó bị lỗi. Mã không nằm trong SQLite hay `/api/state`. Các tab vẫn dùng chung lịch sử trên máy.
 

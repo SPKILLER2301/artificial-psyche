@@ -1,3 +1,4 @@
+import { referenceFacts } from './dialogue.ts';
 import type { Article, Evidence, Search } from './research.ts';
 import { fold } from './voice.ts';
 import { capacity, normalize, strength, type Candidate, type Experience } from './learning.ts';
@@ -7,7 +8,7 @@ import { dirname } from 'node:path';
 import { decay, type Emotions, type Plan } from './emotion.ts';
 import type { Voice } from './voice.ts';
 
-export type Message = { role: 'assistant' | 'user'; content: string; evidence?: Evidence; suggestion?: Search };
+export type Message = { role: 'assistant' | 'user'; content: string; evidence?: Evidence; reference?: {label:string;url:string}; suggestion?: Search };
 export type Reference = Article & {query:string; accessed:string};
 export type Memory = { id: number; text: string };
 export const databaseFile = 'data/psyche.sqlite';
@@ -75,6 +76,11 @@ export class Store {
         || dormant.has(normalize(String(row.prompt))) || dormant.has(normalize(String(row.reply))))) return [];
       const reply: Message = {role:'assistant',content:String(row.reply)};
       if (plan?.evidence) reply.evidence=plan.evidence;
+      const key=plan?.dialogue?.reference;
+      if (!forModel && key && Object.hasOwn(referenceFacts,key)) {
+        const {label,url}=referenceFacts[key];
+        reply.reference={label,url};
+      }
       if (plan?.suggestion) reply.suggestion=plan.suggestion;
       return [{role:'user',content:String(row.prompt)},reply];
     });

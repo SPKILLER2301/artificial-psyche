@@ -105,7 +105,7 @@ function node(tag, text) {
 }
 function renderMessages() {
   byId('welcome').hidden = state.messages.length !== 0;
-  const messages = state.messages.map(({role, content, evidence, suggestion}) => {
+  const messages = state.messages.map(({role, content, evidence, reference, suggestion}) => {
     const article = node('article');
     const assistant = role === 'assistant';
     article.className = assistant ? 'assistant' : 'user';
@@ -113,6 +113,15 @@ function renderMessages() {
     if (assistant) article.append(node('strong', 'Mây'));
     article.append(node('p', content));
     if (evidence?.articles.length) article.append(sourceList(evidence));
+    if (reference) {
+      const source=node('small','Tài liệu trên máy · ');
+      const link=node('a',reference.label);
+      link.href=reference.url;
+      link.target='_blank';
+      link.rel='noopener noreferrer';
+      source.append(link);
+      article.append(source);
+    }
     if (suggestion && network.value!=='off') {
       const offer=node('button','Tra thêm về '+suggestion.query);
       offer.className='offer';
@@ -445,6 +454,17 @@ function renderPlan(container, plan) {
       const panel=node('details');
       panel.append(node('summary','Cân nhắc trước khi trả lời'));
       panel.append(node('p',intent+' · '+review));
+      if (plan.dialogue) {
+        const {reading,stance}=plan.dialogue;
+        const labels={opinion:'xin ý kiến',feelings:'hỏi cảm xúc',topic:'mời gợi chuyện',
+          correction:'đính chính',sharing:'chia sẻ',other:'khác'};
+        const claims={factual:'dữ kiện',health:'sức khỏe',personal:'cá nhân',none:'không nêu nhận định'};
+        if (reading) panel.append(node('p','System One dự đoán · '+labels[reading.intent]+' · '+claims[reading.claim]+(reading.playful?' · có ý đùa':'')));
+        else panel.append(node('small','Nhận diện ý định bằng quy tắc trên máy.'));
+        const choice={reason:'Nêu lý do riêng',check:'Cần kiểm chứng',correct:'Sửa nhận định theo tài liệu'};
+        if (choice[stance]) panel.append(node('p','Lập trường · '+choice[stance]));
+      }
+      if (plan.cognition.restraint) panel.append(node('p',plan.cognition.restraint));
       if (confidence!=='Không áp dụng') panel.append(node('p','Căn cứ · '+confidence));
       if (plan.evidence?.excluded) panel.append(node('p','Đã lọc '+plan.evidence.excluded+' kết quả ít liên quan.'));
       const labels={skepticism:'Thận trọng',humor:'Hài hước',assertiveness:'Giữ lập trường',

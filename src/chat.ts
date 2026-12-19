@@ -1,3 +1,4 @@
+import { correction, replyIssue } from './reply-review.ts';
 import { explanatoryGap, groundedSummary } from './grounding.ts';
 import { needsVerification, unsupportedPraise } from './cognition.ts';
 import { missesScene, recovery } from './banter.ts';
@@ -156,8 +157,9 @@ function context(store: Store, config: Config, text: string, history: Message[],
     // The cue is never stored in chat history, sent to an appraiser or used as a fact.
     const inline = apply && !plan.character && voice === 'tsundere' && !isWritingRequest(text);
     // Normalize only the unambiguous short question in the model copy.
-    const input = plan.character?.situation === 'Hỏi về cảm xúc' && /^em gian anh a[ ?.]*$/.test(fold(text))
-      ? 'Em giận anh à?' : text;
+    const shortFeeling = plan.character?.situation === 'Hỏi về cảm xúc';
+    const input = shortFeeling && /^em gian anh a[ ?.]*$/.test(fold(text)) ? 'Em giận anh à?'
+      : shortFeeling && /^ghen(?: a| ha| sao)?[ ?!.,…:)=😂😅🤣]*$/u.test(fold(text)) ? 'Em có ghen không?' : text;
     const content = inline ? text + '\n\n[Giọng Mây cho lượt này] ' + plan.instruction : input;
     return [
       { role: 'system', content: [persona, friendly, humor, apply && plan.voiceStyle, apply && !inline && plan.instruction, facts].filter(Boolean).join('\n') },
@@ -213,6 +215,8 @@ function pressesForDetails(answer: string) {
 }
 
 function styleIssue(answer: string, plan: Plan, history: MessageForModel[]) {
+  const issue=replyIssue(answer,plan,'tsundere');
+  if (issue) return issue.instruction;
   const words = fold(answer);
   if (plan.character?.scene && missesScene(plan.character.scene,answer)) {
     return 'Bám vào tình huống đã cho. Viết một chi tiết cụ thể rồi bẻ lái ở cuối, không hứa hẹn hay khen chung chung.';
@@ -239,7 +243,7 @@ function styleIssue(answer: string, plan: Plan, history: MessageForModel[]) {
   if (plan.character?.fresh && /\b(?:anh (?:da|tung) (?:thich|noi|ke|yeu thich)|em (?:vua|da) (?:doc|nghe|xem|mo|nhan)|co lan anh|anh viet)\b/.test(words)) {
     return 'Đặt tình huống giả định mới, không có kỷ niệm chung nào về chủ đề này.';
   }
-  if (plan.character?.situation==='Chia sẻ sở thích' && unsupportedPraise(answer)) {
+  if (plan.character?.situation==='Chia sẻ sở thích' && (unsupportedPraise(answer) || words.split(' ').length>32)) {
     return 'Chỉ nói về sở thích, bỏ đánh giá trình độ của anh.';
   }
   if (plan.character?.situation === 'Hỏi về cảm xúc' && /\bem (?:(?:rat |dang )?vui (?:lam|qua)|(?:gian|ghen) anh (?:khong|a))\b/.test(words)) {
@@ -306,13 +310,16 @@ async function informalReply(config: Config, messages: MessageForModel[], output
   const ignoresStop = (answer:string)=>plan.character?.situation==='Dừng trêu' &&
     (/đừng/iu.test(answer) || !/\b(?:em (?:se )?(?:dung|thoi|khong treu)|duoc|vang|ok|u)\b/.test(fold(answer)) || /[?？]|\b(?:nhung|tiep tuc|met|buon|noi lai|lang nghe|anh (?:da |nen |phai )?dung)\b/.test(fold(answer)));
   const initialDraft=result.answer;
-  const issue = ignoresStop(result.answer) ? 'Chỉ xác nhận dừng, không nhắc lại chuyện cũ.'
+  const hobby=plan.character?.situation==='Chia sẻ sở thích';
+  const normalizeLine=(s:string)=>fold(s).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  const echoesUser=(s:string)=>hobby && normalizeLine(s)===normalizeLine(messages.at(-1)!.content);
+  const issue = echoesUser(result.answer) ? 'Bỏ câu lặp lại. Phản hồi bằng một ý mới về sở thích của anh.'
+    : ignoresStop(result.answer) ? 'Chỉ xác nhận dừng, không nhắc lại chuyện cũ.'
     : wrongCare(result.answer) ? 'Anh mệt. Chỉ nói một câu để anh thấy có người bên cạnh. Bỏ xin lỗi và lời mời.'
     : invalidFlirt(result.answer)
     ? 'Bắt đầu bằng Em. Nói trực tiếp với anh theo gợi ý, bỏ lời giới thiệu, không lặp lời anh hay ép buộc.'
     : decline && pressesForDetails(result.answer)
     ? 'Tôn trọng việc anh muốn giữ riêng chuyện đó.' : styleIssue(result.answer, plan, history);
-  const hobby=plan.character?.situation==='Chia sẻ sở thích';
   if (issue && !result.truncated) {
     if (plan.cognition) plan.cognition.review='Đã viết lại';
     if (decline && plan.action === 'Trêu nhẹ') {
@@ -335,7 +342,7 @@ async function informalReply(config: Config, messages: MessageForModel[], output
     }
     const revised = await draft();
     if (!revised.truncated) result = revised;
-    if (!hobby && !plan.character?.scene && !wrongCare(result.answer) && !ignoresStop(result.answer) && styleIssue(result.answer, plan, history)) notes.push('Model chưa theo sát cách trò chuyện đã chọn.');
+    if (!hobby && !plan.character?.scene && !replyIssue(result.answer,plan,'tsundere') && !wrongCare(result.answer) && !ignoresStop(result.answer) && styleIssue(result.answer, plan, history)) notes.push('Model chưa theo sát cách trò chuyện đã chọn.');
   }
   // Keep a complete, usable sentence if only the other sentence went off course.
   const scene=plan.character?.scene;
@@ -354,11 +361,11 @@ async function informalReply(config: Config, messages: MessageForModel[], output
     }
   }
   // Prefer a usable sentence from the generated drafts over a canned reply.
-  if (hobby && (unsupportedPraise(result.answer) || [...sentences.segment(result.answer)].length>2)) {
+  if (hobby && (echoesUser(result.answer) || unsupportedPraise(result.answer) || result.answer.split(/\s+/).length>32 || [...sentences.segment(result.answer)].length>2)) {
     const original=fold(messages.at(-1)!.content);
     const instrument=/\b(?:guitar|piano)\b/.test(original);
     const clean=[result.answer,initialDraft].flatMap(draft=>[...sentences.segment(draft)].map(x=>x.segment.trim()))
-      .filter(s=>!unsupportedPraise(s) && s.split(/\s+/).length>=4 && !styleIssue(s,plan,history)
+      .filter(s=>!echoesUser(s) && !unsupportedPraise(s) && s.split(/\s+/).length>=4 && s.split(/\s+/).length<=24 && !styleIssue(s,plan,history)
         && (!instrument || /\b(?:guitar|piano|dan|bai|tay|nhip|hop am|dieu dem|giai dieu|nhac|day dan|bam|gam|ban nao)\b/.test(fold(s)))
         && (plan.ask ? /[?？]$/.test(s) : /[.!…]$/.test(s)));
     if (clean.length) {
@@ -380,6 +387,11 @@ async function informalReply(config: Config, messages: MessageForModel[], output
   } else if (wrongCare(result.answer)) {
     result={answer:'Ừ, anh nghỉ một lát đi, em ở đây.',truncated:false};
     notes.push('Mây dùng câu dự phòng trên máy.');
+  }
+  const failed=replyIssue(result.answer,plan,'tsundere');
+  if (failed) {
+    result={answer:failed.backup,truncated:false};
+    notes.push('Mây dùng câu dự phòng vì bản nháp chưa đúng ý định.');
   }
   if (plan.cognition && notes.some(s=>s.includes('câu dự phòng'))) plan.cognition.review='Dự phòng';
   if (invalidFlirt(result.answer)) {
@@ -425,15 +437,15 @@ export async function chat(store: Store, config: Config, text: string, output: O
   let turn = await composeReply(store, config, history, text, event, initial);
   if (output.fallback) {
     output.signal?.throwIfAborted();
-    if (turn.plan.cognition) turn.plan.cognition.confidence='Chưa kiểm chứng';
-    if (needsVerification(text,turn.answer,turn.plan) && !['Chỉ lắng nghe','Tôn trọng ý muốn','Trấn an'].includes(turn.plan.action)) {
+    if (turn.plan.cognition && !turn.plan.dialogue?.reference) turn.plan.cognition.confidence='Chưa kiểm chứng';
+    if (!turn.plan.dialogue?.reference && needsVerification(text,turn.answer,turn.plan) && !['Chỉ lắng nghe','Tôn trọng ý muốn','Trấn an'].includes(turn.plan.action)) {
       turn=await composeReply(store,config,history,text,event,{...output,search:output.fallback});
     } else output.delta?.(turn.answer);
   }
   output.signal?.throwIfAborted();
   const impact = turn.plan.intensity;
   let item: Candidate | undefined;
-  if (!turn.plan.evidence && !output.offline && mayInfer(text,config.policy) && turn.plan.character?.situation!=='Tán tỉnh nhẹ') {
+  if (!turn.plan.evidence && !turn.plan.dialogue?.reference && !output.offline && mayInfer(text,config.policy) && turn.plan.character?.situation!=='Tán tỉnh nhẹ') {
     item = extract(text,impact);
     if (!item && config.classifyMemory) item = await classify(config,text,impact,notes,output.signal);
     if (!item && !isWritingRequest(text) && mayInfer(turn.answer,config.policy)) item = selfFrom(turn.answer,impact);
@@ -477,6 +489,7 @@ export async function composeReply(store: Store, config: Config, history: Messag
     const signal = output.signal ?? new AbortController().signal;
     const evidence = output.saved ?? (output.search && await research(output.search,signal,output.progress));
     plan.evidence = evidence;
+    delete plan.dialogue;
     if (plan.cognition) {
       plan.cognition.intent=evidence?.provider==='wiki'?'Tra cứu kiến thức':evidence?'Tìm game mới':'Tra cứu đã tắt';
       plan.cognition.confidence=!evidence?.articles.length?'Thiếu căn cứ':evidence.provider==='wiki'?'Có trích đoạn':'Có danh sách game';
@@ -508,13 +521,46 @@ export async function composeReply(store: Store, config: Config, history: Messag
     output.delta?.(answer);
     return {answer,emotions,plan,notes,prompt:undefined};
   }
+  const verified=correction(plan,voice);
+  if (verified) {
+    output.signal?.throwIfAborted();
+    output.delta?.(verified);
+    return {answer:verified,emotions,plan,notes,prompt:undefined};
+  }
   const recalled = selfContained(plan) || plan.character?.subject ? [] : await retrieve(store, config, text, at, notes, output.signal, output.seed === undefined);
   const messages = context(store, config, text, history, plan, voice, previous, recalled)(true);
+  if (plan.character?.situation==='Đính chính lời đùa' || plan.character?.situation==='Góp ý cá nhân') {
+    messages[0]!.content='Em là Mây, nhắn cho anh bằng tiếng Việt, chỉ viết lời thoại. '+plan.instruction;
+    if (plan.character.situation==='Đính chính lời đùa') messages.splice(1,Math.max(0,messages.length-4));
+    else if (previous?.dialogue?.intent==='correction') {
+      // Do not feed a just-retracted joke back to the model as personal history.
+      messages.splice(1,messages.length-2);
+      messages[0]!.content+=' Câu vừa rồi là lời đùa đã được đính chính. Không sử dụng nó để đánh giá anh.';
+    }
+  }
   if (plan.character?.situation==='Dừng trêu') {
     messages.splice(1,messages.length-2);
     messages[0]!.content='Xưng em. Chỉ xác nhận em sẽ dừng ngay. Một câu tối đa sáu từ. Không nhắc lại chủ đề.';
   }
   const prompt = output.seed === undefined ? undefined : JSON.stringify(messages);
+  if (plan.action==='Nêu quan điểm riêng' && plan.dialogue?.intent==='opinion' && (voice==='classic' || text.length>200)) {
+    let result=await generate(config,messages,{signal:output.signal},output.seed,true);
+    const issue=replyIssue(result.answer,plan,voice);
+    if (issue) {
+      messages[0]!.content+=' '+issue.instruction;
+      result=await generate(config,messages,{signal:output.signal},output.seed,true);
+      if (plan.cognition) plan.cognition.review='Đã viết lại';
+      if (result.truncated || replyIssue(result.answer,plan,voice)) {
+        result={answer:issue.backup,truncated:false};
+        if (plan.cognition) plan.cognition.review='Dự phòng';
+        notes.push('Mây dùng câu dự phòng vì chưa đủ căn cứ.');
+      }
+    }
+    if (result.truncated) notes.push('Đã chạm giới hạn độ dài. Bạn có thể yêu cầu Mây nói tiếp.');
+    output.signal?.throwIfAborted();
+    output.delta?.(result.answer);
+    return {answer:result.answer,emotions,plan,notes,prompt};
+  }
   const { answer, truncated } = voice === 'tsundere' && personal && text.length <= 200
     ? await informalReply(config, messages, output, plan, notes, refusesTopic(fold(text)))
     : await generate(config, messages, output, output.seed, !plan.ask && personal);

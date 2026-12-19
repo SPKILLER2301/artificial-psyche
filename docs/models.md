@@ -156,4 +156,4 @@ npm.cmd start
 
 Nhắn một câu liên quan tới một dữ kiện đang hoạt động trong sổ trải nghiệm. Dùng `ollama ps` và `nvidia-smi` ở cửa sổ khác để kiểm tra thiết bị thực tế và lượng VRAM trống. Biến này chỉ yêu cầu `num_gpu=0` trên `/api/embed`. Hiệu quả còn tùy phiên bản Ollama và runner. Giữ `EMBEDDING_DEVICE=cpu` trong `.env` nếu có lợi. Để quay lại, dừng ứng dụng, chạy `Remove-Item Env:EMBEDDING_DEVICE` nếu đã đặt trong PowerShell, đặt `EMBEDDING_DEVICE=auto` trong `.env` rồi nạp lại model.
 
-`NUM_CTX` của ứng dụng không điều khiển context của Tev1 qua System One. Bản này giữ nguyên payload đánh giá. Nếu bộ nhớ vẫn quá sát, có thể tắt embedding bằng cách xóa giá trị `EMBEDDING_MODEL` và dùng tìm kiếm từ khóa.
+`NUM_CTX` của ứng dụng không điều khiển context của Tev1 qua System One. Từ v0.10, một lần gọi System One có thêm ba câu hỏi ngữ cảnh. Điều này có thể tăng độ trễ. Dùng `npm.cmd run dialogue` để đo trên máy. Nếu bộ nhớ vẫn quá sát, có thể tắt embedding bằng cách xóa giá trị `EMBEDDING_MODEL` và dùng tìm kiếm từ khóa.

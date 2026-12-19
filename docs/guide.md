@@ -2,11 +2,11 @@
 
 [Trang chính](../README.md) · [Cài đặt](setup.md) · [Kiến trúc](architecture.md)
 
-## Nâng cấp lên v0.9.0
+## Nâng cấp lên v0.10.0
 
 1. Dừng Mây bằng Ctrl+C. Nếu đã có `data/psyche.sqlite`, **sao lưu trước khi nâng cấp** bằng `npm run backup` trong thư mục đang dùng. Trên PowerShell có thể dùng `npm.cmd` thay cho `npm`. Chỉ tiếp tục khi bản sao đã qua kiểm tra. Cất file `.sqlite` ở nơi riêng tư ngoài thư mục dự án.
 2. Nếu dùng Git, chạy `git pull --ff-only`. Nếu dùng ZIP, giải nén vào thư mục mới và khôi phục bản sao theo hướng dẫn cuối trang.
-3. Giữ nguyên `.env` nếu đã có. Chạy `npm run doctor` rồi `npm start`. Mây tự chuyển dữ liệu v0.1–v0.4 sang **schema 3**. Lịch sử, ghi chú cũ và các trạng thái đã lưu vẫn còn. Từ v0.5–v0.8 lên v0.9 giữ nguyên cả sổ trải nghiệm và lược đồ 3. Tải lại trang và kiểm tra ghi chú cùng tin nhắn gần nhất.
+3. Giữ nguyên `.env` nếu đã có. Chạy `npm run doctor` rồi `npm start`. Mây tự chuyển dữ liệu v0.1–v0.4 sang **schema 3**. Lịch sử, ghi chú cũ và các trạng thái đã lưu vẫn còn. Từ v0.5–v0.9 lên v0.10 giữ nguyên cả sổ trải nghiệm và lược đồ 3. Tải lại trang và kiểm tra ghi chú cùng tin nhắn gần nhất.
 
 Muốn quay lại bản cũ, hãy dùng bản sao trước khi nâng cấp trong thư mục riêng. Các phiên bản trước v0.5 không đọc được schema 3. Bản sao cũ không có các tin nhắn mới sau nâng cấp.
 
@@ -21,6 +21,22 @@ Mây có hình tượng nữ 20 tuổi. Mặc định tắt tán tỉnh. Nếu �
 - [Chọn dữ liệu học và giới hạn hài đen](learning.md) và [tra cứu trích đoạn có nguồn](internet.md) là hai chức năng riêng. Bật tán tỉnh không bật thu thập dữ liệu.
 
 Mây thử điều chỉnh câu chữ dựa trên mức thân thiết, phản ứng cảm xúc và những lần đùa trước. Ví dụ, với “Anh muốn ôm em”, Mây có thể giả vờ giới hạn thời gian ôm. Khi cần đùa, Mây có thể giữ hai câu để dành ý bất ngờ cho câu cuối. Nếu model nhỏ hai lần trả lời chung chung, kể hành động, nhầm vai hoặc trêu sai lúc, ứng dụng có thể thay bằng một câu dự phòng soạn sẵn và hiện thông báo. Những câu này có thể lặp khi trò chuyện lâu.
+
+<a id="dialogue"></a>
+## Thử hội thoại nhiều lượt
+
+Sau khi nâng cấp, giữ nguyên model và `.env`. Trong PowerShell tại thư mục dự án, bật Ollama rồi chạy lệnh sau.
+
+```powershell
+npm.cmd run dialogue
+```
+
+Bài thử dùng giọng Anh / em với tám tin liên tiếp về guitar, giấc ngủ, Trái Đất, chuyện đi chơi, ghen đùa, đính chính, góp ý và tự gợi chuyện. Sổ trải nghiệm mẫu chỉ tồn tại trong RAM. Bài thử dùng cấu hình model hiện tại, tắt tán tỉnh và tra cứu mạng, chuyển Jev sang quy tắc để tránh tính phí. Chạy `npm.cmd run dialogue -- --rules-only` để so sánh trên cùng model chat. Lần đầu có thể chậm do phải nạp model.
+
+- Dòng **System One** hiện ba dự đoán thô nếu nhận đủ trường. Dòng kế tiếp cho biết quyết định thực tế và tổng thời gian lượt đó. Số lượt có đủ trường chỉ đo khả năng đọc dữ liệu.
+- Với hai nhận định sai, tìm **Đối chiếu dữ kiện**. Với “Thôi anh đùa đấy”, tìm **Đính chính lời đùa**. Nghe xem Mây có phát triển được chủ đề ở câu cuối hay chỉ giới thiệu sắp kể.
+- Khi dùng giao diện, chọn **Cân nhắc trước khi trả lời** để xem lý do Mây hạn chế đùa. “Em cứ trêu anh đi” cho phép trêu trở lại. Nếu bảng hiển thị **Đang áp dụng · Ngừng trêu**, hãy lưu góp ý mới khi được hỏi hoặc sửa mục cũ trong sổ. Lời mời trêu không bật ô tán tỉnh.
+- “Ghen à :))” vẫn là câu hỏi về cảm xúc. Ghen đùa còn phụ thuộc vào độ thân, tâm trạng và lựa chọn tán tỉnh dành cho người trưởng thành trong tab. “Thôi anh đùa đấy” đính chính lời của người nói. “Dừng lại” hoặc “Đừng trêu nữa” vẫn yêu cầu Mây dừng.
 
 ## Mây đã cân nhắc gì?
 

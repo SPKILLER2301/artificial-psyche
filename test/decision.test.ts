@@ -146,7 +146,7 @@ test('rules distinguish good news, teasing, refusal and self-doubt in anh/em cha
   assert.notEqual((await rule('Anh không làm được chuyện gì tuyệt vời')).emotion, 'joy');
 });
 
-test('local System One uses Tev1 with the same questions as Jev, local context and no key', async t => {
+test('local System One uses Tev1 with extra local questions, local context and no key', async t => {
   const local = { ...config, provider: 'systemone', decisionModel: 'tev1' } as const;
   const network = t.mock.method(globalThis, 'fetch', async () => Response.json({ answers }));
   assert.deepEqual(await assess('new', local, signal, 'earlier'), good);
@@ -160,7 +160,9 @@ test('local System One uses Tev1 with the same questions as Jev, local context a
   const external = JSON.parse(String(network.mock.calls[1]!.arguments[1]?.body));
   assert.equal(body.model, 'tev1');
   assert.equal(external.state, 'new');
-  assert.deepEqual(body.questions, external.questions);
+  const {intent,claim,playful,...shared}=body.questions;
+  assert.deepEqual(shared, external.questions);
+  assert.deepEqual([intent.type,claim.type,playful.type],['choice','choice','noul']);
   assert.deepEqual(Object.values(JSON.parse(body.state)), ['earlier', 'new']);
   assert.doesNotMatch(String(options?.body), /test-only/);
 });

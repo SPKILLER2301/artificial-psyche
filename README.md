@@ -1,10 +1,12 @@
 # Artificial Psyche · Mây
 
-**v0.9.0 · Trò chuyện tiếng Việt trên máy cá nhân**
+**v0.10.0 · Trò chuyện tiếng Việt trên máy cá nhân**
 
 Mây là một bạn đồng hành AI cho một người dùng. Trước khi trả lời, Mây kết hợp tin nhắn mới với cảm xúc mô phỏng còn lại từ cuộc trò chuyện và 17 đặc điểm tính cách. Từ đó, Mây chọn cách đáp, chẳng hạn chỉ lắng nghe, đùa nhẹ, hỏi thêm hoặc nêu ý kiến riêng. Bạn có thể thử cùng một câu ở nhiều trạng thái để xem điều gì thay đổi.
 
-**Mới ở v0.9** — Mở **Cân nhắc trước khi trả lời** để xem Mây đã dùng nguồn nào, giữ bản đầu hay sửa câu. Với “Anh thích tự tập đàn guitar”, Mây hạn chế khen trình độ khi chưa có căn cứ. Với “Sao Hỏa là gì?”, Mây ưu tiên bài về hành tinh và lọc bớt các bài trùng tên.
+**Mới ở v0.10** — Mây phân biệt câu xin ý kiến, câu trêu và lời đính chính. Khi dùng System One, Mây hỏi thêm về ý định, loại nhận định và dấu hiệu đùa trong cùng lượt đánh giá. Mở **Cân nhắc trước khi trả lời** để so sánh dự đoán với cách đáp đã chọn. Hai trường hợp về hình dạng Trái Đất và thời lượng ngủ có tài liệu tham chiếu trên máy.
+
+**Thử tám lượt liên tiếp** — Chạy `npm.cmd run dialogue` trong PowerShell. Bài thử chỉ dùng Ollama trên máy và cơ sở dữ liệu trong RAM. [Xem cách đọc kết quả](docs/guide.md#dialogue).
 
 **Tra cứu trong chat** — Mây hỏi trước khi gửi từ khóa. Khi tìm game mới, bạn có thể chọn **Chỉ GOG** để bỏ qua Steam hoặc cho phép Mây thử GOG khi Steam không có kết quả. Dùng `npm.cmd run doctor -- --web` để kiểm tra ba nguồn từ máy của bạn. [Xem quyền truy cập, giới hạn và cách lưu nguồn](docs/internet.md).
 
@@ -16,7 +18,7 @@ Mây là một bạn đồng hành AI cho một người dùng. Trước khi tr�
 
 **Tâm trạng và hành vi** — Mây giữ tâm trạng qua nhiều lượt, cân nhắc mức thân thiết và chọn giọng điệu, độ dài cùng việc có nên hỏi tiếp. Mở **Tâm trạng và động cơ mô phỏng** để xem quyết định ở lượt vừa rồi. Các chỉ số là mô phỏng bằng quy tắc, trò chuyện không tự huấn luyện model.
 
-**Đang dùng bản cũ?** Dừng ứng dụng và [sao lưu trước khi nâng cấp](docs/guide.md). Mây giữ lịch sử và ghi chú cũ. Từ v0.5–v0.8 lên v0.9 giữ nguyên lược đồ 3. Muốn quay lại v0.4 cần bản sao trước khi nâng cấp.
+**Đang dùng bản cũ?** Dừng ứng dụng và [sao lưu trước khi nâng cấp](docs/guide.md). Mây giữ lịch sử và ghi chú cũ. Từ v0.5–v0.9 lên v0.10 giữ nguyên lược đồ 3. Muốn quay lại v0.4 cần bản sao trước khi nâng cấp.
 
 [Hướng dẫn cài đặt](docs/setup.md) · [Chọn model](docs/models.md) · [Sử dụng và sao lưu](docs/guide.md) · [Kiến trúc](docs/architecture.md) · [Lộ trình](ROADMAP.md)
 
