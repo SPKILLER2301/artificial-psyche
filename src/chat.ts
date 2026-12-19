@@ -1,3 +1,4 @@
+import { expressionFor } from './expression.ts';
 import { correction, replyIssue } from './reply-review.ts';
 import { explanatoryGap, groundedSummary } from './grounding.ts';
 import { needsVerification, unsupportedPraise } from './cognition.ts';
@@ -312,7 +313,14 @@ async function informalReply(config: Config, messages: MessageForModel[], output
   const initialDraft=result.answer;
   const hobby=plan.character?.situation==='Chia sẻ sở thích';
   const normalizeLine=(s:string)=>fold(s).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-  const echoesUser=(s:string)=>hobby && normalizeLine(s)===normalizeLine(messages.at(-1)!.content);
+  const originalLine=normalizeLine(messages.at(-1)!.content);
+  const echoesUser=(s:string)=>{
+    if (!hobby) return false;
+    if (normalizeLine(s)===originalLine) return true;
+    // A small model may swap pronouns and claim the user's hobby as its own.
+    const first=normalizeLine([...sentences.segment(s)][0]?.segment??'');
+    return originalLine.startsWith('anh ') && first.replace(/^em /,'anh ')===originalLine;
+  };
   const issue = echoesUser(result.answer) ? 'Bỏ câu lặp lại. Phản hồi bằng một ý mới về sở thích của anh.'
     : ignoresStop(result.answer) ? 'Chỉ xác nhận dừng, không nhắc lại chuyện cũ.'
     : wrongCare(result.answer) ? 'Anh mệt. Chỉ nói một câu để anh thấy có người bên cạnh. Bỏ xin lỗi và lời mời.'
@@ -502,6 +510,7 @@ export async function composeReply(store: Store, config: Config, history: Messag
     plan.impulses['Hỏi thêm']=0;
     plan.instruction=evidence?.articles.length ? 'Dựa trên trích đoạn và chỉ rõ nguồn.' : 'Nói rõ chưa xác minh được.';
     plan.voiceStyle='Rõ ràng, ngắn gọn.';
+    plan.expression=expressionFor(plan,emotions,personality,true);
     if (plan.psyche) plan.psyche.behavior={intent:plan.action,tone:'điềm đạm',allowQuestion:false,length:'theo yêu cầu'};
     let answer = evidence ? sourceReply(evidence,voice) : 'Tra cứu trong chat đang tắt. Bật trong bảng bên để tìm trên mạng nhé.';
     if (evidence?.provider==='wiki' && evidence.articles.length) {
@@ -530,13 +539,9 @@ export async function composeReply(store: Store, config: Config, history: Messag
   const recalled = selfContained(plan) || plan.character?.subject ? [] : await retrieve(store, config, text, at, notes, output.signal, output.seed === undefined);
   const messages = context(store, config, text, history, plan, voice, previous, recalled)(true);
   if (plan.character?.situation==='Đính chính lời đùa' || plan.character?.situation==='Góp ý cá nhân') {
-    messages[0]!.content='Em là Mây, nhắn cho anh bằng tiếng Việt, chỉ viết lời thoại. '+plan.instruction;
-    if (plan.character.situation==='Đính chính lời đùa') messages.splice(1,Math.max(0,messages.length-4));
-    else if (previous?.dialogue?.intent==='correction') {
-      // Do not feed a just-retracted joke back to the model as personal history.
-      messages.splice(1,messages.length-2);
-      messages[0]!.content+=' Câu vừa rồi là lời đùa đã được đính chính. Không sử dụng nó để đánh giá anh.';
-    }
+    messages[0]!.content='Mây nhắn bằng tiếng Việt, xưng em gọi anh. Chỉ viết lời thoại. '+plan.instruction;
+    // Only the explicit correction is evidence, never the retracted story.
+    messages.splice(1,messages.length-2);
   }
   if (plan.character?.situation==='Dừng trêu') {
     messages.splice(1,messages.length-2);

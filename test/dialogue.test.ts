@@ -209,3 +209,70 @@ test('a retracted joke is not supplied as a fact in subsequent feedback',async t
   assert.equal(store.latestPlan()?.cognition?.review,'Đã viết lại');
   assert.doesNotMatch(store.messages().at(-1)!.content,/quá nhiều/);
 });
+
+test('self practice is given, so ask about the music instead of asking who is present',async t=>{
+  const {store,requests}=setup(t,'Em cũng thấy anh rất đam mê với guitar. Anh thích tập riêng hay có người cùng luyện tập?',
+    'Anh thích tập hợp âm nào nhất?');
+  await chat(store,rules,'Anh thích tự tập đàn guitar.');
+  assert.equal(requests.length,2);
+  assert.equal(store.messages()[1]?.content,'Anh thích tập hợp âm nào nhất?');
+  assert.equal(store.latestPlan()?.cognition?.review,'Đã viết lại');
+  assert.ok(unsupportedPraise('Em vừa nghe anh tự tập, thật sự nhớ những giai điệu anh luyện.'));
+});
+
+test('outings stay friendly without assuming a relationship or using canned congratulations',async t=>{
+  const {store,requests}=setup(t,'Chào anh, nghe có vẻ vui vẻ đấy. Em chúc anh có những khoảnh khắc đáng nhớ.',
+    'Hai người đi chơi ở đâu thế anh?');
+  await chat(store,rules,'Hôm nay anh đi chơi với một cô gái khác đấy.');
+  assert.equal(requests.length,2);
+  assert.equal(store.latestPlan()?.cognition?.signals.jealousy,0);
+  assert.match(store.messages()[1]!.content,/ở đâu/);
+  assert.doesNotMatch(requests.join(' '),/arousal|dominance|pleasure/);
+});
+
+test('feedback can reference the explicit joke but does not endorse everything or invent a habit',async t=>{
+  const praise='Em thích tất cả những gì anh là, nhưng em sợ mình hiểu sai ý anh khi anh nói.';
+  const {store,requests}=setup(t,'Vâng, em hiểu rồi anh.','Xì, suýt nữa em tin thật.',praise,praise);
+  await chat(store,rules,'Thôi anh đùa đấy.');
+  assert.equal(store.latestPlan()?.expression?.strategy,'banter');
+  assert.equal(store.latestPlan()?.cognition?.review,'Đã viết lại');
+  await chat(store,rules,'Em có điều gì không thích ở anh không?');
+  assert.equal(requests.length,4);
+  assert.equal(store.latestPlan()?.expression?.strategy,'candid');
+  assert.equal(store.latestPlan()?.cognition?.review,'Dự phòng');
+  assert.match(store.messages()[3]!.content,/đoán xem anh đùa/);
+  assert.doesNotMatch(JSON.stringify(store.messages()),/tất cả/);
+});
+
+test('a copied instruction about the jealousy question does not reach the transcript',async t=>{
+  const {store}=setup(t,'Em không ghen, anh ạ. Em chỉ nhớ những điều anh nói, không nhắc lại câu hỏi.',
+    'Em không ghen đâu anh.');
+  await chat(store,rules,'Ghen à :))');
+  assert.equal(store.latestPlan()?.cognition?.review,'Đã viết lại');
+  assert.equal(store.messages()[1]?.content,'Em không ghen đâu anh.');
+});
+
+test('Mây acknowledges a correction in her own voice even if both drafts repeat the user',async t=>{
+  const line='Thôi anh đùa đấy.';
+  const {store}=setup(t,line,line);
+  await chat(store,rules,line);
+  assert.notEqual(store.messages()[1]?.content,line);
+  assert.equal(store.latestPlan()?.cognition?.review,'Dự phòng');
+});
+
+test('personal feedback keeps the voice and avoids blanket rejection',async t=>{
+  const {store}=setup(t,'Tôi không thích gì ở anh cả.','Em ngại nhất là được khen cho có.');
+  await chat(store,rules,'Em có điều gì không thích ở anh không?');
+  assert.equal(store.latestPlan()?.cognition?.review,'Đã viết lại');
+  assert.equal(store.messages()[1]?.content,'Em ngại nhất là được khen cho có.');
+});
+
+test('a role-swapped copy of a hobby and a verbatim direction are both rewritten',async t=>{
+  const {store,requests}=setup(t,'Em thích tự tập đàn guitar. Anh thích chuyển hợp âm và điệu đệm.',
+    'Anh hay tập điệu đệm nào?', 'Anh bảo câu vừa rồi là nói đùa.','Xì, suýt nữa em tin thật.');
+  await chat(store,rules,'Anh thích tự tập đàn guitar.');
+  await chat(store,rules,'Thôi anh đùa đấy.');
+  assert.equal(requests.length,4);
+  assert.equal(store.messages()[1]?.content,'Anh hay tập điệu đệm nào?');
+  assert.equal(store.messages()[3]?.content,'Xì, suýt nữa em tin thật.');
+});

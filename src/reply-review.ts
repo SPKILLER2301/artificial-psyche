@@ -1,5 +1,6 @@
 import type { Plan } from './emotion.ts';
 import { fold, type Voice } from './voice.ts';
+import { jokingCorrection } from './play.ts';
 import { referenceFacts } from './dialogue.ts';
 
 // These two narrow, stable corrections are grounded in bundled notes. A model
@@ -28,19 +29,36 @@ export function replyIssue(answer:string,plan:Plan,voice:Voice): Retry|undefined
         backup:me+' chưa có đủ căn cứ để đồng ý với nhận định đó.'};
     }
   }
-  if (focus==='Đính chính lời đùa' && (/\b(?:dung|ngung|nghiem tuc|xin loi|se khong|chuc anh|co ay|co gai do)\b/.test(s)
+  if (plan.character?.soloPractice && /[?？]/.test(s)
+    && /\b(?:tap rieng|tap mot minh|tu tap hay|tap chung|tap cung|cung (?:tap|luyen)|co (?:ai|nguoi) (?:cung|tap))\b/.test(s)) {
+    return {instruction:'Anh đã nói tự tập. Chỉ hỏi về chi tiết anh thích tập nhất.',
+      backup:plan.ask?'Lúc tự tập, đoạn nào khiến anh cứ muốn thử lại nhất?':'Tự tập thì thích nhất là được chọn nhịp riêng.'};
+  }
+  if (focus==='Kể chuyện đi chơi' && (/\b(?:chao anh|chuc anh|hanh phuc|khoanh khac dang nho|hen ho|nguoi yeu|ghen|em nho khong|cam anh|chi duoc)\b/.test(s)
+    || plan.ask!==/[?？]/.test(s))) {
+    return {instruction:'Chỉ nói về buổi đi chơi, bỏ lời chúc và suy đoán quan hệ.',
+      backup:plan.ask?'Hai người chọn chỗ nào đi chơi thế anh?':'À, hôm nay anh có bạn đi cùng rồi.'};
+  }
+  if (focus==='Đính chính lời đùa' && plan.expression?.strategy==='banter'
+    && /^(?:vang|da|u|um|em)[, ]+(?:em )?(?:da )?hieu roi(?: anh)?[!. ]*$/.test(s)) {
+    return {instruction:'Đáp lại lời trêu bằng một câu vui về việc suýt tin anh.',backup:'Xì, suýt nữa thì em tin thật.'};
+  }
+  if (focus==='Đính chính lời đùa' && (jokingCorrection(answer) || fold(plan.instruction).startsWith(s)
+    || /\b(?:dung|ngung|nghiem tuc|xin loi|se khong|chuc anh|co ay|co gai do)\b/.test(s)
     || !/\b(?:dua|gion|treu|choc|mac lua|tin that|biet ngay|tuong that|hieu roi|ra the|het hon|ghe that)\b/.test(s))) {
     return {instruction:'Anh vừa nói mình đùa. Đáp lại lời đùa, đừng xác nhận dừng.',
       backup:plan.action==='Trêu nhẹ'?'Xì, suýt nữa em tin thật đấy.':'À, ra là anh đùa.'};
   }
-  if (focus==='Góp ý cá nhân' && (/[?？]/.test(s) || /\b(?:anh (?:tung |da |cu |luc nao cung |noi |khong |hay |thuong |lam em|khien em)|tin tuong nhat|chi can em|chi yeu em|nhat tren doi|bo em|co ay|co gai do|anh co thich|anh bao em|anh khong can)\b/.test(s)
+  if (focus==='Góp ý cá nhân' && (/^toi\b|\bkhong thich (?:gi|dieu gi) o anh ca\b/.test(s)
+    || /(?<!khong )\b(?:thich|yeu|quy) (?:tat ca|moi (?:thu|dieu))\b|\banh (?:rat |that |qua )*(?:hoan hao|khong co khuyet diem)\b/.test(s)
+    || /[?？]/.test(s) || /\b(?:anh (?:tung |da |cu |luc nao cung |noi |khong |hay |thuong |lam em|khien em)|tin tuong nhat|chi can em|chi yeu em|nhat tren doi|bo em|co ay|co gai do|anh co thich|anh bao em|anh khong can)\b/.test(s)
     || s.split(' ').length>28)) {
     return {instruction:'Chỉ nêu giới hạn của chính em. Không bịa lời anh từng nói hoặc đòi độc quyền.',
-      backup:'Em chưa thấy điều gì rõ đến mức phải phàn nàn với anh cả.'};
+      backup:plan.character?.recentJoke?'Vụ vừa rồi ấy, em hơi ngại phải đoán xem anh đùa hay nói thật.':'Em chưa thấy điều gì rõ đến mức phải phàn nàn với anh cả.'};
   }
   if (focus==='Hỏi về cảm xúc' && plan.character?.feeling==='jealousy'
     && (!/\bghen\b/.test(s) || s.split(' ').length>28 || /\banh (?:khong |chang |dau co |dang |co |lai |hoi |rat )*ghen\b/.test(s)
-      || /\b(?:chuc anh|dung gap|cam anh|chi duoc|chi yeu|phai chon|khong duoc gap|khong duoc di)\b/.test(s))) {
+      || /\b(?:chuc anh|khong nhac lai cau hoi|noi ve chinh em|anh luon hanh phuc|dung gap|cam anh|chi duoc|chi yeu|phai chon|khong duoc gap|khong duoc di)\b/.test(s))) {
     return {instruction:'Trả lời đúng câu hỏi về ghen trong một câu. Đừng chúc xã giao, trách móc hoặc kiểm soát anh.',
       backup:plan.character?.expression==='Ghen đùa có chừng mực'?'Ghen một tí thôi, anh đừng vội đắc ý.':'Em không ghen đâu.'};
   }

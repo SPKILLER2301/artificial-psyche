@@ -179,6 +179,14 @@ summary:hover { text-decoration:underline }
 .plan summary { font-size:13px }
 .plan details div { display:flex; justify-content:space-between; gap:6px; color:var(--muted) }
 .plan span { font-variant-numeric:tabular-nums }
+.expression table { width:100%; margin:4px 0; border-collapse:collapse; font-size:13px; text-align:right; font-variant-numeric:tabular-nums }
+.expression th,.expression td { padding:5px 4px; border-bottom:1px solid var(--line) }
+.expression th { font-weight:500 }
+.expression th:first-child { text-align:left }
+.expression tr:first-child { color:var(--teal); background:#e6efea }
+.expression td:last-child { color:var(--teal); font-weight:600 }
+.expression p { margin:6px 0; font-size:13px }
+.expression small { display:block; color:var(--muted); margin-bottom:6px }
 .voice { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:7px; margin-top:17px }
 .voice label { font-size:14px; font-weight:600 }
 #familiarity { color:var(--muted) }

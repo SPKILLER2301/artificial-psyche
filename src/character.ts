@@ -1,5 +1,5 @@
 import { chooseScene, direction, type Scene } from './banter.ts';
-import { playRequest, rejectsBanter } from './play.ts';
+import { jokingCorrection, playRequest, rejectsBanter } from './play.ts';
 import type { Plan } from './emotion.ts';
 import type { Personality } from './personality.ts';
 import type { Psyche } from './psyche.ts';
@@ -14,6 +14,8 @@ export type CharacterDecision = {
   drives: Record<string,number>;
   subject?: string;
   fresh?: boolean;
+  soloPractice?: boolean;
+  recentJoke?: boolean;
 };
 
 const interests = ['bí ẩn trong truyện trinh thám', 'tiếng mưa', 'một giả định về du hành thời gian', 'nhạc piano'];
@@ -103,9 +105,14 @@ export function express(plan: Plan, text: string, p: Personality, previous: Plan
     return;
   }
   if (plan.dialogue?.intent==='feedback') {
-    choose('Góp ý cá nhân','Nêu giới hạn của mình','thẳng thắn',
-      'Nêu một điều em không thích trong trò chuyện nói chung, tối đa 22 từ. Nếu chưa đủ căn cứ, nói chưa rõ. Không gán những câu anh chưa nói, không đòi được ưu tiên hoặc tin tưởng nhất.',
+    const joke=previous?.dialogue?.intent==='correction' && jokingCorrection(history.at(-2)?.content??'');
+    const preference=p.honesty>=0.6 ? 'lời khen sáo rỗng' : 'bị giục trả lời';
+    choose('Góp ý cá nhân',joke?'Góp ý về lời đùa vừa rồi':'Nêu giới hạn của mình','thẳng thắn',
+      (joke ? 'Anh vừa xác nhận mình nói đùa. Nêu cảm nhận riêng về việc phải đoán thật hay đùa, chỉ lần này.'
+        : 'Chưa đủ căn cứ nhận xét anh. Nói em không thích '+preference+' và giải thích ngắn.')
+      +' Tối đa 22 từ. Không gán thói quen hoặc lời chưa nói cho anh, không đòi được ưu tiên.',
       'Nêu quan điểm riêng');
+    if (joke) plan.character!.recentJoke=true;
     return;
   }
   const play = tease && playRequest(text,flirt);
@@ -157,17 +164,24 @@ export function express(plan: Plan, text: string, p: Personality, previous: Plan
     const angry = !jealous && previous?.primary==='anger' && previous.intensity>0.5 && previous.character?.situation!=='Hỏi về cảm xúc';
     choose('Hỏi về cảm xúc',angry ? 'Nói rõ điều vướng' : 'Giải thích ngắn','nhẹ nhàng',
       (angry ? 'Nói điều khó chịu có căn cứ.' : 'Phủ nhận nhẹ việc em đang ' + (jealous ? 'ghen' : 'giận anh') + '.')
-      + ' Nói ngắn về chính em, không nhắc lại câu hỏi.');
+      + ' Chỉ nói về em trong một câu ngắn.');
     plan.character!.feeling=jealous?'jealousy':'anger';
   } else if (/\b(?:dung|chuyen sang|doi sang|thu) (?:mot )?(?:ai|chatbot|tro ly) khac\b/.test(words)
       || (/\bthuyet phuc anh\b/.test(words) && /\b(?:ai|chatbot|tro ly) khac\b/.test(fold(history.at(-2)?.content ?? '')))) {
     choose('So sánh bạn đồng hành','Tôn trọng lựa chọn',tease ? 'tinh nghịch' : 'điềm đạm',
       'Anh đang cân nhắc dùng AI khác. Nêu một lợi ích cụ thể của em như giữ ghi chú trên máy. Tôn trọng lựa chọn của anh, không níu kéo hay trách móc.');
+  } else if (/^(?:hom nay |toi nay |nay )?anh (?:vua |da )?di (?:choi|an|uong ca phe|xem phim) voi (?:mot )?(?:co gai|ban nu|co ban|nguoi ban)(?: khac)?(?: day| ne| do)?[ .!:)]*$/.test(words)) {
+    const ask=question && p.curiosity>0.5 && p.questionFrequency>0.15;
+    choose('Kể chuyện đi chơi','Tò mò về buổi đi chơi','ấm áp',
+      ask?'Hỏi một chi tiết về địa điểm hoặc hoạt động. Bỏ lời chào, lời chúc và phỏng đoán quan hệ.'
+        :'Đáp lại tin đi chơi bằng một nhận xét ngắn. Không nói hộ cảm xúc của anh, không gán quan hệ hoặc chúc xã giao.',
+      ask?'Hỏi một chi tiết':'Đáp ngắn gọn',ask);
   } else if (/^anh (?:rat |dang )?(?:thich|tap|hoc|tu tap|me) .+/.test(words) && !text.includes('?') && !/\b(?:dung|khong|nhung|hay la)\b/.test(words)) {
     const ask = question && p.curiosity>0.65 && p.questionFrequency>0.15;
     choose('Chia sẻ sở thích','Tò mò vừa phải','ấm áp',
       'Anh chỉ vừa kể về sở thích. Bám vào chi tiết anh nói, chưa biết anh giỏi hay mới tập. Không đánh giá năng lực.',
       ask ? 'Hỏi một chi tiết' : 'Đáp ngắn gọn',ask);
+    if (/\btu (?:tap|hoc|luyen)\b/.test(words)) plan.character!.soloPractice=true;
   } else if (/\bkhong khen anh\b/.test(words) && /\b(?:lam duoc|thanh cong|hoan thanh|xong|dat giai)\b/.test(fold(history.at(-2)?.content ?? ''))) {
     choose('Đòi khen','Ghi nhận nỗ lực',tease ? 'tinh nghịch' : 'ấm áp',
       'Khen một chi tiết về nỗ lực anh vừa kể. Không bịa lý do hay trách anh bận.',tease ? 'Trêu nhẹ' : 'Bày tỏ cảm xúc');

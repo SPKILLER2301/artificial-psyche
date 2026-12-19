@@ -75,18 +75,24 @@ Trước khi chọn cấu hình chuẩn cho một dòng máy, đo độ trễ v�
 - [x] Đối chiếu hai nhóm nhận định với tài liệu có sẵn, hạn chế hùa theo và kiểm tra lại lời gợi chuyện.
 - [x] Chạy tám lượt trên dữ liệu mẫu, đo thời gian và đếm số lần dùng câu dự phòng.
 
-## 0.11 · Cá tính và khả năng chủ động
+## 0.11 · Nội tâm và biểu hiện
 
-- [ ] Duy trì sở thích riêng nhất quán và mở chủ đề theo ngữ cảnh nhiều lượt.
+- [x] Tách phản ứng mô phỏng và biểu hiện theo tính cách, quan hệ, ngữ cảnh. Hiển thị ba trục PAD và cử chỉ dự kiến trong bảng bên và màn hình thử.
+- [x] Hạn chế hỏi lại chi tiết đã biết, chúc xã giao sai lúc và khen vô điều kiện khi được hỏi ý kiến. Dùng lời đính chính ngay trước đó để góp ý về cách đùa.
 
-## 0.12 · Học từ góp ý
+## 0.12 · Avatar tùy chọn
 
-- [ ] Cho người dùng đánh dấu câu phù hợp hoặc lạc đề, duyệt và xóa phản hồi ngay trên máy.
-- [ ] So sánh các phiên bản bằng cùng bộ hội thoại và đánh giá của người dùng.
+- [ ] Thử VISI qua một bộ chuyển đổi độc lập. Giữ chế độ chỉ có văn bản khi tắt avatar hoặc khi thiếu WebGL.
+- [ ] Đo tải GPU, bộ nhớ và độ trễ trên máy 6 GB VRAM. Tôn trọng cài đặt giảm chuyển động và ngừng vẽ khi ẩn.
 
-## 0.13–0.14 · Mở rộng nguồn và chuẩn bị dữ liệu huấn luyện
+## 0.13–0.16 · Các mốc dự kiến
 
-Xem [thiết kế Internet và huấn luyện](docs/internet.md). Tiếp theo là tìm nguồn theo nghĩa, tác vụ tự nghiên cứu có giới hạn và đánh giá adapter trước khi triển khai.
+- 0.13 · Ký ức cảm xúc, tính nhất quán của sở thích, duyệt góp ý và so sánh chất lượng hội thoại.
+- 0.14 · Nghe và nói tiếng Việt khi người dùng chủ động bật.
+- 0.15 · Thử nhân vật Live2D có quyền sử dụng phù hợp.
+- 0.16 · Thử bạn đồng hành trên màn hình máy tính.
+
+Tiếp tục đánh giá [nguồn Internet và dữ liệu huấn luyện](docs/internet.md) trước khi mở rộng.
 
 ## Tiếp theo · Đo trên nhiều máy
 

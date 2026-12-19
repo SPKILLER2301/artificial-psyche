@@ -1,4 +1,4 @@
-# Kiến trúc Mây 0.10
+# Kiến trúc Mây 0.11
 
 Mây phục vụ một người và một cuộc trò chuyện trên máy cá nhân. Node 24 chạy TypeScript, phục vụ giao diện HTML/CSS/JavaScript và lưu dữ liệu bằng SQLite. Ollama tạo câu trả lời. Đổi model hội thoại vẫn giữ nguyên dữ liệu trên đĩa.
 
@@ -17,7 +17,9 @@ flowchart TD
   Mood --> Plan
   D --> Intent[Nhận diện ý định, nhận định và lời đùa]
   Intent --> Plan
-  Plan --> Chat[Ollama hội thoại]
+  Plan --> X[Nội tâm và biểu hiện]
+  X -->|Chỉ dẫn bằng lời| Chat[Ollama hội thoại]
+  X -->|Kèm kế hoạch khi hoàn tất| SQL
   SQL -->|Ghi chú và lịch sử liên quan| Chat
   Chat --> Review[Kiểm tra bản nháp theo tình huống]
   Plan -->|Hai trường hợp có tài liệu trên máy| Answer[Lời đáp cuối]
@@ -31,7 +33,10 @@ flowchart TD
 1. **Đánh giá sự kiện.** `src/decision.ts` đánh giá tin hiện tại. Các nguồn cục bộ có thể dùng thêm tin ngay trước đó của người dùng làm ngữ cảnh. Khi người dùng nói “Mình buồn”, Mây có thể phản ứng bằng sự lo lắng. `Appraisal` gồm phản ứng nổi bật của Mây (`emotion`), cường độ nguyên từ 0 đến 4 (`intensity`) và dấu hiệu mơ hồ (`uncertain`). Đây là mô phỏng, không dùng để chẩn đoán người dùng.
 2. **Cập nhật trạng thái.** `src/emotion.ts` tính mức cảm xúc còn lại sau khoảng nghỉ, rồi thêm tác động của sự kiện. Nhiều cảm xúc có thể cùng tồn tại.
 3. **Chọn cách đáp.** `planResponse` kết hợp trạng thái, tính cách, tin mới và việc Mây vừa hỏi ở lượt trước. Kế hoạch gồm cảm xúc chính, sắc thái phụ nếu phù hợp, tâm trạng, cách đáp và quyết định hỏi thêm. `stylePlan` trong `src/voice.ts` điều chỉnh kế hoạch cho chế độ Anh / em. Yêu cầu chỉ lắng nghe được ưu tiên.
-4. **Viết và lưu.** `src/chat.ts` gửi cho model hướng dẫn định tính về cách biểu lộ, chẳng hạn “kín đáo, ít lời”. Các mức phần trăm trên giao diện không được đưa vào hướng dẫn. Sau khi Ollama trả lời xong, một lần ghi lưu cả hai tin, trạng thái và kế hoạch. Nếu luồng bị ngắt giữa chừng, phần chữ đã hiện có thể chưa được lưu. Khi Ollama kết thúc vì chạm giới hạn độ dài, Mây lưu phần đã trả lời và báo cho người dùng.
+4. **Chọn biểu hiện.** `src/expression.ts` phối 17 cảm xúc theo bình phương cường độ, thêm tâm trạng nền và mức tự tin. `plan.expression.inner` chứa ba tọa độ PAD mô phỏng. Cách đáp, tình huống và mức giữ ý quyết định `strategy` và `outward`. Khi có lời nhờ viết hoặc tra cứu, Mây chuyển sang tập trung. Cách nói kín đáo, đùa nhẹ hoặc thẳng thắn được chuyển thành chỉ dẫn ngắn. Các hệ số là lựa chọn thiết kế, chưa được hiệu chuẩn bằng dữ liệu người dùng.
+5. **Viết và lưu.** `src/chat.ts` gửi cho model hướng dẫn định tính về cách biểu lộ, chẳng hạn “kín đáo, ít lời”. Các mức phần trăm trên giao diện không được đưa vào hướng dẫn. Sau khi Ollama trả lời xong, một lần ghi lưu cả hai tin, trạng thái và kế hoạch. Nếu luồng bị ngắt giữa chừng, phần chữ đã hiện có thể chưa được lưu. Khi Ollama kết thúc vì chạm giới hạn độ dài, Mây lưu phần đã trả lời và báo cho người dùng.
+
+Trường `expression` trong JSON của kế hoạch là tùy chọn để đọc được các lượt trước v0.11. Bộ hiển thị tương lai chỉ cần `outward.pad` gồm `pleasure`, `arousal`, `dominance` từ −1 đến 1 và `outward.gesture` gồm `none`, `soft-nod`, `glance` hoặc `tilt`. Không cần chuyển nội dung chat, ghi chú hay tín hiệu riêng tư cho bộ hiển thị. Tính biểu hiện diễn ra trên máy, không gọi thêm model. Kiểm tra câu chữ vẫn có thể yêu cầu viết lại một lần.
 
 Nếu dự định là dừng, chat thông thường lọc một số lời mời hỏi thêm ở cuối câu trả lời như “Anh có muốn kể thêm không?”. Bộ lọc chỉ xét phần sau một câu đã hoàn thành và bỏ qua một số yêu cầu viết, dịch hoặc trích dẫn. Đây là quy tắc theo cụm từ, có thể bỏ sót hoặc nhận nhầm.
 
@@ -148,7 +153,7 @@ Trong lượt có `plan.character`, hướng dẫn nằm trong tin hệ thống.
 
 Các yêu cầu POST dùng JSON. Khi máy chủ bận, chỉ yêu cầu hủy đúng lượt được đi tiếp. `AbortController` ngắt yêu cầu đang chờ và máy chủ kiểm tra tín hiệu lần cuối trước khi lưu SQLite. Mỗi tab tạo một UUID mới cho từng lượt chat. Với `stream: true`, mỗi dòng NDJSON có thể mang trạng thái `progress` hoặc một đoạn `delta`, rồi kết thúc bằng `state` hoặc `error`. Giao diện cần đọc dòng cuối ngay cả khi HTTP đã trả 200.
 
-## Phạm vi dữ liệu ở v0.10
+## Phạm vi dữ liệu ở v0.11
 
 Máy chủ phát mã tạm cho tab đã bật chế độ tán tỉnh sau khi xác nhận 18+. Đổi giọng, xóa lịch sử, tắt lựa chọn hoặc một tin dừng được nhận diện sẽ hủy mã. Khi nhận tin dừng, máy chủ hủy mã trước lúc gọi Ollama, kể cả khi lượt đó bị lỗi. Mã không nằm trong SQLite hay `/api/state`. Các tab vẫn dùng chung lịch sử trên máy.
 

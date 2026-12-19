@@ -409,6 +409,30 @@ async function readReply(response) {
 }
 
 const percent = n => Math.round(n * 100) + '%';
+function expressionPanel({inner, outward, strategy, restraint}) {
+  const strategies={focused:'Tập trung',listen:'Lắng nghe',reserved:'Giữ ý',
+    banter:'Đùa nhẹ',candid:'Thẳng thắn',open:'Tự nhiên'};
+  const gestures={none:'Để yên','soft-nod':'Gật nhẹ',glance:'Liếc sang bên',tilt:'Nghiêng đầu'};
+  const panel=node('details');
+  panel.className='expression';
+  panel.append(node('summary','Nội tâm và biểu hiện · '+strategies[strategy]));
+  const table=node('table');
+  const row=(title,inside,outside)=>{
+    const tr=node('tr');
+    const cell=table.rows.length?'td':'th';
+    tr.append(node('th',title),node(cell,inside),node(cell,outside));
+    table.append(tr);
+  };
+  row('PAD','Bên trong','Thể hiện');
+  const signed=n=>(n>0?'+':'')+n.toFixed(2).replace('-', '−');
+  for (const [key,name] of Object.entries({pleasure:'Dễ chịu',arousal:'Năng lượng',dominance:'Làm chủ'})) {
+    row(name,signed(inner[key]),signed(outward.pad[key]));
+  }
+  panel.append(table,node('p','Mức giữ ý · '+percent(restraint)+' · '+gestures[outward.gesture]),
+    node('small','Mô phỏng từ −1 đến +1. Cử chỉ là gợi ý cho avatar sau này.'));
+  return panel;
+}
+
 function renderPlan(container, plan) {
   container.hidden = !plan;
   container.replaceChildren();
@@ -449,6 +473,7 @@ function renderPlan(container, plan) {
     }
     detail.append(node('p', 'Mức tin cậy ' + percent(relationship.trust) + ' · Thoải mái ' + percent(relationship.comfort)));
     container.append(detail);
+    if (plan.expression) container.append(expressionPanel(plan.expression));
     if (plan.cognition) {
       const {intent,confidence,review,signals}=plan.cognition;
       const panel=node('details');

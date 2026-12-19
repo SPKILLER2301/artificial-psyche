@@ -2,11 +2,11 @@
 
 [Trang chính](../README.md) · [Cài đặt](setup.md) · [Kiến trúc](architecture.md)
 
-## Nâng cấp lên v0.10.0
+## Nâng cấp lên v0.11.0
 
 1. Dừng Mây bằng Ctrl+C. Nếu đã có `data/psyche.sqlite`, **sao lưu trước khi nâng cấp** bằng `npm run backup` trong thư mục đang dùng. Trên PowerShell có thể dùng `npm.cmd` thay cho `npm`. Chỉ tiếp tục khi bản sao đã qua kiểm tra. Cất file `.sqlite` ở nơi riêng tư ngoài thư mục dự án.
 2. Nếu dùng Git, chạy `git pull --ff-only`. Nếu dùng ZIP, giải nén vào thư mục mới và khôi phục bản sao theo hướng dẫn cuối trang.
-3. Giữ nguyên `.env` nếu đã có. Chạy `npm run doctor` rồi `npm start`. Mây tự chuyển dữ liệu v0.1–v0.4 sang **schema 3**. Lịch sử, ghi chú cũ và các trạng thái đã lưu vẫn còn. Từ v0.5–v0.9 lên v0.10 giữ nguyên cả sổ trải nghiệm và lược đồ 3. Tải lại trang và kiểm tra ghi chú cùng tin nhắn gần nhất.
+3. Giữ nguyên `.env` nếu đã có. Chạy `npm run doctor` rồi `npm start`. Mây tự chuyển dữ liệu v0.1–v0.4 sang **schema 3**. Lịch sử, ghi chú cũ và các trạng thái đã lưu vẫn còn. Từ v0.5–v0.10 lên v0.11 giữ nguyên cả sổ trải nghiệm và lược đồ 3. Tải lại trang và kiểm tra ghi chú cùng tin nhắn gần nhất.
 
 Muốn quay lại bản cũ, hãy dùng bản sao trước khi nâng cấp trong thư mục riêng. Các phiên bản trước v0.5 không đọc được schema 3. Bản sao cũ không có các tin nhắn mới sau nâng cấp.
 
@@ -37,6 +37,16 @@ Bài thử dùng giọng Anh / em với tám tin liên tiếp về guitar, giấ
 - Với hai nhận định sai, tìm **Đối chiếu dữ kiện**. Với “Thôi anh đùa đấy”, tìm **Đính chính lời đùa**. Nghe xem Mây có phát triển được chủ đề ở câu cuối hay chỉ giới thiệu sắp kể.
 - Khi dùng giao diện, chọn **Cân nhắc trước khi trả lời** để xem lý do Mây hạn chế đùa. “Em cứ trêu anh đi” cho phép trêu trở lại. Nếu bảng hiển thị **Đang áp dụng · Ngừng trêu**, hãy lưu góp ý mới khi được hỏi hoặc sửa mục cũ trong sổ. Lời mời trêu không bật ô tán tỉnh.
 - “Ghen à :))” vẫn là câu hỏi về cảm xúc. Ghen đùa còn phụ thuộc vào độ thân, tâm trạng và lựa chọn tán tỉnh dành cho người trưởng thành trong tab. “Thôi anh đùa đấy” đính chính lời của người nói. “Dừng lại” hoặc “Đừng trêu nữa” vẫn yêu cầu Mây dừng.
+
+<a id="expression"></a>
+## Nội tâm và biểu hiện
+
+Chọn **Mây · Anh / em**, mở **Thử cảm xúc** rồi nhập “Hôm nay em có nhớ anh không?”. Thử một lần với tính cách hiện tại, sau đó giảm cả ba mức **Ngượng ngùng**, **Tự trọng** và **Kiềm chế**. Giữ nguyên cảm xúc đầu vào. Xem trong **Nội tâm và biểu hiện** cách diễn đạt có chuyển từ giữ ý sang cởi mở không. Khi đã thân, Mây có thể cởi mở ngay từ lần đầu. Thử nghiệm không ghi vào lịch sử.
+
+- **Bên trong** mô phỏng phản ứng của Mây từ nhiều cảm xúc cùng lúc và tâm trạng còn lại. **Thể hiện** là biểu cảm dự kiến sau khi cân nhắc tình huống. Hai cột có thể khác nhau khi Mây đang vui nhưng anh chỉ cần người lắng nghe.
+- Ba trục PAD đi từ khó chịu đến dễ chịu, từ lắng dịu đến sôi nổi và từ dè dặt đến làm chủ tình huống. Mỗi trục từ −1 đến +1. Mức giữ ý là khuynh hướng phụ thuộc tính cách và quan hệ. Một yêu cầu dừng vẫn được ưu tiên.
+- Dòng **Biểu hiện** trong `npm.cmd run dialogue` ghi cách đáp, cử chỉ gợi ý và ba số của cột **Thể hiện** theo đúng thứ tự trên. Ví dụ `listen · soft-nod` nghĩa là lắng nghe và gật nhẹ. Gợi ý này chưa phát hoạt ảnh. Câu chữ thực tế vẫn phụ thuộc model.
+- Lượt cũ chưa có bảng này. Hãy gửi tin mới hoặc dùng **Thử cảm xúc**. Không cần xóa dữ liệu cũ.
 
 ## Mây đã cân nhắc gì?
 

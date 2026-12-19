@@ -37,6 +37,10 @@ async function run() {
       console.log('Mây ·',store.messages().at(-1)!.content);
       if(reading) console.log('System One ·',reading.intent,reading.claim,reading.playful?'· có ý đùa':'');
       console.log(plan.cognition?.intent??plan.action,'·',plan.cognition?.review??'Bản đầu','·',ms,'ms');
+      if(plan.expression) {
+        const {strategy,outward}=plan.expression;
+        console.log('Biểu hiện ·',strategy,'·',outward.gesture,'· PAD',Object.values(outward.pad).join(' / '));
+      }
       if(notice) console.log(notice);
     }
     console.log('\n'+times.length+' lượt · '+corrections+' lần đối chiếu tài liệu · '+backups+' câu dự phòng');

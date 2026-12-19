@@ -1,3 +1,4 @@
+import { directExpression, expressionFor } from './expression.ts';
 import { interpret } from './dialogue.ts';
 import { deliberate } from './cognition.ts';
 import { express } from './character.ts';
@@ -128,7 +129,10 @@ export function decide(base: Plan, text: string, voice: Voice, previous: Plan | 
   const behavior: Psyche['behavior'] = { intent: plan.action, tone, allowQuestion: plan.ask,
     length: writing ? 'theo yêu cầu' : brief ? 'một câu' : 'một hai câu' };
   plan.psyche = { mood, relationship:bond, motivation, behavior };
-  if (writing) return plan;
+  if (writing) {
+    plan.expression=expressionFor(plan,emotions,p,true);
+    return plan;
+  }
   // Compile the decision into short instructions. No example dialogue or raw
   // psychological scores are passed to the language model.
   const nuance = quiet ? 'Chừa khoảng lặng.'
@@ -157,5 +161,7 @@ export function decide(base: Plan, text: string, voice: Voice, previous: Plan | 
     plan.cognition.intent='Kiểm tra nhận định';
     plan.instruction='Dùng dữ kiện đã đối chiếu trên máy.';
   }
+  plan.expression=expressionFor(plan,emotions,p);
+  directExpression(plan);
   return plan;
 }
