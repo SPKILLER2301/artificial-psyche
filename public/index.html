@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mây · Artificial Psyche</title>
   <link rel="stylesheet" href="/style.css">
-  <script src="/app.js" defer></script>
+  <script type="module" src="/app.js"></script>
 </head>
 <body>
   <svg width="0" height="0" class="symbols" aria-hidden="true">
@@ -115,6 +115,37 @@
         <h2><svg aria-hidden="true"><use href="#heart"/></svg>Cảm xúc của Mây</h2>
         <button id="close" aria-label="Đóng bảng"><svg aria-hidden="true"><use href="#x"/></svg></button>
       </div>
+      <section id="avatar" aria-label="Avatar của Mây">
+        <div id="avatar-stage" aria-hidden="true">
+          <svg class="scene" viewBox="0 0 300 160" preserveAspectRatio="none">
+            <circle cx="232" cy="46" r="25" fill="#f6c582"/>
+            <path fill="#fff9ec" d="M207 52q3-7 11-6 6-14 19-7 8-3 12 6 12-1 15 7ZM21 62q2-7 12-7 6-10 15-6 5-10 14 4 14-2 17 9Z"/>
+            <path fill="#b8d8c7" d="M0 96Q42 66 103 104T222 93Q260 73 300 84V160H0Z"/>
+            <path fill="#87b8a6" d="M0 102Q44 87 90 116T221 119Q266 99 300 100V160H0Z"/>
+            <path fill="#468c80" d="M0 128Q42 103 122 136T300 117V160H0Z"/>
+            <path fill="#27665f" d="M0 135Q36 115 107 150T300 127V160H0Z"/>
+            <g fill="#fffbee"><path d="M87 22q0 7 6 7-6 0-6 7 0-7-6-7 6 0 6-7M61 72q0 5 4 5-4 0-4 5 0-5-4-5 4 0 4-5M251 69q0 6 5 6-5 0-5 6 0-6-5-6 5 0 5-6"/>
+            <circle cx="71" cy="19" r="1.7"/><circle cx="269" cy="32" r="1.5"/></g>
+          </svg>
+        </div>
+        <div id="avatar-bar">
+          <span id="avatar-status"></span>
+          <select id="avatar-shape" aria-label="Kiểu dáng của Mây">
+            <option value="mist">Mây</option><option value="dew">Giọt sương</option>
+            <option value="pebble">Sỏi</option><option value="moon">Trăng</option>
+          </select>
+        </div>
+        <details>
+          <summary>Avatar · <span id="avatar-label">Tiết kiệm</span></summary>
+          <label for="avatar-mode">Chuyển động</label>
+          <select id="avatar-mode">
+            <option value="eco">Tiết kiệm</option><option value="smooth">Mượt</option>
+            <option value="off">Tắt</option>
+          </select>
+          <small>Tiết kiệm giới hạn 15 khung hình/giây. Tắt để giải phóng WebGL.</small>
+        </details>
+        <small id="avatar-help" hidden>Không vẽ được avatar. Kiểm tra WebGL hoặc tắt rồi bật lại. Bạn vẫn có thể nhắn tin.</small>
+      </section>
       <p id="method"></p>
       <div id="levels" class="meters"></div>
       <details id="all-levels">

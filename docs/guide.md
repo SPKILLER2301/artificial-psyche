@@ -2,11 +2,11 @@
 
 [Trang chính](../README.md) · [Cài đặt](setup.md) · [Kiến trúc](architecture.md)
 
-## Nâng cấp lên v0.11.0
+## Nâng cấp lên v0.12.0
 
 1. Dừng Mây bằng Ctrl+C. Nếu đã có `data/psyche.sqlite`, **sao lưu trước khi nâng cấp** bằng `npm run backup` trong thư mục đang dùng. Trên PowerShell có thể dùng `npm.cmd` thay cho `npm`. Chỉ tiếp tục khi bản sao đã qua kiểm tra. Cất file `.sqlite` ở nơi riêng tư ngoài thư mục dự án.
 2. Nếu dùng Git, chạy `git pull --ff-only`. Nếu dùng ZIP, giải nén vào thư mục mới và khôi phục bản sao theo hướng dẫn cuối trang.
-3. Giữ nguyên `.env` nếu đã có. Chạy `npm run doctor` rồi `npm start`. Mây tự chuyển dữ liệu v0.1–v0.4 sang **schema 3**. Lịch sử, ghi chú cũ và các trạng thái đã lưu vẫn còn. Từ v0.5–v0.10 lên v0.11 giữ nguyên cả sổ trải nghiệm và lược đồ 3. Tải lại trang và kiểm tra ghi chú cùng tin nhắn gần nhất.
+3. Giữ nguyên `.env` nếu đã có. Chạy `npm run doctor` rồi `npm start`. Mây tự chuyển dữ liệu v0.1–v0.4 sang **schema 3**. Lịch sử, ghi chú cũ và các trạng thái đã lưu vẫn còn. Từ v0.5–v0.11 lên v0.12 giữ nguyên cả sổ trải nghiệm và lược đồ 3. Tải lại trang và kiểm tra ghi chú cùng tin nhắn gần nhất.
 
 Muốn quay lại bản cũ, hãy dùng bản sao trước khi nâng cấp trong thư mục riêng. Các phiên bản trước v0.5 không đọc được schema 3. Bản sao cũ không có các tin nhắn mới sau nâng cấp.
 
@@ -38,6 +38,30 @@ Bài thử dùng giọng Anh / em với tám tin liên tiếp về guitar, giấ
 - Khi dùng giao diện, chọn **Cân nhắc trước khi trả lời** để xem lý do Mây hạn chế đùa. “Em cứ trêu anh đi” cho phép trêu trở lại. Nếu bảng hiển thị **Đang áp dụng · Ngừng trêu**, hãy lưu góp ý mới khi được hỏi hoặc sửa mục cũ trong sổ. Lời mời trêu không bật ô tán tỉnh.
 - “Ghen à :))” vẫn là câu hỏi về cảm xúc. Ghen đùa còn phụ thuộc vào độ thân, tâm trạng và lựa chọn tán tỉnh dành cho người trưởng thành trong tab. “Thôi anh đùa đấy” đính chính lời của người nói. “Dừng lại” hoặc “Đừng trêu nữa” vẫn yêu cầu Mây dừng.
 
+<a id="avatar"></a>
+## Avatar VISI
+
+Mở bảng cảm xúc ở góc phải trên cùng. Dưới ảnh, chọn **Mây**, **Giọt sương**, **Sỏi** hoặc **Trăng** để đổi hình dáng. Bấm **Avatar** để đổi mức chuyển động. Trình duyệt ghi nhớ hai lựa chọn này trên cùng địa chỉ. Khi chặn lưu trữ, các lựa chọn chỉ áp dụng đến lúc tải lại.
+
+| Chế độ | Hoạt động |
+|---|---|
+| Tiết kiệm | Mặc định, tối đa khoảng 15 khung hình/giây |
+| Mượt | Tối đa khoảng 30 khung hình/giây |
+| Tắt | Gỡ khung vẽ. Lần tải trang kế tiếp bỏ qua phần vẽ VISI |
+
+Gõ một tin để thấy Mây chuyển sang lắng nghe. Sau khi gửi, Mây suy nghĩ, có thể tra cứu rồi trả lời. Khi nhận kết quả, avatar dùng biểu hiện đã chọn cho lượt đó. Thử nhắn “Anh hơi mệt, chỉ muốn em ngồi cạnh”. Mây có thể gật nhẹ. Avatar dùng trạng thái hoạt động và ba tọa độ biểu cảm. Không dùng micro hay camera.
+
+Ẩn tab, đóng bảng hoặc cuộn qua avatar để tạm dừng vẽ. Trên điện thoại, mở bảng để xem biểu cảm gần nhất. Tải lại trang không phát lại cử chỉ cũ. Tùy chọn giảm chuyển động của hệ điều hành chuyển sang ảnh tĩnh cập nhật theo trạng thái. Nếu WebGL không khả dụng hoặc mất kết nối GPU, vẫn có thể chat. Chọn **Tắt** rồi **Tiết kiệm** để thử lại.
+
+**Máy có 6 GB VRAM** — Trình duyệt nhận gợi ý ưu tiên GPU tiết kiệm điện. Windows và trình duyệt quyết định GPU thực tế. Nếu trước đây bộ nhớ gần đầy, dùng **Tắt** khi cần. Để so sánh, giữ nguyên ba model đã nạp, mở bảng cảm xúc rồi chạy hai lệnh sau trong cửa sổ PowerShell riêng ở mỗi chế độ.
+
+```powershell
+ollama ps
+nvidia-smi --query-gpu=memory.used,memory.free,utilization.gpu --format=csv
+```
+
+Các số này tính cả ứng dụng khác trên GPU NVIDIA. Kiểm tra thêm cột **GPU engine** trong Task Manager để xem trình duyệt dùng GPU nào. Đóng bảng chỉ tạm dừng vẽ, có thể vẫn giữ tài nguyên đồ họa.
+
 <a id="expression"></a>
 ## Nội tâm và biểu hiện
 
@@ -45,7 +69,7 @@ Chọn **Mây · Anh / em**, mở **Thử cảm xúc** rồi nhập “Hôm nay 
 
 - **Bên trong** mô phỏng phản ứng của Mây từ nhiều cảm xúc cùng lúc và tâm trạng còn lại. **Thể hiện** là biểu cảm dự kiến sau khi cân nhắc tình huống. Hai cột có thể khác nhau khi Mây đang vui nhưng anh chỉ cần người lắng nghe.
 - Ba trục PAD đi từ khó chịu đến dễ chịu, từ lắng dịu đến sôi nổi và từ dè dặt đến làm chủ tình huống. Mỗi trục từ −1 đến +1. Mức giữ ý là khuynh hướng phụ thuộc tính cách và quan hệ. Một yêu cầu dừng vẫn được ưu tiên.
-- Dòng **Biểu hiện** trong `npm.cmd run dialogue` ghi cách đáp, cử chỉ gợi ý và ba số của cột **Thể hiện** theo đúng thứ tự trên. Ví dụ `listen · soft-nod` nghĩa là lắng nghe và gật nhẹ. Gợi ý này chưa phát hoạt ảnh. Câu chữ thực tế vẫn phụ thuộc model.
+- Dòng **Biểu hiện** trong `npm.cmd run dialogue` ghi cách đáp, cử chỉ gợi ý và ba số của cột **Thể hiện** theo đúng thứ tự trên. Ví dụ `listen · soft-nod` nghĩa là lắng nghe và gật nhẹ. Lệnh trong terminal không mở avatar. Hãy dùng trình duyệt để xem chuyển động. Câu chữ thực tế vẫn phụ thuộc model.
 - Lượt cũ chưa có bảng này. Hãy gửi tin mới hoặc dùng **Thử cảm xúc**. Không cần xóa dữ liệu cũ.
 
 ## Mây đã cân nhắc gì?

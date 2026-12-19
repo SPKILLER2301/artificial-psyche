@@ -34,7 +34,7 @@ export async function lookup(query: string, signal: AbortSignal, detailed = fals
 async function readPublic(url: URL, signal: AbortSignal, limit = 128*1024) {
   const response = await fetch(url, {
     redirect:'error', credentials:'omit', signal:AbortSignal.any([signal,AbortSignal.timeout(9000)]),
-    headers:{'User-Agent':'ArtificialPsyche/0.11 (https://github.com/SPKILLER2301/artificial-psyche)'},
+    headers:{'User-Agent':'ArtificialPsyche/0.12 (https://github.com/SPKILLER2301/artificial-psyche)'},
   });
   if (!response.ok || !response.body) {
     await response.body?.cancel();

@@ -1,4 +1,4 @@
-# Kiến trúc Mây 0.11
+# Kiến trúc Mây 0.12
 
 Mây phục vụ một người và một cuộc trò chuyện trên máy cá nhân. Node 24 chạy TypeScript, phục vụ giao diện HTML/CSS/JavaScript và lưu dữ liệu bằng SQLite. Ollama tạo câu trả lời. Đổi model hội thoại vẫn giữ nguyên dữ liệu trên đĩa.
 
@@ -25,6 +25,7 @@ flowchart TD
   Plan -->|Hai trường hợp có tài liệu trên máy| Answer[Lời đáp cuối]
   Review --> Answer
   Answer --> UI
+  UI -->|Hoạt động và biểu hiện| Avatar[VISI cục bộ]
   Answer --> SQL
 ```
 
@@ -36,7 +37,11 @@ flowchart TD
 4. **Chọn biểu hiện.** `src/expression.ts` phối 17 cảm xúc theo bình phương cường độ, thêm tâm trạng nền và mức tự tin. `plan.expression.inner` chứa ba tọa độ PAD mô phỏng. Cách đáp, tình huống và mức giữ ý quyết định `strategy` và `outward`. Khi có lời nhờ viết hoặc tra cứu, Mây chuyển sang tập trung. Cách nói kín đáo, đùa nhẹ hoặc thẳng thắn được chuyển thành chỉ dẫn ngắn. Các hệ số là lựa chọn thiết kế, chưa được hiệu chuẩn bằng dữ liệu người dùng.
 5. **Viết và lưu.** `src/chat.ts` gửi cho model hướng dẫn định tính về cách biểu lộ, chẳng hạn “kín đáo, ít lời”. Các mức phần trăm trên giao diện không được đưa vào hướng dẫn. Sau khi Ollama trả lời xong, một lần ghi lưu cả hai tin, trạng thái và kế hoạch. Nếu luồng bị ngắt giữa chừng, phần chữ đã hiện có thể chưa được lưu. Khi Ollama kết thúc vì chạm giới hạn độ dài, Mây lưu phần đã trả lời và báo cho người dùng.
 
-Trường `expression` trong JSON của kế hoạch là tùy chọn để đọc được các lượt trước v0.11. Bộ hiển thị tương lai chỉ cần `outward.pad` gồm `pleasure`, `arousal`, `dominance` từ −1 đến 1 và `outward.gesture` gồm `none`, `soft-nod`, `glance` hoặc `tilt`. Không cần chuyển nội dung chat, ghi chú hay tín hiệu riêng tư cho bộ hiển thị. Tính biểu hiện diễn ra trên máy, không gọi thêm model. Kiểm tra câu chữ vẫn có thể yêu cầu viết lại một lần.
+Trường `expression` trong JSON của kế hoạch là tùy chọn để đọc được các lượt trước v0.11. Bộ hiển thị chỉ cần `outward.pad` gồm `pleasure`, `arousal`, `dominance` từ −1 đến 1 và `outward.gesture` gồm `none`, `soft-nod`, `glance` hoặc `tilt`. Không cần chuyển nội dung chat, ghi chú hay tín hiệu riêng tư cho bộ hiển thị. Tính biểu hiện diễn ra trên máy, không gọi thêm model. Kiểm tra câu chữ vẫn có thể yêu cầu viết lại một lần.
+
+`public/app.js` thông báo hoạt động gõ tin, chờ phản hồi, tra cứu, nhận chữ và kết thúc lượt cho `public/avatar.js`. Chỉ lượt thành công mới chuyển biểu hiện cuối cùng và phát cử chỉ. Tải lại khôi phục biểu cảm mà không diễn lại động tác. Hai lựa chọn `avatar-mode` và `avatar-shape` nằm trong localStorage, không thuộc bản sao SQLite.
+
+Bộ điều khiển tải động `public/visi.js` khi vùng hiển thị xuất hiện. Đây là phần lõi WebGL của [visi-react 0.2.0](https://github.com/joshkim456/visi) theo giấy phép MIT, đóng gói sẵn với thông báo bản quyền. Tham số đồng hồ giới hạn tốc độ vẽ riêng cho VISI và dừng khi tab hoặc vùng hiển thị bị ẩn. Trình duyệt vẫn dùng chính sách tài nguyên cùng nguồn, không cần CDN, máy chủ avatar hoặc thêm model AI.
 
 Nếu dự định là dừng, chat thông thường lọc một số lời mời hỏi thêm ở cuối câu trả lời như “Anh có muốn kể thêm không?”. Bộ lọc chỉ xét phần sau một câu đã hoàn thành và bỏ qua một số yêu cầu viết, dịch hoặc trích dẫn. Đây là quy tắc theo cụm từ, có thể bỏ sót hoặc nhận nhầm.
 
@@ -153,7 +158,7 @@ Trong lượt có `plan.character`, hướng dẫn nằm trong tin hệ thống.
 
 Các yêu cầu POST dùng JSON. Khi máy chủ bận, chỉ yêu cầu hủy đúng lượt được đi tiếp. `AbortController` ngắt yêu cầu đang chờ và máy chủ kiểm tra tín hiệu lần cuối trước khi lưu SQLite. Mỗi tab tạo một UUID mới cho từng lượt chat. Với `stream: true`, mỗi dòng NDJSON có thể mang trạng thái `progress` hoặc một đoạn `delta`, rồi kết thúc bằng `state` hoặc `error`. Giao diện cần đọc dòng cuối ngay cả khi HTTP đã trả 200.
 
-## Phạm vi dữ liệu ở v0.11
+## Phạm vi dữ liệu ở v0.12
 
 Máy chủ phát mã tạm cho tab đã bật chế độ tán tỉnh sau khi xác nhận 18+. Đổi giọng, xóa lịch sử, tắt lựa chọn hoặc một tin dừng được nhận diện sẽ hủy mã. Khi nhận tin dừng, máy chủ hủy mã trước lúc gọi Ollama, kể cả khi lượt đó bị lỗi. Mã không nằm trong SQLite hay `/api/state`. Các tab vẫn dùng chung lịch sử trên máy.
 

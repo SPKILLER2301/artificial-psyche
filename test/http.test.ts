@@ -329,3 +329,17 @@ test('stopping during local appraisal skips fallback and never starts writing a 
   assert.equal(store.messages().length,0);
   assert.ok(!endpoints.some(url=>url.endsWith('/api/chat')));
 });
+
+test('avatar assets are local JS modules, with no public access to packages or build scripts',async t=>{
+  const {url}=await setup(t);
+  for (const path of ['/avatar.js','/visi.js']) {
+    const asset=await request(url+path);
+    assert.equal(asset.status,200);
+    assert.match(asset.headers.get('content-type')!,/^text\/javascript/);
+    assert.match(asset.headers.get('content-security-policy')!,/default-src 'self'/);
+    const source=await asset.text();
+    if(path==='/visi.js') assert.match(source,/MIT License[\s\S]+joshkim456/);
+  }
+  assert.equal((await request(url+'/scripts/build-visi.mjs')).status,404);
+  assert.equal((await request(url+'/node_modules/visi-react/dist/core/state.js')).status,404);
+});

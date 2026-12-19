@@ -14,6 +14,8 @@ import type { Store } from './store.ts';
 
 const files: [string, [string, string]][] = [
   ['/', ['index.html', 'text/html']],
+  ['/avatar.js', ['avatar.js', 'text/javascript']],
+  ['/visi.js', ['visi.js', 'text/javascript']],
   ['/app.js', ['app.js', 'text/javascript']],
   ['/style.css', ['style.css', 'text/css']],
 ];

@@ -46,7 +46,7 @@ export function deliberate(plan:Plan,p:Personality,text:string,allowFlirt:boolea
     plan.instruction=(plan.ask
       ? 'Chỉ hỏi anh về '+angle+'.'
       : 'Chia sẻ một nhận xét cụ thể về '+angle+'. Không đặt câu hỏi.')
-      +' Tối đa 24 từ. Chỉ biết anh thích hoạt động này. Không khẳng định anh đã tập kỹ thuật nào. Không khen trình độ, không hứa nghe hay xem anh biểu diễn.';
+      +' Tối đa 24 từ. Chỉ biết anh thích hoạt động này. Chưa biết anh tập bao lâu hay giỏi đến đâu. Bỏ lời khen, không hứa nghe hay xem anh biểu diễn.';
     if (plan.character?.soloPractice) plan.instruction+=' Đã biết anh tự tập. Bỏ câu hỏi tập riêng hay cùng ai.';
     if (signals.mischief>0.4) plan.voiceStyle+=' Có thể đùa về độ khó của hoạt động, tránh đánh giá người tập.';
   }
@@ -72,7 +72,7 @@ export function deliberate(plan:Plan,p:Personality,text:string,allowFlirt:boolea
 export function unsupportedPraise(answer:string) {
   const s=fold(answer);
   return /\b(?:em nho (?:luc|hoi|lan|khi|luc truoc|truoc day) anh|dac biet la khi anh|anh ay|tien bo|tu hao|hoan hao|em (?:da |tung )?(?:thay|xem) anh (?:tap|choi|dan))\b/.test(s)
-    || /\b(?:anh|ban) (?:rat |that |qua |chac |luon |dung la |choi |dan |tap |da |hat |cung |qua la )*(?:gioi|tai nang|xuat sac|chuyen nghiep|sieu|dinh qua|co nang khieu)\b/.test(s)
+    || /\b(?:anh|ban) (?:rat |that |qua |chac |luon |dung la |choi |dan |tap |da |hat |cung |qua la )*(?:gioi|tai nang|xuat sac|chuyen nghiep|sieu|dinh qua|co nang khieu|cham chi|sieng nang|kien tri)\b/.test(s)
     || /\b(?:gioi lam|gioi qua|tai that|that tai|thu thu|nghe anh (?:tu )?(?:choi|dan|hat|luyen tap|tap)|anh (?:choi|dan|hat) (?:rat )?hay)\b/.test(s);
 }
 

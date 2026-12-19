@@ -1,6 +1,6 @@
 {
   "name": "artificial-psyche",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "Mây — Vietnamese local companion with typed emotional decisions",
   "private": true,
   "type": "module",
@@ -13,13 +13,16 @@
     "curate": "node src/curate.ts",
     "backup": "node --env-file-if-exists=.env src/backup.ts",
     "test": "node --test \"test/*.test.ts\"",
-    "check": "tsc && node --check public/app.js",
+    "check": "tsc && node --check public/app.js && node --check public/avatar.js && node scripts/build-visi.mjs --check",
     "compare": "node --env-file-if-exists=.env src/compare.ts",
     "dialogue": "node --env-file-if-exists=.env src/dialogue-check.ts",
-    "smoke": "node --env-file-if-exists=.env src/smoke.ts"
+    "smoke": "node --env-file-if-exists=.env src/smoke.ts",
+    "build:visi": "node scripts/build-visi.mjs"
   },
   "devDependencies": {
     "@types/node": "24.19.5",
-    "typescript": "5.9.3"
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3",
+    "visi-react": "0.2.0"
   }
 }

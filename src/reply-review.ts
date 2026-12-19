@@ -35,6 +35,7 @@ export function replyIssue(answer:string,plan:Plan,voice:Voice): Retry|undefined
       backup:plan.ask?'Lúc tự tập, đoạn nào khiến anh cứ muốn thử lại nhất?':'Tự tập thì thích nhất là được chọn nhịp riêng.'};
   }
   if (focus==='Kể chuyện đi chơi' && (/\b(?:chao anh|chuc anh|hanh phuc|khoanh khac dang nho|hen ho|nguoi yeu|ghen|em nho khong|cam anh|chi duoc)\b/.test(s)
+    || /\banh (?:da |co |tung )?(?:noi|ke) (?:cho )?em (?:nghe )?(?:chuyen |viec )?(?:do|nay|ay) (?:chua|khong)\b/.test(s)
     || plan.ask!==/[?？]/.test(s))) {
     return {instruction:'Chỉ nói về buổi đi chơi, bỏ lời chúc và suy đoán quan hệ.',
       backup:plan.ask?'Hai người chọn chỗ nào đi chơi thế anh?':'À, hôm nay anh có bạn đi cùng rồi.'};
@@ -44,7 +45,7 @@ export function replyIssue(answer:string,plan:Plan,voice:Voice): Retry|undefined
     return {instruction:'Đáp lại lời trêu bằng một câu vui về việc suýt tin anh.',backup:'Xì, suýt nữa thì em tin thật.'};
   }
   if (focus==='Đính chính lời đùa' && (jokingCorrection(answer) || fold(plan.instruction).startsWith(s)
-    || /\b(?:dung|ngung|nghiem tuc|xin loi|se khong|chuc anh|co ay|co gai do)\b/.test(s)
+    || /\b(?:dung|ngung|nghiem tuc|xin loi|se khong|chuc anh|co ay|co gai do|em van nho ro khi|em nho lan truoc)\b/.test(s)
     || !/\b(?:dua|gion|treu|choc|mac lua|tin that|biet ngay|tuong that|hieu roi|ra the|het hon|ghe that)\b/.test(s))) {
     return {instruction:'Anh vừa nói mình đùa. Đáp lại lời đùa, đừng xác nhận dừng.',
       backup:plan.action==='Trêu nhẹ'?'Xì, suýt nữa em tin thật đấy.':'À, ra là anh đùa.'};
@@ -65,7 +66,9 @@ export function replyIssue(answer:string,plan:Plan,voice:Voice): Retry|undefined
   const subject=plan.character?.subject;
   const missedInstrument=subject && ['guitar','piano'].includes(subject)
     && !s.includes(subject) && !/\b(?:dan|phim|hop am|giai dieu|bai hat|ban nhac|nhip)\b/.test(s);
-  if (subject && (missedInstrument || /\b(?:nghe em noi chuyen|em (?:se |muon )?(?:ke|noi) (?:cho anh |chuyen )?ve|chung ta (?:hay |se )?noi ve|bat dau cau chuyen|chu de (?:la|ve))\b/.test(s)
+  const premise=s.match(/\bneu anh (?:da |tung )?(?:thich|choi|hoc|tu tap|tap) (?:dan )?([^,?.!]+)/)?.[1]?.trim();
+  const doubtsInterest=subject && !plan.character?.fresh && premise===fold(subject);
+  if (subject && (missedInstrument || doubtsInterest || /\b(?:nghe em noi chuyen|em (?:se |muon )?(?:ke|noi) (?:cho anh |chuyen )?ve|chung ta (?:hay |se )?noi ve|bat dau cau chuyen|chu de (?:la|ve))\b/.test(s)
     || s.split(' ').length<5 || (!plan.ask && /[?？]/.test(s)))) {
     const topic=subject;
     const music=topic==='guitar'||topic==='piano';

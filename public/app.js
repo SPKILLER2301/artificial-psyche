@@ -1,8 +1,9 @@
-'use strict';
+import { createAvatar } from './avatar.js';
 
 const byId = id => document.getElementById(id);
 const input = byId('input');
 const side = byId('side');
+const avatar=createAvatar();
 const voice = byId('voice');
 const network = byId('network');
 network.value='ask';
@@ -63,6 +64,7 @@ stopButton.onclick = async () => {
 
 function showSide(open) {
   side.hidden = !open;
+  avatar.sync();
   byId('toggle').setAttribute('aria-expanded', String(open));
   const overlay = mobile.matches && open;
   byId('scrim').hidden = !overlay;
@@ -251,6 +253,7 @@ async function request(action, data) {
   byId('voice-error').textContent = byId('error').textContent = byId('side-error').textContent = '';
   byId('notice').textContent = '';
   if (chat) {
+    avatar.thinking();
     byId('welcome').hidden = true;
     const pending = node('article');
     pending.className = 'user';
@@ -290,6 +293,7 @@ async function request(action, data) {
       return;
     }
     state = result;
+    if (chat || action==='state' || action==='clear') avatar.show(state.plan?.expression?.outward,chat);
     if (chat) input.value = '';
     if (action==='bookmark') state.notice=data.remove?'Đã bỏ nguồn khỏi thư viện.':'Đã lưu trích đoạn vào thư viện.';
     if (action === 'learn') state.notice = 'Đã lưu vào sổ trải nghiệm.';
@@ -308,6 +312,7 @@ async function request(action, data) {
     byId('submit').hidden = false;
     byId('partial')?.remove();
     if (chat && byId('pending')) {
+      avatar.idle();
       byId('pending').remove();
       input.value = data.text;
     }
@@ -342,7 +347,11 @@ byId('dismiss').onclick = () => {
 flirt.onchange = () => request('flirt', {enabled:flirt.checked, adult:flirt.checked});
 voice.onchange = () => request('voice', {voice: voice.value});
 byId('add').onclick = () => showEditor(byId('remember').hidden);
-byId('memory').oninput = input.oninput = controls;
+byId('memory').oninput = controls;
+input.oninput=()=>{
+  controls();
+  if (!busy) avatar.typing(!!input.value.trim());
+};
 byId('remember').onsubmit = event => {
   event.preventDefault();
   const text = byId('memory').value.trim();
@@ -393,8 +402,12 @@ async function readReply(response) {
         const item = JSON.parse(line);
         if (item.error) return item;
         if (item.state) return item.state;
-        if (item.progress) byId('thinking').textContent=item.progress;
+        if (item.progress) {
+          avatar.searching();
+          byId('thinking').textContent=item.progress;
+        }
         if (item.delta) {
+          avatar.speaking();
           byId('thinking').hidden = true;
           if (!part.isConnected) byId('messages').append(part);
           body.append(item.delta);
@@ -429,7 +442,7 @@ function expressionPanel({inner, outward, strategy, restraint}) {
     row(name,signed(inner[key]),signed(outward.pad[key]));
   }
   panel.append(table,node('p','Mức giữ ý · '+percent(restraint)+' · '+gestures[outward.gesture]),
-    node('small','Mô phỏng từ −1 đến +1. Cử chỉ là gợi ý cho avatar sau này.'));
+    node('small','Mô phỏng từ −1 đến +1. Cử chỉ áp dụng khi avatar đang hiện và cho phép chuyển động.'));
   return panel;
 }
 
@@ -671,6 +684,7 @@ byId('wiki-form').onsubmit = async event => {
   const {signal} = lookupController = new AbortController();
   byId('find').disabled = keyword.readOnly = true;
   sources.replaceChildren();
+  avatar.searching();
   wikiStatus.textContent = 'Đang tra cứu…';
   try {
     const response = await fetch('/api/wiki', {
@@ -696,6 +710,7 @@ byId('wiki-form').onsubmit = async event => {
   } catch {
     if (!signal.aborted) wikiStatus.textContent = 'Chưa kết nối được với ứng dụng.';
   } finally {
+    if (!busy && lookupController.signal===signal) avatar.idle();
     byId('find').disabled = keyword.readOnly = false;
   }
 };

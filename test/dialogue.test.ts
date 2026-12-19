@@ -276,3 +276,32 @@ test('a role-swapped copy of a hobby and a verbatim direction are both rewritten
   assert.equal(store.messages()[1]?.content,'Anh hay tập điệu đệm nào?');
   assert.equal(store.messages()[3]?.content,'Xì, suýt nữa em tin thật.');
 });
+
+test('a guitar question can be retained without assuming diligent practice',async t=>{
+  const draft='Em cũng thấy anh tập rất chăm chỉ. Có điều em chưa rõ anh thích tập hợp âm hay điệu đệm hơn?';
+  const {store}=setup(t,draft,draft);
+  await chat(store,rules,'Anh thích tự tập đàn guitar.');
+  assert.equal(store.latestPlan()?.cognition?.review,'Đã lọc câu');
+  assert.equal(store.messages()[1]?.content,'Có điều em chưa rõ anh thích tập hợp âm hay điệu đệm hơn?');
+});
+
+test('ask about the outing once and respond to teasing without an unrelated safety lecture',async t=>{
+  const {store}=setup(t,'Anh có kể em nghe chuyện đó không? Em thấy vui vì anh có người đồng hành.',
+    'Hai người đi đâu chơi thế anh?', 'Em không ghen đâu anh ạ. Em chỉ mong anh an toàn khi đi chơi.',
+    'Anh đùa thì em biết, nhưng em vẫn nhớ rõ khi em suýt bị lừa.', 'Xì, suýt nữa thì em tin thật.');
+  await chat(store,rules,'Hôm nay anh đi chơi với một cô gái khác đấy.');
+  assert.equal(store.messages()[1]?.content,'Hai người đi đâu chơi thế anh?');
+  await chat(store,rules,'Ghen à :))');
+  assert.equal(store.messages()[3]?.content,'Em không ghen đâu anh ạ.');
+  await chat(store,rules,'Thôi anh đùa đấy.');
+  assert.equal(store.messages()[5]?.content,'Xì, suýt nữa thì em tin thật.');
+});
+
+test('new hypotheticals can build on a known hobby without questioning its existence',async t=>{
+  const {store}=setup(t,'Nếu anh từng chơi guitar, anh có thích nghe nhạc jazz không?',
+    'Nếu anh chơi guitar trên sân khấu, anh sẽ chọn bài nào?');
+  store.remember('Anh thích tự tập đàn guitar.');
+  await chat(store,rules,'Em tự kiếm chuyện gì nói đi.');
+  assert.equal(store.latestPlan()?.cognition?.review,'Đã viết lại');
+  assert.match(store.messages()[1]!.content,/sân khấu/);
+});

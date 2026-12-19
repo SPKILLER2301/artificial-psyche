@@ -145,9 +145,11 @@ export function express(plan: Plan, text: string, p: Personality, previous: Plan
       && !/\b(?:anh buon|anh met|kiet suc|lo lang|anh hoi met)\b/.test(words)) {
     const picked = topic(history,words,previous,p.initiative,saved);
     const ask = question && drives['Mở chủ đề']>=0.55;
+    const opening=picked.fresh ? 'Chỉ nhắn một câu hỏi giả định ngắn bắt đầu bằng Nếu.'
+      : 'Hỏi về một lựa chọn cụ thể. Giữ sở thích đã biết, chỉ giả định một tình huống mới.';
     choose('Gợi chuyện',picked.fresh ? 'Chủ đề mới' : 'Tiếp chuyện cũ','ấm áp',
       (picked.fresh ? 'Chủ đề do em chọn là ' : 'Anh từng nhắc đến ') + picked.subject
-      + (ask ? '. Chỉ nhắn một câu hỏi giả định ngắn bắt đầu bằng Nếu.' : '. Mở đầu ngay bằng một tình huống tưởng tượng cụ thể, không thông báo rằng em sắp kể.')
+      + (ask ? '. '+opening : '. Mở đầu ngay bằng một tình huống tưởng tượng cụ thể, không thông báo rằng em sắp kể.')
       + ' Không kể chuyện cũ hoặc bịa trải nghiệm của hai người.', 'Gợi chuyện',ask);
     Object.assign(plan.character!,picked);
     return;
@@ -166,6 +168,10 @@ export function express(plan: Plan, text: string, p: Personality, previous: Plan
       (angry ? 'Nói điều khó chịu có căn cứ.' : 'Phủ nhận nhẹ việc em đang ' + (jealous ? 'ghen' : 'giận anh') + '.')
       + ' Chỉ nói về em trong một câu ngắn.');
     plan.character!.feeling=jealous?'jealousy':'anger';
+    if (jealous && previous?.character?.situation==='Kể chuyện đi chơi' && plan.dialogue.playful) {
+      state.behavior.length='một câu';
+      plan.instruction+=' Anh trêu sau khi kể chuyện đi chơi. Đáp tự nhiên về sự tò mò của em, không dặn dò.';
+    }
   } else if (/\b(?:dung|chuyen sang|doi sang|thu) (?:mot )?(?:ai|chatbot|tro ly) khac\b/.test(words)
       || (/\bthuyet phuc anh\b/.test(words) && /\b(?:ai|chatbot|tro ly) khac\b/.test(fold(history.at(-2)?.content ?? '')))) {
     choose('So sánh bạn đồng hành','Tôn trọng lựa chọn',tease ? 'tinh nghịch' : 'điềm đạm',

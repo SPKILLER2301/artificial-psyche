@@ -82,8 +82,10 @@ Trước khi chọn cấu hình chuẩn cho một dòng máy, đo độ trễ v�
 
 ## 0.12 · Avatar tùy chọn
 
-- [ ] Thử VISI qua một bộ chuyển đổi độc lập. Giữ chế độ chỉ có văn bản khi tắt avatar hoặc khi thiếu WebGL.
-- [ ] Đo tải GPU, bộ nhớ và độ trễ trên máy 6 GB VRAM. Tôn trọng cài đặt giảm chuyển động và ngừng vẽ khi ẩn.
+- [x] Tích hợp VISI qua bộ chuyển đổi độc lập, bốn kiểu dáng và hai mức tốc độ. Giữ chế độ văn bản khi tắt avatar hoặc thiếu WebGL.
+- [x] Tôn trọng cài đặt giảm chuyển động và ngừng vẽ khi ẩn. Kiểm tra trên Chromium ở 390 và 1366 px.
+- [x] Hạn chế khen thiếu căn cứ, hỏi lại chuyện vừa kể và đặt giả định về việc người dùng có sở thích đã biết.
+- [ ] Đo tải GPU, bộ nhớ và độ trễ trên máy 6 GB VRAM với ba model đã nạp. Xem [cách kiểm tra](docs/guide.md#avatar).
 
 ## 0.13–0.16 · Các mốc dự kiến
 
