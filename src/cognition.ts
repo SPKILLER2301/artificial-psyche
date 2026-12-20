@@ -9,7 +9,7 @@ import { uncertainAnswer } from './research.ts';
 export type Cognition = {
   intent: string;
   confidence: 'Không áp dụng'|'Chưa kiểm chứng'|'Thiếu căn cứ'|'Có trích đoạn'|'Có danh sách game'|'Tài liệu trên máy';
-  review: 'Bản đầu'|'Đã viết lại'|'Đã lọc câu'|'Dự phòng'|'Trích nguồn'|'Chưa có nguồn'|'Đối chiếu dữ kiện';
+  review: 'Đối chiếu sở thích'|'Bản đầu'|'Đã viết lại'|'Đã lọc câu'|'Dự phòng'|'Trích nguồn'|'Chưa có nguồn'|'Đối chiếu dữ kiện';
   restraint?: 'Đã tạm ngừng trêu'|'Mức đùa thấp hoặc đã lưu yêu cầu ngừng trêu'|'Đang ưu tiên lắng nghe';
   signals: Record<'skepticism'|'humor'|'assertiveness'|'flirtation'|'mischief'|'jealousy'|'awareness'|'curiosity'|'confidence',number>;
 };

@@ -45,3 +45,16 @@ Giữ đủ tên các chủ đề. Chỉnh trọng số từ 0 đến 1 và `max
 Mây vẫn có thể trò chuyện về chủ đề bị loại. Nội dung người lớn, hài đen và các lượt được đánh dấu **Tán tỉnh nhẹ** không tự trở thành ký ức suy ra. Ghi chú bạn chủ động ghim và ký ức cũ vẫn giữ nguyên. Tin nhắn và câu trả lời thành công vẫn nằm trong lịch sử SQLite trên máy. Bộ lọc không xóa lịch sử, không lọc mọi lời đáp của model và không thay đổi cách [Jev nhận tin hiện tại](setup.md#jev) nếu bạn bật dịch vụ đó.
 
 [Tra cứu và hướng phát triển huấn luyện](internet.md) · [Trở lại hướng dẫn](guide.md)
+
+## Ước tính chi phí thử QLoRA cho model 4B
+
+Bản hiện tại hỗ trợ [đánh giá từng câu trên máy](guide.md#continuity) và kiểm duyệt nguồn dữ liệu rời. Dự án chưa có quy trình huấn luyện tự động. Chỉ nên thuê máy khi đã có bộ mẫu sạch, có quyền sử dụng, tập đánh giá riêng và mã huấn luyện chạy thử được.
+
+1. Thử Colab miễn phí nếu có GPU. Tài nguyên và thời lượng phiên có thể thay đổi. Lưu checkpoint thường xuyên và thử khôi phục trước khi chạy dài.
+2. Với GPU 16 GB, bắt đầu bằng QLoRA 4 bit, microbatch 1, chuỗi 1.024 token và gradient checkpointing. Thử 2.048 token sau khi đo đỉnh VRAM. Dung lượng thực tế còn tùy model, kiến trúc và thư viện. Với RTX 50, kiểm tra PyTorch và các kernel hỗ trợ Blackwell (sm_120).
+3. Dùng đúng checkpoint gốc tương ứng, tokenizer và mẫu hội thoại của model dự kiến triển khai. Kiểm tra giấy phép. Tên tệp GGUF đang chạy trong Ollama chưa đủ để xác định checkpoint huấn luyện. Xác minh cách hợp nhất adapter và xuất lại GGUF trước khi thuê máy lâu.
+4. Đo 50–100 bước sau khởi động với cùng dữ liệu, độ dài và batch hiệu dụng. So sánh số token mỗi giây, đỉnh VRAM và kết quả trên tập đánh giá. Cộng thời gian tải model, cài môi trường, lưu, xuất và tải kết quả. Tính cả cách làm tròn phiên, phí lưu trữ và truyền dữ liệu nếu có.
+5. Ví dụ, máy 7.000 điểm/giờ chạy 5 giờ hết 35.000 điểm. Để rẻ hơn, máy 12.000 điểm/giờ phải xong trong dưới 2 giờ 55 phút nếu tính theo thời gian thực và bỏ qua phí khác. Kiểm tra tỷ lệ đổi điểm trước khi nạp. Đây là phép tính minh họa, thời gian thực tế cần đo.
+6. Trước khi trả máy, sao chép adapter, cấu hình, nhật ký đã lọc và checkpoint cần giữ sang nơi riêng tư, kiểm tra đọc lại được rồi tắt gia hạn và giải phóng tài nguyên. Kiểm tra cả ổ đĩa còn tính phí.
+
+Chỉ đưa các mẫu đã duyệt và ẩn danh lên môi trường bên ngoài. Giữ file `.env`, SQLite, bản sao lưu và lịch sử trò chuyện gốc trên máy. Khi kiểm tra chất lượng, so sánh trước và sau với cùng bộ câu hỏi, có cả tình huống ngoài tập huấn luyện. Giữ lại model cũ để quay về nếu bản mới bịa ký ức nhiều hơn.

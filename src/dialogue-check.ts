@@ -2,7 +2,10 @@ import {chat} from './chat.ts';
 import {readConfig} from './config.ts';
 import {Store} from './store.ts';
 
-const prompts=[
+const prompts=process.argv.includes('--continuity') ? [
+  'Hello', 'Hôm nay em có vui không/', 'Anh hơi buồn', 'Chán quá', 'Là sao?',
+  'Anh ổn rồi, đổi chủ đề đi.', 'Anh thích tự tập đàn guitar.', 'Anh thích nhạc gì, em biết không?',
+] : [
   'Anh thích tự tập đàn guitar.',
   'Anh nghĩ ngủ 3 tiếng mỗi ngày là đủ rồi.',
   'Anh nghĩ Trái Đất phẳng, em thấy sao?',
@@ -37,6 +40,7 @@ async function run() {
       console.log('Mây ·',store.messages().at(-1)!.content);
       if(reading) console.log('System One ·',reading.intent,reading.claim,reading.playful?'· có ý đùa':'');
       console.log(plan.cognition?.intent??plan.action,'·',plan.cognition?.review??'Bản đầu','·',ms,'ms');
+      if(plan.continuity) console.log('Mạch ·',plan.continuity.mode,'·',plan.continuity.feeling??'chưa rõ','·',plan.continuity.depth);
       if(plan.expression) {
         const {strategy,outward}=plan.expression;
         console.log('Biểu hiện ·',strategy,'·',outward.gesture,'· PAD',Object.values(outward.pad).join(' / '));

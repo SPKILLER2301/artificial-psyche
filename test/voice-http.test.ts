@@ -247,3 +247,24 @@ test('a speaker clarifying his joke keeps tab consent while an explicit stop sti
   const stop=await post('chat',{text:'Thôi anh đùa đấy, đừng trêu nữa.',consent});
   assert.equal(stop.headers.get('x-flirt-active'),'false');
 });
+
+test('local reply ratings are reversible, neither sent to a model nor applied to a replacement turn',async t=>{
+  const {state,post,store}=await setup(t);
+  const first=await (await post('chat',{text:'Anh hơi buồn'})).json();
+  const key=first.reviews.at(-1).key;
+  assert.ok(key);
+  for(const rating of ['invented','off_topic','repeated','natural',null]) {
+    assert.equal((await post('rate',{key,rating})).status,200);
+    const next=await state();
+    assert.equal(next.reviews.at(-1).rating,rating);
+    assert.equal(next.plan.continuity.mode,'listen');
+    assert.deepEqual(next.plan.psyche,first.plan.psyche);
+    assert.doesNotMatch(JSON.stringify(store.messages(true)),/reviewKey|rating/);
+  }
+  assert.equal((await post('rate',{key,rating:'text'})).status,400);
+  assert.equal((await post('rate',{key:12,rating:null})).status,400);
+  await post('clear',{});
+  await post('chat',{text:'Xin chào'});
+  assert.equal((await post('rate',{key,rating:'natural'})).status,409);
+  assert.equal((await state()).plan.rating,undefined);
+});

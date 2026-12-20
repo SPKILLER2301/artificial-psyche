@@ -347,3 +347,10 @@ summary:hover { text-decoration:underline }
 #avatar summary { font-size:13px }
 #avatar label { margin-right:12px }
 #avatar small { display:block; font-size:12px; margin:6px 0; color:var(--muted) }
+
+.rating { color:var(--muted); font-size:13px; margin-top:6px; width:fit-content; max-width:100% }
+.rating summary { cursor:pointer; padding:3px 0 }
+.rating div { display:flex; gap:6px; flex-wrap:wrap; margin:5px 0 }
+.rating button { border:1px solid var(--line); border-radius:16px; padding:5px 10px; color:var(--teal) }
+.rating button[aria-pressed=true] { background:var(--teal); color:white }
+.rating small { font-size:12px }

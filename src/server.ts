@@ -87,7 +87,7 @@ export function createApp(config: Config, store: Store) {
         voice: store.voice(), familiarity: familiarity(plan?.rapport),
         personality: config.personality, plan,
         model: config.model, provider: config.provider, notice,
-        references:store.references(), messages: store.messages(), emotions: store.emotions(), memories,
+        references:store.references(), messages: store.messages(), reviews:store.reviews(), emotions: store.emotions(), memories,
         experiences, automatic:store.automatic(), learned:preferences(experiences,now), capacity,
         embedding:config.embeddingModel, extractor:config.classifyMemory,
         suggestion: completed ? pending?.entry.text : undefined,
@@ -100,7 +100,7 @@ export function createApp(config: Config, store: Store) {
     let ownsLock = false;
     try {
       if (req.method === 'GET' && route === '/api/state') return state();
-      if (req.method !== 'POST' || !['/api/bookmark','/api/flirt','/api/wiki','/api/chat','/api/cancel','/api/compare','/api/voice','/api/remember','/api/forget','/api/clear','/api/learn','/api/automatic','/api/edit'].includes(route)) {
+      if (req.method !== 'POST' || !['/api/rate','/api/bookmark','/api/flirt','/api/wiki','/api/chat','/api/cancel','/api/compare','/api/voice','/api/remember','/api/forget','/api/clear','/api/learn','/api/automatic','/api/edit'].includes(route)) {
         return fail(404, 'Không tìm thấy.');
       }
       const data = await body(req);
@@ -117,6 +117,16 @@ export function createApp(config: Config, store: Store) {
       const text = typeof data.text === 'string' ? data.text.trim() : '';
       const flirt = !!consent && data.consent===consent && store.voice()==='tsundere';
       switch (route) {
+        case '/api/rate': {
+          const {key,rating}=data;
+          if (typeof key!=='string' || !/^\d{1,16}-\d{1,16}$/.test(key)
+            || (rating!==null && rating!=='natural' && rating!=='off_topic' && rating!=='repeated' && rating!=='invented')) {
+            return fail(400,'Đánh giá không hợp lệ.');
+          }
+          if (!store.rate(key,rating)) return fail(409,'Câu trả lời không còn trong lịch sử.');
+          // Preserve any pending memory proposal and the user's draft.
+          return json(res,200,{key,rating});
+        }
         case '/api/bookmark':
           if (typeof data.url!=='string' || typeof data.remove!=='boolean') return fail(400,'Nguồn không hợp lệ.');
           if (!store.bookmark(data.url,data.remove,typeof data.accessed==='string'?data.accessed:undefined)) return fail(409,'Nguồn không còn trong lịch sử hoặc đã đủ 32 bài.');

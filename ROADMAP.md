@@ -87,9 +87,15 @@ Trước khi chọn cấu hình chuẩn cho một dòng máy, đo độ trễ v�
 - [x] Hạn chế khen thiếu căn cứ, hỏi lại chuyện vừa kể và đặt giả định về việc người dùng có sở thích đã biết.
 - [ ] Đo tải GPU, bộ nhớ và độ trễ trên máy 6 GB VRAM với ba model đã nạp. Xem [cách kiểm tra](docs/guide.md#avatar).
 
-## 0.13–0.16 · Các mốc dự kiến
+## 0.13 · Giữ mạch trò chuyện
 
-- 0.13 · Ký ức cảm xúc, tính nhất quán của sở thích, duyệt góp ý và so sánh chất lượng hội thoại.
+- [x] Theo dõi ngắn hạn cảm giác vừa kể, sửa hiểu lầm và kiểm tra lặp ý trước khi hiện câu trả lời.
+- [x] Thử phân biệt sở thích nghe nhạc với việc chơi nhạc cụ. [Chạy thử tám lượt](docs/guide.md#continuity).
+- [x] Đánh dấu và bỏ đánh giá từng câu trên máy. Giữ nhãn riêng với dữ liệu đưa vào model.
+- [ ] Mở rộng đối chiếu sở thích, duyệt các câu đã đánh dấu, ẩn thông tin riêng và so sánh chất lượng trên tập tách riêng.
+
+## 0.14–0.16 · Các mốc dự kiến
+
 - 0.14 · Nghe và nói tiếng Việt khi người dùng chủ động bật.
 - 0.15 · Thử nhân vật Live2D có quyền sử dụng phù hợp.
 - 0.16 · Thử bạn đồng hành trên màn hình máy tính.

@@ -1,10 +1,12 @@
 # Artificial Psyche · Mây
 
-**v0.12.0 · Trò chuyện tiếng Việt trên máy cá nhân**
+**v0.13.0 · Trò chuyện tiếng Việt trên máy cá nhân**
 
 Mây là một bạn đồng hành AI cho một người dùng. Trước khi trả lời, Mây kết hợp tin nhắn mới với cảm xúc mô phỏng còn lại từ cuộc trò chuyện và 17 đặc điểm tính cách. Từ đó, Mây chọn cách đáp, chẳng hạn chỉ lắng nghe, đùa nhẹ, hỏi thêm hoặc nêu ý kiến riêng. Bạn có thể thử cùng một câu ở nhiều trạng thái để xem điều gì thay đổi.
 
-**Mới ở v0.12** — [Avatar VISI](docs/guide.md#avatar) trong bảng cảm xúc có bốn kiểu dáng, thay đổi ánh mắt và cử chỉ theo hoạt động và phản ứng của Mây. Mặc định giới hạn 15 khung hình/giây. Chọn **Avatar → Chuyển động → Tắt** để dùng văn bản. Mọi tệp hiển thị đi kèm dự án.
+**Mới ở v0.13** — [Giữ mạch trò chuyện](docs/guide.md#continuity) khi bạn vừa nói buồn, mệt, cô đơn hoặc nản. Thử “Anh hơi buồn” → “Chán quá” → “Là sao?”. Bấm **Đánh giá câu này** để đánh dấu câu tự nhiên, lặp ý, lạc đề hoặc bịa chi tiết. Đánh giá chỉ lưu cùng lịch sử trên máy.
+
+[Avatar VISI](docs/guide.md#avatar) trong bảng cảm xúc có bốn kiểu dáng, thay đổi ánh mắt và cử chỉ theo hoạt động và phản ứng của Mây. Mặc định giới hạn 15 khung hình/giây. Chọn **Avatar → Chuyển động → Tắt** để dùng văn bản. Mọi tệp hiển thị đi kèm dự án.
 
 **Nội tâm** — Trong bảng bên, mở [Nội tâm và biểu hiện](docs/guide.md#expression) để xem Mây chọn cách nói và cử chỉ nào cho lượt vừa rồi. Thử thay đổi mức ngại ngùng trong **Thử cảm xúc** với cùng một tin nhắn.
 
@@ -22,7 +24,7 @@ Mây là một bạn đồng hành AI cho một người dùng. Trước khi tr�
 
 **Tâm trạng và hành vi** — Mây giữ tâm trạng qua nhiều lượt, cân nhắc mức thân thiết và chọn giọng điệu, độ dài cùng việc có nên hỏi tiếp. Mở **Tâm trạng và động cơ mô phỏng** để xem quyết định ở lượt vừa rồi. Các chỉ số là mô phỏng bằng quy tắc, trò chuyện không tự huấn luyện model.
 
-**Đang dùng bản cũ?** Dừng ứng dụng và [sao lưu trước khi nâng cấp](docs/guide.md). Mây giữ lịch sử và ghi chú cũ. Từ v0.5–v0.11 lên v0.12 giữ nguyên lược đồ 3. Muốn quay lại v0.4 cần bản sao trước khi nâng cấp.
+**Đang dùng bản cũ?** Dừng ứng dụng và [sao lưu trước khi nâng cấp](docs/guide.md). Mây giữ lịch sử và ghi chú cũ. Từ v0.5–v0.12 lên v0.13 giữ nguyên lược đồ 3. Muốn quay lại v0.4 cần bản sao trước khi nâng cấp.
 
 [Hướng dẫn cài đặt](docs/setup.md) · [Chọn model](docs/models.md) · [Sử dụng và sao lưu](docs/guide.md) · [Kiến trúc](docs/architecture.md) · [Lộ trình](ROADMAP.md)
 

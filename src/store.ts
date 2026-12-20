@@ -117,6 +117,26 @@ export class Store {
     return row ? decay(JSON.parse(String(row.emotions)), at - Number(row.created)) : decay();
   }
 
+  // Same order as the 50 displayed pairs. Keep metadata out of messages.
+  reviews() {
+    return this.db.prepare("SELECT id,created,plan IS NOT NULL AS available,json_extract(plan,'$.rating') AS rating FROM turns ORDER BY id DESC LIMIT 50")
+      .all().reverse().map(row=>row.available?{key:row.id+'-'+row.created,rating:row.rating}:null);
+  }
+
+  // Bind the rating to the displayed turn, including its timestamp because
+  // SQLite can reuse rowids after the user clears the conversation.
+  rate(key:string,rating:Plan['rating']|null) {
+    const [id,created]=key.split('-').map(Number);
+    const update=rating===null ? "json_remove(plan,'$.rating')" : "json_set(plan,'$.rating',?)";
+    return this.db.prepare('UPDATE turns SET plan='+update+' WHERE id=? AND created=? AND plan IS NOT NULL')
+      .run(...(rating ? [rating] : []),id!,created!).changes===1;
+  }
+
+  visibleLatest(history:Message[]) {
+    const last=this.db.prepare('SELECT prompt,reply,excluded FROM turns ORDER BY id DESC LIMIT 1').get();
+    return !!last && !last.excluded && last.prompt===history.at(-2)?.content && last.reply===history.at(-1)?.content;
+  }
+
   latestPlan(): Plan | null {
     const value = this.db.prepare('SELECT plan FROM turns ORDER BY id DESC LIMIT 1').get()?.plan;
     return value ? JSON.parse(String(value)) : null;

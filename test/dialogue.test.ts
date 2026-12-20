@@ -305,3 +305,76 @@ test('new hypotheticals can build on a known hobby without questioning its exist
   assert.equal(store.latestPlan()?.cognition?.review,'Đã viết lại');
   assert.match(store.messages()[1]!.content,/sân khấu/);
 });
+
+test('a disclosure outvotes an upbeat topic hint for two short follow-ups only',()=>{
+  const start=plan('Anh hơi buồn.',null,hint);
+  const stay=plan('chán quá',start,hint);
+  const repair=plan('là sao?',stay,hint);
+  assert.equal(start.continuity?.mode,'listen');
+  assert.equal(stay.action,'Lắng nghe và chia sẻ');
+  assert.equal(stay.psyche?.behavior.intent,stay.action);
+  assert.equal(stay.expression?.strategy,'listen');
+  assert.equal(stay.cognition?.signals.flirtation,0);
+  assert.equal(stay.continuity?.feeling,'buồn');
+  assert.equal(repair.continuity?.mode,'clarify');
+  assert.equal(repair.continuity?.depth,2);
+  assert.equal(plan('Chán quá',repair).continuity,undefined);
+  assert.equal(plan('Chán quá').continuity,undefined);
+  for(const text of ['Đổi chủ đề đi','Anh hết buồn rồi','Dừng lại','Anh không buồn','Dịch "là sao?"','Anh buồn ngủ','Lặp lại nguyên văn','Sao Hỏa là gì?']) {
+    assert.equal(plan(text,start).continuity,undefined,text);
+  }
+  start.continuity!.since-=15*60_000;
+  assert.equal(plan('Chán quá',start).continuity,undefined);
+  assert.equal(plan('Anh nói thế bao giờ?').continuity?.mode,'retract');
+  assert.equal(plan('Sao em cứ lặp lại vậy?').continuity?.mode,'retract');
+});
+
+test('neither stale notes nor rejected drafts enter the repair prompt or experience book',async t=>{
+  const {store,requests}=setup(t,'Em ở đây, anh cứ từ từ thôi.',
+    'Anh thích nghe nhạc jazz quá, anh nhé.', 'Anh thích jazz quá, anh nhé.',
+    'Anh thích jazz quá, anh nhé.', 'Ý em là anh không cần phải cố vui ngay đâu.');
+  store.remember('Anh hay chơi guitar.');
+  store.setAutomatic(true);
+  const output:string[]=[];
+  for(const text of ['Anh hơi buồn','Chán quá','Là sao?']) await chat(store,rules,text,{delta:s=>output.push(s)});
+  assert.equal(output.length,3);
+  assert.equal(requests.length,5);
+  assert.doesNotMatch(requests.join(' '),/jazz|guitar/i);
+  assert.doesNotMatch(output.join(' '),/jazz/i);
+  assert.ok(requests[3]!.includes(output[1]!));
+  assert.equal(output[2],'Ý em là anh không cần phải cố vui ngay đâu.');
+  assert.equal(store.latestPlan()?.cognition?.review,'Đã viết lại');
+  assert.deepEqual(store.experiences(),[]);
+  assert.deepEqual(store.messages().filter(m=>m.role==='assistant').map(m=>m.content),output);
+  store.clear();
+  assert.equal(store.latestPlan(),null);
+});
+
+test('classic voice rephrases near copies and never jumps past an excluded reply',async t=>{
+  const {store,requests}=setup(t,'Bạn thích nhạc jazz quá, bạn nhé.', 'Mình xin lỗi, mình đoán sai rồi.',
+    'Mình chưa rõ bạn đang hỏi đoạn nào.');
+  store.setVoice('classic');
+  store.save('Chán quá','Bạn thích nghe nhạc jazz quá, bạn nhé.',decay(),Date.now(),plan('Chán quá'));
+  await chat(store,rules,'Là sao?');
+  assert.equal(store.latestPlan()?.continuity?.mode,'retract');
+  assert.equal(store.messages().at(-1)?.content,'Mình xin lỗi, mình đoán sai rồi.');
+  store.db.exec('UPDATE turns SET excluded=1 WHERE id=2');
+  await chat(store,rules,'Hả?');
+  assert.doesNotMatch(requests.at(-1)!,/jazz|đoán sai/);
+});
+
+test('playing guitar or hearing a suggestion is not a statement of musical taste',async t=>{
+  const {store,requests}=setup(t);
+  store.save('Anh thích tự tập đàn guitar.','Thử nghe nhạc jazz nhé.',decay());
+  const ask=async()=>{
+    await chat(store,rules,'Anh thích nhạc gì, em biết không?');
+    return store.messages().at(-1)!.content;
+  };
+  assert.match(await ask(),/chưa biết/);
+  store.save('Anh thích nghe nhạc jazz.','Ừ.',decay());
+  assert.match(await ask(),/jazz/);
+  store.save('Thôi anh đùa đấy.','Thế à.',decay());
+  assert.match(await ask(),/chưa biết/);
+  assert.equal(requests.length,0);
+  assert.deepEqual(store.experiences(),[]);
+});

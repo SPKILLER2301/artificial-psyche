@@ -67,6 +67,7 @@ export function identity(voice: Voice, level: Familiarity) {
 }
 
 export function isWritingRequest(text: string) {
+  if (/^(?:tai )?sao (?:em |may |ban )?(?:cu )?lap lai(?: mai)?(?: the| vay)?[?!. ]*$/.test(fold(text))) return false;
   const words = fold(text).replace(/\b(?:dung|khoi|khong can) (?:giai thich|phan tich|huong dan|dat cau hoi)\b/g, '');
   return /\b(?:(?<!tieng )viet(?! nam)|dich|soan|trich|cau hoi|lap lai|write|translate|repeat|huong dan|giai thich|phan tich|liet ke|tom tat|ke chuyen|bao cao|code|lam tho|danh sach|tung buoc|so sanh|cau lenh|lap trinh)\b|["“]/.test(words);
 }

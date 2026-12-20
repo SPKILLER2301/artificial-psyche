@@ -1,3 +1,4 @@
+import { continuity, guide } from './continuity.ts';
 import { directExpression, expressionFor } from './expression.ts';
 import { interpret } from './dialogue.ts';
 import { deliberate } from './cognition.ts';
@@ -76,7 +77,16 @@ export function decide(base: Plan, text: string, voice: Voice, previous: Plan | 
   const {trust,comfort,familiarity:known} = bond;
   if (!writing) {
     const d=plan.dialogue=interpret(text,plan,event.reading);
-    if (d.intent==='opinion' && plan.action!=='Nêu quan điểm riêng') {
+    const thread=d.intent!=='boundary' && !d.reference && continuity(text,previous,at,history.at(-1)?.content);
+    if (thread) {
+      plan.continuity=thread;
+      const repair=thread.mode==='clarify' || thread.mode==='retract';
+      Object.assign(d,{intent:thread.mode==='taste'?'other':repair?'correction':'sharing',claim:'personal',playful:false,stance:'open'});
+      plan.action=repair || thread.mode==='taste'?'Trả lời trực tiếp':'Lắng nghe và chia sẻ';
+      plan.ask=false;
+      plan.impulses['Hỏi thêm']=0;
+      plan.instruction=guide(thread);
+    } else if (d.intent==='opinion' && plan.action!=='Nêu quan điểm riêng') {
       plan.action='Nêu quan điểm riêng';
       plan.ask=false;
       plan.impulses['Hỏi thêm']=0;
@@ -84,10 +94,10 @@ export function decide(base: Plan, text: string, voice: Voice, previous: Plan | 
     }
   }
   const quiet = ['Chỉ lắng nghe','Tôn trọng ý muốn'].includes(plan.action);
-  const vulnerable = adverse.has(plan.primary) || ['Trấn an','Lắng nghe và chia sẻ'].includes(plan.action)
+  const vulnerable = (!!plan.continuity && plan.continuity.mode!=='taste') || adverse.has(plan.primary) || ['Trấn an','Lắng nghe và chia sẻ'].includes(plan.action)
     || /\b(?:met|kiet suc|lo lang|khong thoai mai|nghiem tuc di)\b/.test(words);
   const cautious = event.uncertain || mood.valence < -0.18;
-  const noJoke = quiet || vulnerable || writing || !!plan.rapport?.pauseTeasing || p.playfulness < 0.3;
+  const noJoke = !!plan.continuity || quiet || vulnerable || writing || !!plan.rapport?.pauseTeasing || p.playfulness < 0.3;
   const joy = Math.max(emotions.joy,emotions.affection,emotions.excitement);
   const motivation = {
     care: clamp(p.empathy*(0.2 + Math.max(emotions.concern,emotions.sadness,emotions.disappointment)
@@ -143,7 +153,7 @@ export function decide(base: Plan, text: string, voice: Voice, previous: Plan | 
     : motivation.giveSpace > 0.53 ? 'Giữ giọng chậm, tránh gán cảm xúc cho người nhắn.'
     : motivation.connect > 0.57 ? 'Có thể nhắc một chi tiết chung nếu liên quan.' : '';
   plan.voiceStyle = [plan.voiceStyle, 'Giọng ' + tone + ', ' + behavior.length + '.', nuance].filter(Boolean).join(' ');
-  if (voice === 'tsundere') express(plan,text,p,previous,history,fewer,saved,!noJoke && flirt,noJoke ? 0 : darkLevel);
+  if (voice === 'tsundere' && !plan.continuity) express(plan,text,p,previous,history,fewer,saved,!noJoke && flirt,noJoke ? 0 : darkLevel);
   const d=plan.dialogue!;
   if(plan.character?.subject) d.intent='topic';
   if (d.stance==='check' && plan.action==='Nêu quan điểm riêng') {
@@ -154,6 +164,9 @@ export function decide(base: Plan, text: string, voice: Voice, previous: Plan | 
     plan.voiceStyle+=' Có thể đáp dí dỏm. Đừng suy diễn câu trêu thành sự thật.';
   }
   plan.cognition=deliberate(plan,p,text,voice==='tsundere' && !noJoke && flirt,quiet || vulnerable,noJoke);
+  if (plan.continuity) plan.cognition.intent=({
+    taste:'Nhớ gu nghe nhạc',listen:'Lắng nghe cảm xúc',stay:'Giữ mạch cảm xúc',clarify:'Giải thích câu vừa nói',retract:'Nhận và sửa hiểu lầm',
+  })[plan.continuity.mode];
   if (d.stance==='check') plan.cognition.confidence='Chưa kiểm chứng';
   if (d.reference) {
     plan.cognition.confidence='Tài liệu trên máy';

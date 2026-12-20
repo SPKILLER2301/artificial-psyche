@@ -1,4 +1,4 @@
-# Kiến trúc Mây 0.12
+# Kiến trúc Mây 0.13
 
 Mây phục vụ một người và một cuộc trò chuyện trên máy cá nhân. Node 24 chạy TypeScript, phục vụ giao diện HTML/CSS/JavaScript và lưu dữ liệu bằng SQLite. Ollama tạo câu trả lời. Đổi model hội thoại vẫn giữ nguyên dữ liệu trên đĩa.
 
@@ -154,11 +154,20 @@ Trong lượt có `plan.character`, hướng dẫn nằm trong tin hệ thống.
 | POST | `/api/learn` | `token` của gợi ý vừa nhận qua `/api/chat` |
 | POST | `/api/edit` | `id`, `text` và `library: true` cho sổ hoặc `false` cho ghi chú ghim |
 | POST | `/api/forget` | `id` và `library` như khi sửa |
+| POST | `/api/rate` | `key` từ `reviews` theo thứ tự cặp tin đã hiện và `rating` thuộc `natural`, `off_topic`, `repeated`, `invented` hoặc `null` để bỏ |
 | POST | `/api/clear` | `{}` để xóa các lượt trò chuyện |
 
 Các yêu cầu POST dùng JSON. Khi máy chủ bận, chỉ yêu cầu hủy đúng lượt được đi tiếp. `AbortController` ngắt yêu cầu đang chờ và máy chủ kiểm tra tín hiệu lần cuối trước khi lưu SQLite. Mỗi tab tạo một UUID mới cho từng lượt chat. Với `stream: true`, mỗi dòng NDJSON có thể mang trạng thái `progress` hoặc một đoạn `delta`, rồi kết thúc bằng `state` hoặc `error`. Giao diện cần đọc dòng cuối ngay cả khi HTTP đã trả 200.
 
-## Phạm vi dữ liệu ở v0.12
+## Mạch trò chuyện ngắn
+
+`src/continuity.ts` đọc lời người dùng, thời gian và kế hoạch lượt ngay trước. `listen` mở mạch khi người dùng trực tiếp kể một cảm giác. `stay` tiếp nối với tin ngắn mơ hồ. `clarify` giải thích lời vừa nói, `retract` nhận khả năng hiểu lầm. Hết hai lượt nối, đủ 15 phút hoặc chuyển đề tài thì ngừng dùng cảm giác cũ. Quy tắc dựa trên mẫu câu tiếng Việt nên có thể bỏ sót cách diễn đạt khác.
+
+Khi lắng nghe, bước viết câu trả lời không truy xuất ghi chú hay embedding. Khi giải thích, chỉ đưa cặp tin liền trước vào ngữ cảnh nếu qua bộ lọc lịch sử và vừa giới hạn. Ứng dụng kiểm tra trùng từ, một số dấu hiệu gán sở thích và lạc đề trước khi hiện câu. Chỉ thử viết lại một lần. Chế độ `taste` đối chiếu câu hỏi hẹp về gu nghe nhạc với lời người dùng và ghi chú, bỏ qua lời của Mây. Những lượt này không được tự rút thành ký ức mới.
+
+Hai trường tùy chọn `continuity` và `rating` nằm trong JSON kế hoạch của lượt chat. Lược đồ SQLite vẫn ở phiên bản 3. Mỗi nhãn thay thế nhãn trước của cùng một lượt. API kiểm tra cả ID và thời điểm tạo trước khi ghi. Không kèm nhãn trong các tin gửi cho Ollama.
+
+## Phạm vi dữ liệu ở v0.13
 
 Máy chủ phát mã tạm cho tab đã bật chế độ tán tỉnh sau khi xác nhận 18+. Đổi giọng, xóa lịch sử, tắt lựa chọn hoặc một tin dừng được nhận diện sẽ hủy mã. Khi nhận tin dừng, máy chủ hủy mã trước lúc gọi Ollama, kể cả khi lượt đó bị lỗi. Mã không nằm trong SQLite hay `/api/state`. Các tab vẫn dùng chung lịch sử trên máy.
 

@@ -68,6 +68,8 @@ const upbeat: Emotion[] = ['joy', 'excitement', 'pride', 'relief'];
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 
 export type Plan = {
+  rating?: 'natural'|'off_topic'|'repeated'|'invented';
+  continuity?: import('./continuity.ts').Continuity;
   expression?: Expression;
   dialogue?: Dialogue;
   cognition?: Cognition;

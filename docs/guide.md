@@ -2,11 +2,11 @@
 
 [Trang chính](../README.md) · [Cài đặt](setup.md) · [Kiến trúc](architecture.md)
 
-## Nâng cấp lên v0.12.0
+## Nâng cấp lên v0.13.0
 
 1. Dừng Mây bằng Ctrl+C. Nếu đã có `data/psyche.sqlite`, **sao lưu trước khi nâng cấp** bằng `npm run backup` trong thư mục đang dùng. Trên PowerShell có thể dùng `npm.cmd` thay cho `npm`. Chỉ tiếp tục khi bản sao đã qua kiểm tra. Cất file `.sqlite` ở nơi riêng tư ngoài thư mục dự án.
 2. Nếu dùng Git, chạy `git pull --ff-only`. Nếu dùng ZIP, giải nén vào thư mục mới và khôi phục bản sao theo hướng dẫn cuối trang.
-3. Giữ nguyên `.env` nếu đã có. Chạy `npm run doctor` rồi `npm start`. Mây tự chuyển dữ liệu v0.1–v0.4 sang **schema 3**. Lịch sử, ghi chú cũ và các trạng thái đã lưu vẫn còn. Từ v0.5–v0.11 lên v0.12 giữ nguyên cả sổ trải nghiệm và lược đồ 3. Tải lại trang và kiểm tra ghi chú cùng tin nhắn gần nhất.
+3. Giữ nguyên `.env` nếu đã có. Chạy `npm run doctor` rồi `npm start`. Mây tự chuyển dữ liệu v0.1–v0.4 sang **schema 3**. Lịch sử, ghi chú cũ và các trạng thái đã lưu vẫn còn. Từ v0.5–v0.12 lên v0.13 giữ nguyên cả sổ trải nghiệm và lược đồ 3. Tải lại trang và kiểm tra ghi chú cùng tin nhắn gần nhất.
 
 Muốn quay lại bản cũ, hãy dùng bản sao trước khi nâng cấp trong thư mục riêng. Các phiên bản trước v0.5 không đọc được schema 3. Bản sao cũ không có các tin nhắn mới sau nâng cấp.
 
@@ -21,6 +21,22 @@ Mây có hình tượng nữ 20 tuổi. Mặc định tắt tán tỉnh. Nếu �
 - [Chọn dữ liệu học và giới hạn hài đen](learning.md) và [tra cứu trích đoạn có nguồn](internet.md) là hai chức năng riêng. Bật tán tỉnh không bật thu thập dữ liệu.
 
 Mây thử điều chỉnh câu chữ dựa trên mức thân thiết, phản ứng cảm xúc và những lần đùa trước. Ví dụ, với “Anh muốn ôm em”, Mây có thể giả vờ giới hạn thời gian ôm. Khi cần đùa, Mây có thể giữ hai câu để dành ý bất ngờ cho câu cuối. Nếu model nhỏ hai lần trả lời chung chung, kể hành động, nhầm vai hoặc trêu sai lúc, ứng dụng có thể thay bằng một câu dự phòng soạn sẵn và hiện thông báo. Những câu này có thể lặp khi trò chuyện lâu.
+
+<a id="continuity"></a>
+## Kiểm tra Mây có theo kịp câu chuyện
+
+Bật Ollama, mở PowerShell trong thư mục dự án rồi chạy bài thử tám lượt trong RAM.
+
+```powershell
+npm.cmd run dialogue -- --continuity
+```
+
+- Sau “Anh hơi buồn” và “Chán quá”, tìm hai dòng **Lắng nghe cảm xúc** và **Giữ mạch cảm xúc**. Mây nên ở lại với câu chuyện, tránh tự gán sở thích. Khi đứng riêng, “Chán quá” vẫn có thể là dịp gợi chuyện.
+- Sau “Là sao?”, Mây nên diễn đạt lại ý trước bằng lời dễ hiểu hơn. Thử “Anh nói thế bao giờ?” nếu Mây đoán sai. Khi bạn chủ động đổi chủ đề, Mây nên chuyển theo.
+- Tự tập guitar chưa cho biết gu nghe nhạc. Hỏi “Anh thích nhạc gì, em biết không?” rồi thử lại sau khi nói “Anh thích nghe nhạc jazz.” Phần đối chiếu này mới nhận một số câu tiếng Việt ngắn.
+- Xem **Cân nhắc trước khi trả lời** để biết khi nào Mây viết lại hoặc dùng câu dự phòng. Cảm xúc vừa kể chỉ hướng dẫn tối đa hai lượt tiếp theo trong 15 phút. Tin gốc vẫn nằm trong lịch sử đến khi bạn xóa trò chuyện.
+
+Trong giao diện chat, mở **Đánh giá câu này** dưới câu trả lời. Chọn **Tự nhiên**, **Lạc đề**, **Lặp ý** hoặc **Bịa chi tiết**. Chọn lại nhãn đang dùng để bỏ. Nhãn lưu cùng lượt đó trong SQLite, đi kèm bản sao lưu và bị xóa khi xóa trò chuyện. Chưa có bước tự huấn luyện, xuất mẫu hay gửi nhãn cho model. Đánh giá không thay đổi cách trả lời ở lượt kế tiếp.
 
 <a id="dialogue"></a>
 ## Thử hội thoại nhiều lượt

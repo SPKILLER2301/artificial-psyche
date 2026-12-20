@@ -107,7 +107,8 @@ function node(tag, text) {
 }
 function renderMessages() {
   byId('welcome').hidden = state.messages.length !== 0;
-  const messages = state.messages.map(({role, content, evidence, reference, suggestion}) => {
+  const messages = state.messages.map(({role, content, evidence, reference, suggestion},index) => {
+    const {key:reviewKey,rating}=state.reviews?.[Math.floor(index/2)] || {};
     const article = node('article');
     const assistant = role === 'assistant';
     article.className = assistant ? 'assistant' : 'user';
@@ -133,6 +134,24 @@ function renderMessages() {
         controls();
       };
       article.append(offer);
+    }
+    if (assistant && reviewKey) {
+      const box=node('details');
+      box.className='rating';
+      box.dataset.turn=reviewKey;
+      const options={natural:'Tự nhiên',off_topic:'Lạc đề',repeated:'Lặp ý',invented:'Bịa chi tiết'};
+      box.append(node('summary',options[rating] || 'Đánh giá câu này'));
+      const row=node('div');
+      for (const [key,label] of Object.entries(options)) {
+        const button=node('button',label);
+        button.type='button';
+        button.dataset.value=key;
+        button.setAttribute('aria-pressed',String(rating===key));
+        button.onclick=()=>request('rate',{key:reviewKey,rating:button.getAttribute('aria-pressed')==='true'?null:key});
+        row.append(button);
+      }
+      box.append(row,node('small','Chỉ lưu trên máy. Chọn lại để bỏ đánh giá.'));
+      article.append(box);
     }
     return article;
   });
@@ -284,6 +303,23 @@ async function request(action, data) {
       error.textContent = result.error || 'Có lỗi xảy ra. Bạn thử lại nhé.';
       return;
     }
+    if (action==='rate') {
+      const review=state.reviews.find(r=>r?.key===data.key);
+      const box=document.querySelector('.rating[data-turn="'+data.key+'"]');
+      if (review && box) {
+        review.rating=result.rating;
+        const title=box.querySelector('summary');
+        title.textContent='Đánh giá câu này';
+        for (const button of box.querySelectorAll('button')) {
+          const selected=button.dataset.value===result.rating;
+          button.setAttribute('aria-pressed',String(selected));
+          if (selected) title.textContent=button.textContent;
+        }
+        box.open=false;
+        title.focus({preventScroll:true});
+      }
+      return;
+    }
     if (chat && result.preview) {
       previewSearch(result.preview,data);
       return;
@@ -326,7 +362,7 @@ async function request(action, data) {
       if (!side.hidden && document.activeElement === document.body) voice.focus();
     }
     if (chat && !mobile.matches && !byId('preview').open) input.focus();
-    if (!notes && !changingVoice && action!=='bookmark' && state?.messages.length) scrollEnd();
+    if (!notes && !changingVoice && action!=='bookmark' && action!=='rate' && state?.messages.length) scrollEnd();
   }
 }
 
