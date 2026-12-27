@@ -1,6 +1,17 @@
 # Chọn dữ liệu cho Mây
 
-Bản 0.7 có hai nơi dùng [bộ lọc](../learning-policy.json). Khi trò chuyện, Mây kiểm tra trước khi đề xuất hoặc tự lưu ký ức mới. Khi chuẩn bị dữ liệu ngoài, lệnh `curate` tạo danh sách các dòng cần đọc lại. Không có bước tải dữ liệu, huấn luyện, hay tự đưa mẫu vào lời nhắn.
+Mây sử dụng [bộ lọc](../learning-policy.json). Khi trò chuyện, Mây kiểm tra trước khi đề xuất hoặc tự lưu ký ức mới. Khi chuẩn bị dữ liệu ngoài, lệnh `curate` tạo danh sách các dòng cần đọc lại. Quá trình kiểm duyệt không tự huấn luyện hay tự đưa mẫu vào lời nhắn.
+
+<a id="dataset"></a>
+## Tạo mẫu từ câu trả lời của Mây
+
+1. Mở **Đánh giá câu này → Viết lại câu trả lời**. Tin và câu gốc được chép vào hai ô để chỉnh sửa. Điền câu mong muốn, loại tên riêng, địa chỉ, bí mật và chi tiết nhận dạng khỏi cả ba ô. Mỗi ô tối đa 1.500 ký tự. Mỗi mẫu chỉ có một lượt nên viết đủ ngữ cảnh để đọc riêng.
+2. Chọn **Lưu nháp** nếu muốn xem lại sau. Mở **Ký ức → Duyệt mẫu hội thoại** để sửa hoặc xóa, kể cả khi tin đã ra khỏi 50 lượt gần nhất. Lưu nháp một mẫu đã duyệt sẽ hủy trạng thái duyệt.
+3. Chọn **Duyệt để xuất** sau khi kiểm tra quyền sử dụng và thông tin riêng. Bộ lọc chỉ phát hiện một số dấu hiệu. Bộ lọc mẫu chat dùng cùng chính sách với ký ức suy ra, loại cả nội dung người lớn và hài đen. Nguồn ngoài có quy trình riêng bên dưới.
+4. Bảng tổng hợp đếm nháp, mẫu đã duyệt và số mẫu có thể xuất. Nếu trùng tin sau khi chuẩn hóa hoa thường và khoảng trắng, lượt chat mới nhất đủ điều kiện được ưu tiên. **Tải SFT** tạo tệp JSONL có trường `messages` gồm tin và câu mong muốn. **Tải DPO** tạo `prompt`, `chosen`, `rejected` dạng danh sách tin nhắn. Mỗi dòng là một mẫu. Kiểm tra định dạng với công cụ huấn luyện của bạn.
+5. Xóa mẫu giữ nguyên tin gốc. Xóa trò chuyện xóa cả mẫu liên quan. Bản sao lưu SQLite và tệp đã tải vẫn có thể chứa dữ liệu. Cất riêng các tệp này, không đưa lên Git.
+
+Viết lại chỉ sửa bản sao. Model không tự học từ nhãn, không nhận mẫu này trong prompt và không tự gửi dữ liệu để huấn luyện.
 
 ## 1. Kiểm tra với dữ liệu giả lập
 

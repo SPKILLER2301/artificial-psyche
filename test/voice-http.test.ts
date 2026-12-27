@@ -268,3 +268,38 @@ test('local reply ratings are reversible, neither sent to a model nor applied to
   assert.equal((await post('rate',{key,rating:'natural'})).status,409);
   assert.equal((await state()).plan.rating,undefined);
 });
+
+test('edited copies require consent, stay out of chat, export only approved rows and clear with turns',async t=>{
+  const {post,state,store}=await setup(t);
+  const chat=await (await post('chat',{text:'Anh hơi buồn'})).json();
+  const key=chat.reviews[0].key;
+  const sample={key,prompt:'Hơi buồn',chosen:'Mình ngồi đây với bạn.',rejected:'Bạn đang buồn.',revision:null};
+  const api=(data:object)=>post('dataset',data);
+  const download=async(format:string)=>(await (await api({action:'export',format})).json()).lines.map((s:string)=>JSON.parse(s));
+  for(const extra of [{chosen:sample.rejected},{prompt:'mail@example.com'},{rejected:'Mật khẩu của anh'}]) {
+    assert.equal((await api({...sample,...extra,action:'save'})).status,400);
+  }
+  const draft=await (await api({...sample,action:'save'})).json();
+  assert.equal(draft.ready,0);
+  assert.deepEqual(await download('sft'),[]);
+  const approve={...sample,revision:draft.rows[0].revision,action:'approve'};
+  assert.equal((await api(approve)).status,409);
+  const ok=await (await api({...approve,confirmed:true})).json();
+  assert.equal(ok.ready,1);
+  assert.equal((await api({...approve,confirmed:true})).status,409);
+  const user={role:'user',content:sample.prompt};
+  const good={role:'assistant',content:sample.chosen};
+  assert.deepEqual(await download('sft'),[{messages:[user,good]}]);
+  assert.deepEqual(await download('dpo'),[{prompt:[user],chosen:[good],rejected:[{role:'assistant',content:sample.rejected}]}]);
+  assert.deepEqual((await state()).messages,chat.messages);
+  assert.ok(!JSON.stringify(store.messages(true)).includes(sample.chosen));
+  const second=await (await post('chat',{text:'Chán quá'})).json();
+  const newer=await (await api({...sample,key:second.reviews[1].key,action:'approve',confirmed:true})).json();
+  assert.equal(newer.rows.length,2);
+  assert.equal(newer.ready,1);
+  assert.equal((await download('sft')).length,1);
+  assert.equal((await api({...newer.rows[0],action:'delete'})).status,200);
+  await post('clear',{});
+  assert.deepEqual(await download('dpo'),[]);
+  assert.equal(store.db.prepare('SELECT * FROM samples').all().length,0);
+});

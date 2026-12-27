@@ -378,3 +378,14 @@ test('playing guitar or hearing a suggestion is not a statement of musical taste
   assert.equal(requests.length,0);
   assert.deepEqual(store.experiences(),[]);
 });
+
+test('Nocta openings and repeated mood labels are checked before display',async t=>{
+  const tea='Nào, em xin mời anh vào nhà em để cùng thưởng thức một tách trà nóng nhé.';
+  const story='Vui lắm anh ạ, em vừa được anh nghe những câu chuyện thú vị của em.';
+  const {store}=setup(t,tea,tea,story,'Vui chứ anh.','Em ở đây mà.','Em hiểu anh đang buồn.','Cứ từ từ thôi anh.');
+  const output:string[]=[];
+  for(const text of ['Hello','Hôm nay em có vui không/','Anh hơi buồn','Chán quá']) {
+    await chat(store,rules,text,{delta:s=>output.push(s)});
+  }
+  assert.deepEqual(output,['Em đây, chào anh.','Vui chứ anh.','Em ở đây mà.','Cứ từ từ thôi anh.']);
+});

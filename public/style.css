@@ -354,3 +354,17 @@ summary:hover { text-decoration:underline }
 .rating button { border:1px solid var(--line); border-radius:16px; padding:5px 10px; color:var(--teal) }
 .rating button[aria-pressed=true] { background:var(--teal); color:white }
 .rating small { font-size:12px }
+#dataset-open { margin:12px 0; color:var(--teal); text-decoration:underline; text-underline-offset:4px }
+#dataset { width:min(580px,94vw); max-height:88dvh; color:var(--ink); background:var(--paper); border:1px solid var(--line); border-radius:18px; padding:22px }
+#dataset::backdrop { background:#11292373 }
+#dataset h2 { font:26px var(--serif) }
+#dataset-error { color:#922d23 }
+#dataset-content { margin-top:16px; display:grid; gap:14px; grid-template-columns:minmax(0,1fr) }
+#dataset-content p { color:var(--muted); font-size:14px }
+#dataset-content div { display:flex; flex-wrap:wrap; gap:8px }
+#dataset-content button { padding:7px 12px; border:1px solid var(--line); border-radius:14px; color:var(--teal); background:white }
+#dataset-content button:hover { border-color:var(--teal) }
+#dataset-content button:nth-child(2):not(.sample-row) { background:var(--teal); color:white }
+#dataset-content textarea { display:block; width:100%; margin-top:5px; border:1px solid var(--line); border-radius:10px; padding:10px; background:white; resize:vertical }
+#dataset-content .sample-row { display:grid; gap:3px; text-align:left; overflow-wrap:anywhere }
+.sample-row span:last-child { color:var(--ink) }

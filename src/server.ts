@@ -1,3 +1,4 @@
+import { dataset } from './dataset.ts';
 import { gameSources, planSearch, maySearchAutomatically, publicQuery } from './research.ts';
 import { lookup, validQuery, networkFailure } from './wiki.ts';
 import { stopFlirting } from './play.ts';
@@ -100,7 +101,7 @@ export function createApp(config: Config, store: Store) {
     let ownsLock = false;
     try {
       if (req.method === 'GET' && route === '/api/state') return state();
-      if (req.method !== 'POST' || !['/api/rate','/api/bookmark','/api/flirt','/api/wiki','/api/chat','/api/cancel','/api/compare','/api/voice','/api/remember','/api/forget','/api/clear','/api/learn','/api/automatic','/api/edit'].includes(route)) {
+      if (req.method !== 'POST' || !['/api/dataset','/api/rate','/api/bookmark','/api/flirt','/api/wiki','/api/chat','/api/cancel','/api/compare','/api/voice','/api/remember','/api/forget','/api/clear','/api/learn','/api/automatic','/api/edit'].includes(route)) {
         return fail(404, 'Không tìm thấy.');
       }
       const data = await body(req);
@@ -117,6 +118,12 @@ export function createApp(config: Config, store: Store) {
       const text = typeof data.text === 'string' ? data.text.trim() : '';
       const flirt = !!consent && data.consent===consent && store.voice()==='tsundere';
       switch (route) {
+        case '/api/dataset': {
+          const result=dataset(store.db,config.policy,data);
+          if(!result) return fail(409,'Dữ liệu đã thay đổi hoặc không hợp lệ. Mở lại danh sách mẫu.');
+          if(result.error) return fail(400,result.error);
+          return json(res,200,result);
+        }
         case '/api/rate': {
           const {key,rating}=data;
           if (typeof key!=='string' || !/^\d{1,16}-\d{1,16}$/.test(key)

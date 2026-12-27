@@ -39,8 +39,8 @@ export function guide(c:Continuity) {
   const reminder=c.feeling?'Người nhắn vừa nói thấy '+c.feeling+'. ':'';
   const action=c.mode==='retract'?'Nhận mình có thể đã hiểu sai hoặc nói lặp. Rút lại suy diễn, không bịa lời người nhắn.'
     : c.mode==='clarify'?'Giải nghĩa câu ngay trước của Mây bằng lời khác, dễ hiểu hơn. Nếu thiếu câu đó, nói rõ chưa biết người nhắn hỏi đoạn nào.'
-    : c.mode==='stay'?'Tiếp tục lắng nghe. Có thể họ vẫn thấy như trên hoặc chỉ đang chán. Đừng đoán chắc hay chuyển đề tài.'
-    :'Đón nhận cảm giác đó thật tự nhiên, không nhắc lại nguyên câu hoặc đoán lý do.';
+    : c.mode==='stay'?'Tiếp tục lắng nghe. Đừng chỉ gọi tên cảm xúc lần nữa. Có thể họ vẫn thấy như trên hoặc chỉ đang chán. Đừng đoán chắc hay chuyển đề tài.'
+    :'Thể hiện sự quan tâm bằng lời của mình. Đón nhận cảm giác đó thật tự nhiên, không nhắc lại nguyên câu hoặc đoán lý do.';
   return reminder+action+' Tối đa hai câu ngắn. Không hỏi, khuyên, gợi hoạt động, gán sở thích hoặc thêm đuôi xã giao.';
 }
 
@@ -56,6 +56,7 @@ export function nearCopy(a:string,b:string) {
 
 export function continuityIssue(c:Continuity,answer:string,prior:string) {
   const s=plain(answer);
+  if (c.mode==='stay' && /^(?:em|minh) (?:hieu|thay|biet|nghe)(?: roi)? (?:anh|ban) (?:dang |hoi |con )?(?:buon|met|co don|nan|chan)(?: roi| lam)*$/.test(s)) return true;
   if (!s || /[?？]/.test(answer) || s.split(' ').length>44 || nearCopy(answer,prior)
     || s===plain(prior) || /\b(?:anh|ban) nhe$/.test(s)) return true;
   if (preference.test(s) || /\b(?:anh|ban) (?:da |tung |vua )?(?:bao|ke|noi) (?:la |rang )?(?:anh |ban )?(?:rat )?thich\b/.test(s)) return true;

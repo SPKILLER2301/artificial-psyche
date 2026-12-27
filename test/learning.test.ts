@@ -1,3 +1,4 @@
+import { dataset } from '../src/dataset.ts';
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync, backup } from 'node:sqlite';
@@ -200,4 +201,26 @@ test('dog names and earlier choices remain retrievable with distinct speakers',t
   store.learn(selfFrom('Em chọn học đàn piano.',0.3)!);
   assert.equal(rank(store.experiences(),'Chó anh tên gì?',now)[0]?.source,'user');
   assert.equal(rank(store.experiences(),'Hôm trước em chọn gì?',now)[0]?.source,'assistant');
+});
+
+test('schema 3 without samples upgrades in place and backup restores approved edits',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'may-review-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const path=join(dir,'old.sqlite');
+  const original=new Store(path);
+  original.db.exec('DROP TABLE samples');
+  original.save('Hello','Xin chào.',decay(),123,planResponse(decay(),p,'Hello'));
+  original.db.close();
+  const updated=new Store(path);
+  const row={action:'approve',key:'1-123',revision:null,prompt:'Hello',chosen:'Em đây.',rejected:'Xin chào.',confirmed:true};
+  assert.equal(dataset(updated.db,config.policy,row)?.ready,1);
+  const copy=join(dir,'copy.sqlite');
+  await backup(updated.db,copy);
+  updated.clear();
+  updated.db.close();
+  const restored=new Store(copy);
+  try {
+    assert.equal(restored.messages()[1]?.content,'Xin chào.');
+    assert.equal(dataset(restored.db,config.policy,{action:'list'})?.rows?.[0]?.chosen,'Em đây.');
+  } finally { restored.db.close(); }
 });

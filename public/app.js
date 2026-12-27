@@ -81,7 +81,7 @@ mobile.addEventListener('change', () => showSide(!mobile.matches));
 byId('toggle').onclick = () => showSide(side.hidden);
 byId('close').onclick = byId('scrim').onclick = closeSide;
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !side.hidden && !byId('lab').open && !byId('wiki').open && !byId('preview').open) closeSide();
+  if (event.key === 'Escape' && !side.hidden && !byId('lab').open && !byId('wiki').open && !byId('preview').open && !byId('dataset').open) closeSide();
 });
 
 function controls() {
@@ -150,6 +150,9 @@ function renderMessages() {
         button.onclick=()=>request('rate',{key:reviewKey,rating:button.getAttribute('aria-pressed')==='true'?null:key});
         row.append(button);
       }
+      const edit=node('button','Viết lại câu trả lời');
+      edit.onclick=()=>openDataset({key:reviewKey,revision:null,prompt:state.messages[index-1].content,rejected:content,chosen:''});
+      row.append(edit);
       box.append(row,node('small','Chỉ lưu trên máy. Chọn lại để bỏ đánh giá.'));
       article.append(box);
     }
@@ -394,7 +397,7 @@ byId('remember').onsubmit = event => {
   if (text) request('remember', {text});
 };
 byId('clear').onclick = () => {
-  if (confirm('Xóa toàn bộ trò chuyện và đặt lại cảm xúc, tâm trạng, mức thân thiết và lựa chọn trêu đùa? Mây vẫn giữ cách xưng hô, ghi chú, sổ trải nghiệm và góp ý đã lưu.')) {
+  if (confirm('Xóa toàn bộ trò chuyện, đánh giá, mẫu hội thoại đã lưu và đặt lại cảm xúc, tâm trạng, mức thân thiết và lựa chọn trêu đùa? Mây vẫn giữ cách xưng hô, ghi chú, sổ trải nghiệm và góp ý đã lưu.')) {
     request('clear', {});
   }
 };
@@ -807,4 +810,103 @@ function referenceRow(a,inLibrary,index,evidence) {
     }
   }
   return row;
+}
+
+// Editing a training pair never rewrites the live conversation.
+const datasetBox=byId('dataset');
+const datasetContent=byId('dataset-content');
+const datasetError=byId('dataset-error');
+let datasetBusy=false;
+function datasetButton(label,handler) {
+  const button=node('button',label);
+  button.type='button';
+  button.onclick=handler;
+  return button;
+}
+async function datasetRequest(data,onSuccess) {
+  if(datasetBusy) return;
+  datasetBusy=true;
+  datasetError.textContent='';
+  datasetContent.inert=true;
+  try {
+    const response=await fetch('/api/dataset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    const result=await response.json();
+    if(!response.ok) throw Error(result.error);
+    onSuccess(result);
+  } catch(error) {
+    datasetError.textContent=error.message;
+    datasetBox.scrollTop=0;
+  } finally {
+    datasetBusy=false;
+    datasetContent.inert=false;
+  }
+}
+function openDataset(initial) {
+  if(busy || datasetBusy) return;
+  datasetContent.replaceChildren();
+  datasetBox.showModal();
+  datasetRequest({action:'list'},result=>{
+    if(initial) editSample(result.rows.find(r=>r.key===initial.key) || initial);
+    else showDataset(result);
+  });
+}
+byId('dataset-open').onclick=()=>openDataset();
+byId('dataset-close').onclick=()=>datasetBox.close();
+datasetBox.oncancel=event=>{if(datasetBusy) event.preventDefault();};
+datasetBox.onclose=()=>datasetContent.replaceChildren();
+
+function editSample(row) {
+  datasetError.textContent='';
+  const fields={};
+  datasetContent.replaceChildren(node('p','Sửa bản sao để loại thông tin riêng. Lịch sử gốc vẫn giữ nguyên.'));
+  for(const [key,label] of Object.entries({prompt:'Tin người dùng',rejected:'Câu cần thay',chosen:'Câu mong muốn'})) {
+    const wrap=node('label',label);
+    const input=fields[key]=node('textarea');
+    input.rows=3;
+    input.maxLength=1500;
+    input.value=row[key];
+    wrap.append(input);
+    datasetContent.append(wrap);
+  }
+  const actions=node('div');
+  const update=action=>{
+    if(action==='approve' && !confirm('Bạn đã ẩn thông tin riêng, có quyền sử dụng cả ba đoạn và đồng ý đưa mẫu này vào tệp huấn luyện?')) return;
+    if(action==='delete' && !confirm('Xóa mẫu này? Nội dung chat gốc vẫn còn.')) return;
+    const data={action,key:row.key,revision:row.revision,confirmed:action==='approve'};
+    if(action!=='delete') for(const key in fields) data[key]=fields[key].value;
+    datasetRequest(data,showDataset);
+  };
+  actions.append(datasetButton('Lưu nháp',()=>update('save')),datasetButton('Duyệt để xuất',()=>update('approve')),
+    datasetButton('Quay lại',()=>datasetRequest({action:'list'},showDataset)));
+  if(row.revision) actions.append(datasetButton('Xóa mẫu',()=>update('delete')));
+  datasetContent.append(actions);
+  datasetBox.scrollTop=0;
+}
+function showDataset({rows,ready}) {
+  const approved=rows.filter(r=>r.approved).length;
+  const summary=node('strong',rows.length+' mẫu · '+(rows.length-approved)+' nháp · '+approved+' đã duyệt · '+ready+' có thể xuất');
+  const actions=node('div');
+  for(const format of ['sft','dpo']) {
+    const button=datasetButton('Tải '+format.toUpperCase(),()=>datasetRequest({action:'export',format},({lines})=>{
+      if(!lines.length) throw Error('Không còn mẫu có thể xuất.');
+      const url=URL.createObjectURL(new Blob([lines.join('\n')+'\n'],{type:'application/x-ndjson'}));
+      const link=node('a');
+      link.href=url;
+      link.download='may-'+format+'.jsonl';
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+    }));
+    button.disabled=!ready;
+    actions.append(button);
+  }
+  datasetContent.replaceChildren(summary,actions,node('p',rows.length
+    ?'SFT gồm tin và câu mong muốn. DPO có thêm câu cần thay. Khi trùng tin, ưu tiên lượt chat mới nhất đủ điều kiện.'
+    :'Mở “Đánh giá câu này” dưới một câu của Mây rồi chọn “Viết lại câu trả lời”.'));
+  for(const row of rows) {
+    const button=datasetButton('',()=>editSample(row));
+    button.className='sample-row';
+    button.append(node('small',!row.allowed?'Bộ lọc đã chặn':row.approved?'Đã duyệt':'Nháp'),node('span',row.prompt),node('span',row.chosen));
+    datasetContent.append(button);
+  }
+  datasetBox.scrollTop=0;
 }

@@ -94,9 +94,15 @@ Trước khi chọn cấu hình chuẩn cho một dòng máy, đo độ trễ v�
 - [x] Đánh dấu và bỏ đánh giá từng câu trên máy. Giữ nhãn riêng với dữ liệu đưa vào model.
 - [ ] Mở rộng đối chiếu sở thích, duyệt các câu đã đánh dấu, ẩn thông tin riêng và so sánh chất lượng trên tập tách riêng.
 
-## 0.14–0.16 · Các mốc dự kiến
+## 0.14 · Duyệt mẫu trên máy
 
-- 0.14 · Nghe và nói tiếng Việt khi người dùng chủ động bật.
+- [x] Viết lại, ẩn thông tin riêng thủ công, duyệt và xóa mẫu.
+- [x] Đếm, lọc trùng và xuất JSONL SFT hoặc DPO.
+- [x] Kiểm tra lời mở đầu bịa hoàn cảnh và lặp lại cảm xúc.
+
+## Các mốc dự kiến
+
+- Tiếp theo · Nghe và nói tiếng Việt khi người dùng chủ động bật.
 - 0.15 · Thử nhân vật Live2D có quyền sử dụng phù hợp.
 - 0.16 · Thử bạn đồng hành trên màn hình máy tính.
 

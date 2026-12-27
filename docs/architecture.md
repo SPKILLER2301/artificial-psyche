@@ -1,4 +1,4 @@
-# Kiến trúc Mây 0.13
+# Kiến trúc Mây 0.14
 
 Mây phục vụ một người và một cuộc trò chuyện trên máy cá nhân. Node 24 chạy TypeScript, phục vụ giao diện HTML/CSS/JavaScript và lưu dữ liệu bằng SQLite. Ollama tạo câu trả lời. Đổi model hội thoại vẫn giữ nguyên dữ liệu trên đĩa.
 
@@ -154,6 +154,7 @@ Trong lượt có `plan.character`, hướng dẫn nằm trong tin hệ thống.
 | POST | `/api/learn` | `token` của gợi ý vừa nhận qua `/api/chat` |
 | POST | `/api/edit` | `id`, `text` và `library: true` cho sổ hoặc `false` cho ghi chú ghim |
 | POST | `/api/forget` | `id` và `library` như khi sửa |
+| POST | `/api/dataset` | `action` nhận `list`, `save`, `approve`, `delete` hoặc `export`. Xuất với `format` là `sft` hoặc `dpo`. |
 | POST | `/api/rate` | `key` từ `reviews` theo thứ tự cặp tin đã hiện và `rating` thuộc `natural`, `off_topic`, `repeated`, `invented` hoặc `null` để bỏ |
 | POST | `/api/clear` | `{}` để xóa các lượt trò chuyện |
 
@@ -167,7 +168,11 @@ Khi lắng nghe, bước viết câu trả lời không truy xuất ghi chú hay
 
 Hai trường tùy chọn `continuity` và `rating` nằm trong JSON kế hoạch của lượt chat. Lược đồ SQLite vẫn ở phiên bản 3. Mỗi nhãn thay thế nhãn trước của cùng một lượt. API kiểm tra cả ID và thời điểm tạo trước khi ghi. Không kèm nhãn trong các tin gửi cho Ollama.
 
-## Phạm vi dữ liệu ở v0.13
+## Mẫu hội thoại ở v0.14
+
+Bảng bổ sung `samples` có khóa ngoại tới `turns` và tự xóa theo lượt. Giữ user_version 3. Mẫu mới dùng `key` từ reviews và `revision: null`. Mỗi lần ghi sinh mã phiên bản mới để phát hiện chỉnh sửa từ tab khác. Duyệt cần `confirmed: true`. Máy chủ kiểm tra lại bộ lọc khi xuất. Tệp được tạo trong trình duyệt.
+
+## Phạm vi dữ liệu ở v0.14
 
 Máy chủ phát mã tạm cho tab đã bật chế độ tán tỉnh sau khi xác nhận 18+. Đổi giọng, xóa lịch sử, tắt lựa chọn hoặc một tin dừng được nhận diện sẽ hủy mã. Khi nhận tin dừng, máy chủ hủy mã trước lúc gọi Ollama, kể cả khi lượt đó bị lỗi. Mã không nằm trong SQLite hay `/api/state`. Các tab vẫn dùng chung lịch sử trên máy.
 

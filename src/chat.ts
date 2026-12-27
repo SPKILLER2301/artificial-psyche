@@ -228,6 +228,13 @@ function pressesForDetails(answer: string) {
   return /\b(?:dung ngai (?:ke|noi|chia se)|ke (?:cho em |them )?(?:di|nhe|nha|nghe)|cu ke (?:cho em|di|tiep)|bat mi (?:di|cho em))\b/.test(words);
 }
 
+// Short social openings have no evidence of a physical meeting or shared activity.
+function openingIssue(answer:string,input:string) {
+  const prompt=fold(input.split('\n')[0]!).replace(/[ ?!.,/]+$/,'');
+  if (!/^(?:hello|hi|xin chao|chao(?: em| may)?|(?:hom nay )?(?:em|may) (?:hom nay )?(?:co )?vui (?:khong|ko))$/.test(prompt)) return false;
+  return /\b(?:vao nha|nha em|moi anh|uong tra|tach tra|vua (?:nhan|duoc|ke|nghe|di|gap)|anh (?:da |vua )?(?:nghe|ke)|cau chuyen|mot cau ngan|khong noi gi them|chi viet|xung em|khong hoi them)\b/.test(fold(answer));
+}
+
 function styleIssue(answer: string, plan: Plan, history: MessageForModel[]) {
   const issue=replyIssue(answer,plan,'tsundere');
   if (issue) return issue.instruction;
@@ -336,7 +343,9 @@ async function informalReply(config: Config, messages: MessageForModel[], output
     const first=normalizeLine([...sentences.segment(s)][0]?.segment??'');
     return originalLine.startsWith('anh ') && first.replace(/^em /,'anh ')===originalLine;
   };
-  const issue = echoesUser(result.answer) ? 'Bỏ câu lặp lại. Phản hồi bằng một ý mới về sở thích của anh.'
+  const opening=messages.at(-1)!.content;
+  const issue = openingIssue(result.answer,opening) ? 'Chỉ phản ứng với tin vừa nhận, đừng dựng cảnh gặp mặt hoặc bịa kỷ niệm.'
+    : echoesUser(result.answer) ? 'Bỏ câu lặp lại. Phản hồi bằng một ý mới về sở thích của anh.'
     : ignoresStop(result.answer) ? 'Chỉ xác nhận dừng, không nhắc lại chuyện cũ.'
     : wrongCare(result.answer) ? 'Anh mệt. Chỉ nói một câu để anh thấy có người bên cạnh. Bỏ xin lỗi và lời mời.'
     : invalidFlirt(result.answer)
@@ -411,10 +420,10 @@ async function informalReply(config: Config, messages: MessageForModel[], output
     result={answer:'Ừ, anh nghỉ một lát đi, em ở đây.',truncated:false};
     notes.push('Mây dùng câu dự phòng trên máy.');
   }
-  if (/^(?:hello|hi|chao(?: em| may)?|xin chao)[!. ]*$/u.test(fold(messages.at(-1)!.content.split('\n')[0]!))
-    && /\b(?:mot cau ngan|khong noi gi them|chi viet|xung em|khong hoi them)\b/.test(fold(result.answer))) {
-    result={answer:'Em đây, chào anh.',truncated:false};
-    notes.push('Mây dùng câu dự phòng vì model nhắc lại chỉ dẫn.');
+  if (openingIssue(result.answer,opening)) {
+    result={answer:fold(opening.split('\n')[0]!).includes('vui')
+      ? 'Anh hỏi thế làm em thấy vui hơn một chút đấy.' : 'Em đây, chào anh.',truncated:false};
+    notes.push('Mây dùng câu dự phòng vì lời mở đầu thiếu căn cứ.');
   }
   const failed=replyIssue(result.answer,plan,'tsundere');
   if (failed) {

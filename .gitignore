@@ -12,3 +12,7 @@ coverage/
 .vscode/
 .idea/
 reports/
+
+# Personal exports from the local review screen
+may-sft*.jsonl
+may-dpo*.jsonl

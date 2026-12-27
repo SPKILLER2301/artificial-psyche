@@ -194,6 +194,7 @@
         </form>
         <div id="side-error" role="alert"></div>
         <ul id="memories"></ul>
+        <button id="dataset-open" aria-haspopup="dialog">Duyệt mẫu hội thoại</button>
         <section class="journal">
           <h3>Sổ trải nghiệm <small id="entry-count"></small></h3>
           <label class="auto"><input id="automatic" type="checkbox" disabled> Tự lưu một số tin đơn giản</label>
@@ -207,6 +208,11 @@
       <small id="side-model"></small>
     </aside>
   </div>
+  <dialog id="dataset" aria-labelledby="dataset-title">
+    <div class="section-title"><h2 id="dataset-title">Mẫu hội thoại</h2><button id="dataset-close">Đóng</button></div>
+    <p id="dataset-error" role="alert"></p>
+    <section id="dataset-content"></section>
+  </dialog>
   <dialog id="preview" aria-labelledby="preview-title">
     <div class="lab-heading">
       <h2 id="preview-title">Mây muốn tra cứu</h2>
