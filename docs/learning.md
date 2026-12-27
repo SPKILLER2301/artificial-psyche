@@ -69,3 +69,29 @@ Bản hiện tại hỗ trợ [đánh giá từng câu trên máy](guide.md#cont
 6. Trước khi trả máy, sao chép adapter, cấu hình, nhật ký đã lọc và checkpoint cần giữ sang nơi riêng tư, kiểm tra đọc lại được rồi tắt gia hạn và giải phóng tài nguyên. Kiểm tra cả ổ đĩa còn tính phí.
 
 Chỉ đưa các mẫu đã duyệt và ẩn danh lên môi trường bên ngoài. Giữ file `.env`, SQLite, bản sao lưu và lịch sử trò chuyện gốc trên máy. Khi kiểm tra chất lượng, so sánh trước và sau với cùng bộ câu hỏi, có cả tình huống ngoài tập huấn luyện. Giữ lại model cũ để quay về nếu bản mới bịa ký ức nhiều hơn.
+
+## Cấu trúc, dung lượng và nguồn tham khảo
+
+Một bản ghi trong bảng `samples` của `data/psyche.sqlite` có `turn_id` liên kết lượt gốc, `revision` để tránh ghi đè từ tab khác, `approved` (0 hoặc 1) và ba trường văn bản. Ví dụ:
+
+```json
+{
+  "prompt": "Chán quá.",
+  "chosen": "Cứ từ từ thôi, em vẫn ở đây mà.",
+  "rejected": "Em hiểu anh đang buồn."
+}
+```
+
+Ba trường trên là dữ liệu biên tập một lượt. Các mã nội bộ, nhãn và lịch sử còn lại không đi vào tệp JSONL. Bản SFT chỉ có tin và câu mong muốn. DPO giữ thêm phương án bị loại. Ví dụ này minh họa cấu trúc. Nếu thiếu ngữ cảnh, nên viết lại tin để người đọc biết người nói đang buồn hay rảnh rỗi.
+
+Đo trên SQLite trong RAM, trang 4.096 byte, 3.000 lượt giả lập có sẵn, mỗi mẫu như trên với số thứ tự trong ngoặc ở cuối tin để tránh lọc trùng. Khi thêm 3.000 mẫu đã duyệt, cơ sở dữ liệu tăng 425.984 byte. Tệp SFT UTF-8 dùng 421.893 byte, DPO dùng 670.893 byte, một ký tự LF sau mỗi dòng. Dung lượng tăng phụ thuộc độ dài, trang trống và cách lưu. Lịch sử, vector, bản sao lưu và tệp model cần thêm dung lượng riêng.
+
+### Dữ liệu miễn phí để xem xét
+
+| Nguồn | Giấy phép ghi trên thẻ dữ liệu | Cách dùng dự kiến |
+|---|---|---|
+| [OASST1](https://huggingface.co/datasets/OpenAssistant/oasst1) | Apache 2.0 | Có 952 tin được gắn nhãn tiếng Việt. Ghép theo parent_id và lọc vai, ngôn ngữ, chất lượng. Số tin khác số cặp hoàn chỉnh. |
+| [EmpatheticDialogues](https://huggingface.co/datasets/facebook/empathetic_dialogues) | CC BY-NC 4.0 | Hội thoại đồng cảm tiếng Anh. Ghi nguồn, ghi rõ sửa đổi và chỉ dùng phi thương mại theo giấy phép. |
+| [UltraFeedback Binarized](https://huggingface.co/datasets/HuggingFaceH4/ultrafeedback_binarized) | MIT trên thẻ dữ liệu | Tham khảo các cặp ưu tiên tiếng Anh cho DPO. Kiểm tra thêm quyền của từng nguồn gốc trước khi dùng. |
+
+Các bộ trên chưa được nhập vào Mây. Giữ riêng nguồn, phiên bản, giấy phép và thông tin ghi công. Loại nội dung riêng tư, không rõ quyền, sai vai hoặc trái chính sách dự án. Tách dữ liệu đánh giá theo cả cuộc hội thoại trước khi tạo cặp để tránh trùng với tập huấn luyện.

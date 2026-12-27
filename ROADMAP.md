@@ -100,6 +100,11 @@ Trước khi chọn cấu hình chuẩn cho một dòng máy, đo độ trễ v�
 - [x] Đếm, lọc trùng và xuất JSONL SFT hoặc DPO.
 - [x] Kiểm tra lời mở đầu bịa hoàn cảnh và lặp lại cảm xúc.
 
+## 0.14.1 · Model Inspector
+
+- [x] Theo dõi nháp, lý do kiểm tra, bản viết lại và câu cuối trên hội thoại mẫu.
+- [x] So sánh nhiều model cục bộ, thử bốn tham số sinh và xem báo cáo HTML ngoại tuyến.
+
 ## Các mốc dự kiến
 
 - Tiếp theo · Nghe và nói tiếng Việt khi người dùng chủ động bật.

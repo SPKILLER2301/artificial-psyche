@@ -56,14 +56,17 @@ export function nearCopy(a:string,b:string) {
 
 export function continuityIssue(c:Continuity,answer:string,prior:string) {
   const s=plain(answer);
-  if (c.mode==='stay' && /^(?:em|minh) (?:hieu|thay|biet|nghe)(?: roi)? (?:anh|ban) (?:dang |hoi |con )?(?:buon|met|co don|nan|chan)(?: roi| lam)*$/.test(s)) return true;
-  if (!s || /[?？]/.test(answer) || s.split(' ').length>44 || nearCopy(answer,prior)
-    || s===plain(prior) || /\b(?:anh|ban) nhe$/.test(s)) return true;
-  if (preference.test(s) || /\b(?:anh|ban) (?:da |tung |vua )?(?:bao|ke|noi) (?:la |rang )?(?:anh |ban )?(?:rat )?thich\b/.test(s)) return true;
-  if (c.mode==='retract') return !/\b(?:nham|xin loi|sai|doan|suy dien|voi vang|lap|lac de|qua loi|rut lai|khong chac)\b/.test(s);
-  if (/\b(?:ho tro|san sang giup|bat ke dieu gi|chi viet loi thoai|nguoi nhan)\b/.test(s)) return true;
-  if (c.mode!=='clarify' && /\b(?:xin loi|lam anh lo|loi cua em|em cung met|neu can|neu anh can|anh noi met|em chi lang nghe)\b/.test(s)) return true;
-  return !!c.feeling && /\b(?:hay thu|nen|hay la|di choi|nghe nhac|choi game|xem phim|ke chuyen|doi chu de|vui len|dung buon|anh nhe|ban nhe)\b/.test(s);
+  if (c.mode==='clarify' && /^(?:anh|ban) (?:dang |hoi )?(?:buon|met|co don|nan|chan) (?:em|minh) (?:hieu|biet)(?: roi)?$/.test(s)) return 'Chưa giải thích lời vừa nói.';
+  if ((c.mode==='stay'||c.mode==='clarify') && /^(?:em|minh) (?:hieu|thay|biet|nghe)(?: roi)? (?:anh|ban) (?:dang |hoi |con )?(?:buon|met|co don|nan|chan)(?: roi| lam)*$/.test(s)) return 'Chỉ nhắc lại cảm xúc.';
+  if (!s || s.split(' ').length>44) return 'Câu rỗng hoặc quá 44 từ.';
+  if (/[?？]/.test(answer)) return 'Hỏi thêm khi đang lắng nghe.';
+  if (nearCopy(answer,prior) || s===plain(prior)) return 'Lặp câu trả lời trước.';
+  if (/\b(?:anh|ban) nhe$/.test(s)) return 'Đuôi câu xã giao.';
+  if (preference.test(s) || /\b(?:anh|ban) (?:da |tung |vua )?(?:bao|ke|noi) (?:la |rang )?(?:anh |ban )?(?:rat )?thich\b/.test(s)) return 'Gán sở thích khi thiếu căn cứ.';
+  if (c.mode==='retract') return /\b(?:nham|xin loi|sai|doan|suy dien|voi vang|lap|lac de|qua loi|rut lai|khong chac)\b/.test(s)?undefined:'Chưa nhận khả năng hiểu sai.';
+  if (/\b(?:ho tro|san sang giup|bat ke dieu gi|chi viet loi thoai|nguoi nhan)\b/.test(s)) return 'Lời hỗ trợ chung chung hoặc nhắc chỉ dẫn.';
+  if (c.mode!=='clarify' && /\b(?:xin loi|lam anh lo|loi cua em|em cung met|neu can|neu anh can|anh noi met|em chi lang nghe)\b/.test(s)) return 'Xin lỗi hoặc tự suy diễn khi đang nghe.';
+  if (c.feeling && /\b(?:hay thu|nen|hay la|di choi|nghe nhac|choi game|xem phim|ke chuyen|doi chu de|vui len|dung buon|anh nhe|ban nhe)\b/.test(s)) return 'Khuyên hoặc đổi chủ đề quá sớm.';
 }
 
 export function backup(c:Continuity,voice:Voice,prior:string) {

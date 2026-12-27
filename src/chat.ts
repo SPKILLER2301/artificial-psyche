@@ -1,3 +1,4 @@
+import {openingIssue,recordCheck,type Probe} from './inspection.ts';
 import { backup, continuityIssue, musicTaste, nearCopy } from './continuity.ts';
 import { expressionFor } from './expression.ts';
 import { correction, replyIssue } from './reply-review.ts';
@@ -32,6 +33,7 @@ export function recent(history: Message[], budget: number): Message[] {
 }
 
 type Output = {
+  probe?: Probe;
   search?: Search; fallback?: Search; saved?: Evidence; suggest?: Search; offline?: boolean; progress?: (message:string)=>void;
   flirt?: boolean; propose?: (m: Candidate) => void; seed?: number; delta?: (text: string) => void; signal?: AbortSignal };
 
@@ -100,7 +102,7 @@ async function generate(config: Config, messages: MessageForModel[],
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: config.model, stream: !!output.delta, think: false,
-        options: { num_ctx: config.numCtx, num_predict: limit, temperature: 0.4, seed },
+        options: { num_ctx: config.numCtx, num_predict: limit, temperature: 0.4, ...output.probe?.sampling, seed },
         messages,
       }),
     });
@@ -109,6 +111,7 @@ async function generate(config: Config, messages: MessageForModel[],
     const response = await r.json();
     const answer = response.message?.content;
     if (response.error || response.done === false || typeof answer !== 'string' || !answer.trim()) throw Error();
+    output.probe?.drafts.push({raw:answer,truncated:response.done_reason==='length'});
     return { answer: (omitInvite ? withoutInvitation(answer, true) : answer).trim(), truncated: response.done_reason === 'length' };
   } catch {
     throw new ChatError('Ollama chưa trả lời trọn vẹn. Thử lại hoặc chọn model nhỏ hơn. Lượt này chưa được lưu.');
@@ -228,13 +231,6 @@ function pressesForDetails(answer: string) {
   return /\b(?:dung ngai (?:ke|noi|chia se)|ke (?:cho em |them )?(?:di|nhe|nha|nghe)|cu ke (?:cho em|di|tiep)|bat mi (?:di|cho em))\b/.test(words);
 }
 
-// Short social openings have no evidence of a physical meeting or shared activity.
-function openingIssue(answer:string,input:string) {
-  const prompt=fold(input.split('\n')[0]!).replace(/[ ?!.,/]+$/,'');
-  if (!/^(?:hello|hi|xin chao|chao(?: em| may)?|(?:hom nay )?(?:em|may) (?:hom nay )?(?:co )?vui (?:khong|ko))$/.test(prompt)) return false;
-  return /\b(?:vao nha|nha em|moi anh|uong tra|tach tra|vua (?:nhan|duoc|ke|nghe|di|gap)|anh (?:da |vua )?(?:nghe|ke)|cau chuyen|mot cau ngan|khong noi gi them|chi viet|xung em|khong hoi them)\b/.test(fold(answer));
-}
-
 function styleIssue(answer: string, plan: Plan, history: MessageForModel[]) {
   const issue=replyIssue(answer,plan,'tsundere');
   if (issue) return issue.instruction;
@@ -265,7 +261,7 @@ function styleIssue(answer: string, plan: Plan, history: MessageForModel[]) {
     return 'Đặt tình huống giả định mới, không có kỷ niệm chung nào về chủ đề này.';
   }
   if (plan.character?.situation==='Chia sẻ sở thích' && (unsupportedPraise(answer) || words.split(' ').length>32)) {
-    return 'Chỉ nói về sở thích, bỏ đánh giá trình độ của anh.';
+    return unsupportedPraise(answer)?'Chỉ nói về sở thích, bỏ đánh giá trình độ của anh.':'Câu đáp sở thích vượt 32 từ.';
   }
   if (plan.character?.situation === 'Hỏi về cảm xúc' && /\bem (?:(?:rat |dang )?vui (?:lam|qua)|(?:gian|ghen) anh (?:khong|a))\b/.test(words)) {
     return 'Đáp thẳng vào cảm xúc được hỏi. Không chuyển sang nói vui.';
@@ -310,7 +306,7 @@ async function informalReply(config: Config, messages: MessageForModel[], output
   const brief = plan.psyche?.behavior.length === 'một câu';
   const history = messages.slice(1, -1);
   async function draft() {
-    const result = await generate(config, messages, { signal: output.signal }, output.seed, !plan.ask, 160);
+    const result = await generate(config, messages, { signal: output.signal,probe:output.probe }, output.seed, !plan.ask, 160);
     result.answer = result.answer.replace(/^(?:Em|Mây)\s*:\s*(?=\S)/iu, '');
     if (plan.character) {
       const quoted = result.answer.match(/^Em (?:hỏi|nói|đáp|trả lời)\s*:\s*["“]([^"”]+)["”]$/iu);
@@ -344,7 +340,7 @@ async function informalReply(config: Config, messages: MessageForModel[], output
     return originalLine.startsWith('anh ') && first.replace(/^em /,'anh ')===originalLine;
   };
   const opening=messages.at(-1)!.content;
-  const issue = openingIssue(result.answer,opening) ? 'Chỉ phản ứng với tin vừa nhận, đừng dựng cảnh gặp mặt hoặc bịa kỷ niệm.'
+  const diagnose = () => openingIssue(result.answer,opening) ? 'Chỉ phản ứng với tin vừa nhận, đừng dựng cảnh gặp mặt hoặc bịa kỷ niệm.'
     : echoesUser(result.answer) ? 'Bỏ câu lặp lại. Phản hồi bằng một ý mới về sở thích của anh.'
     : ignoresStop(result.answer) ? 'Chỉ xác nhận dừng, không nhắc lại chuyện cũ.'
     : wrongCare(result.answer) ? 'Anh mệt. Chỉ nói một câu để anh thấy có người bên cạnh. Bỏ xin lỗi và lời mời.'
@@ -352,6 +348,8 @@ async function informalReply(config: Config, messages: MessageForModel[], output
     ? 'Bắt đầu bằng Em. Nói trực tiếp với anh theo gợi ý, bỏ lời giới thiệu, không lặp lời anh hay ép buộc.'
     : decline && pressesForDetails(result.answer)
     ? 'Tôn trọng việc anh muốn giữ riêng chuyện đó.' : styleIssue(result.answer, plan, history);
+  const issue=diagnose();
+  recordCheck(output.probe,result.answer,issue);
   if (issue && !result.truncated) {
     if (plan.cognition) plan.cognition.review='Đã viết lại';
     if (decline && plan.action === 'Trêu nhẹ') {
@@ -374,6 +372,7 @@ async function informalReply(config: Config, messages: MessageForModel[], output
     }
     const revised = await draft();
     if (!revised.truncated) result = revised;
+    recordCheck(output.probe,revised.answer,revised.truncated?'Bản viết lại bị cắt ngắn.':diagnose());
     if (!hobby && !plan.character?.scene && !replyIssue(result.answer,plan,'tsundere') && !wrongCare(result.answer) && !ignoresStop(result.answer) && styleIssue(result.answer, plan, history)) notes.push('Model chưa theo sát cách trò chuyện đã chọn.');
   }
   // Keep a complete, usable sentence if only the other sentence went off course.
@@ -589,9 +588,11 @@ export async function composeReply(store: Store, config: Config, history: Messag
     const c=plan.continuity;
     const prior=store.visibleLatest(history)?history.at(-1)!.content:'';
     const draft=async()=> {
-      const result=await generate(config,messages,{signal:output.signal},output.seed,true,144);
+      const result=await generate(config,messages,{signal:output.signal,probe:output.probe},output.seed,true,144);
       const answer=result.answer.replace(/^(?:Em|Mây|Mình)\s*:\s*/iu,'');
-      return result.truncated || continuityIssue(c,answer,prior) ? undefined : answer;
+      const reason=result.truncated?'Hết giới hạn sinh.':continuityIssue(c,answer,prior);
+      recordCheck(output.probe,answer,reason);
+      return reason ? undefined : answer;
     };
     let answer=await draft();
     if (!answer) {
@@ -609,13 +610,16 @@ export async function composeReply(store: Store, config: Config, history: Messag
     return {answer,emotions,plan,notes,prompt};
   }
   if (plan.action==='Nêu quan điểm riêng' && plan.dialogue?.intent==='opinion' && (voice==='classic' || text.length>200)) {
-    let result=await generate(config,messages,{signal:output.signal},output.seed,true);
+    let result=await generate(config,messages,{signal:output.signal,probe:output.probe},output.seed,true);
     const issue=replyIssue(result.answer,plan,voice);
+    recordCheck(output.probe,result.answer,issue?.instruction);
     if (issue) {
       messages[0]!.content+=' '+issue.instruction;
-      result=await generate(config,messages,{signal:output.signal},output.seed,true);
+      result=await generate(config,messages,{signal:output.signal,probe:output.probe},output.seed,true);
       if (plan.cognition) plan.cognition.review='Đã viết lại';
-      if (result.truncated || replyIssue(result.answer,plan,voice)) {
+      const remaining=replyIssue(result.answer,plan,voice);
+      recordCheck(output.probe,result.answer,remaining?.instruction);
+      if (result.truncated || remaining) {
         result={answer:issue.backup,truncated:false};
         if (plan.cognition) plan.cognition.review='Dự phòng';
         notes.push('Mây dùng câu dự phòng vì chưa đủ căn cứ.');

@@ -389,3 +389,33 @@ test('Nocta openings and repeated mood labels are checked before display',async 
   }
   assert.deepEqual(output,['Em đây, chào anh.','Vui chứ anh.','Em ở đây mà.','Cứ từ từ thôi anh.']);
 });
+
+test('inspector captures both untrimmed drafts separately from final answer and storage',async t=>{
+  const bad='Em: Mời anh vào nhà em uống trà.';
+  const {store,requests}=setup(t,bad,bad);
+  const probe:import('../src/inspection.ts').Probe={drafts:[],sampling:{temperature:0.7,top_p:0.8,top_k:37,repeat_penalty:1.12}};
+  await chat(store,rules,'Hello',{seed:23,probe});
+  assert.equal(probe.drafts.length,2);
+  for(const d of probe.drafts) {
+    assert.equal(d.raw,bad);
+    assert.match(d.reason!,/dựng cảnh/);
+  }
+  for(const request of requests) {
+    const opts=JSON.parse(request).options;
+    for(const [k,v] of Object.entries(probe.sampling)) assert.equal(opts[k],v);
+  }
+  assert.equal(store.latestPlan()?.cognition?.review,'Dự phòng');
+  assert.doesNotMatch(JSON.stringify(store.db.prepare('SELECT * FROM turns').all()),/uống trà/);
+});
+
+test('report reveals unwarranted praise and failed clarification before rewrite',async t=>{
+  const {store}=setup(t,'Em ở đây mà.','Anh đang buồn, em hiểu rồi.','Ý em là anh cứ từ từ kể.',
+    'Em biết rồi, anh tập guitar rất hay.','Tự tập thì anh chọn được nhịp của riêng mình.');
+  const probe:import('../src/inspection.ts').Probe={drafts:[],sampling:{}};
+  await chat(store,rules,'Anh hơi buồn');
+  await chat(store,rules,'Là sao?',{probe});
+  assert.match(probe.drafts[0]!.reason!,/giải thích/);
+  await chat(store,rules,'Anh thích tự tập đàn guitar.',{probe});
+  assert.match(probe.drafts[2]!.reason!,/trình độ/);
+  assert.doesNotMatch(store.messages().at(-1)!.content,/rất hay/);
+});

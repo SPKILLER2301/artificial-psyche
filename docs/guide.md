@@ -2,7 +2,7 @@
 
 [Trang chính](../README.md) · [Cài đặt](setup.md) · [Kiến trúc](architecture.md)
 
-## Nâng cấp lên v0.14.0
+## Nâng cấp lên v0.14.1
 
 1. Dừng Mây bằng Ctrl+C. Nếu đã có `data/psyche.sqlite`, **sao lưu trước khi nâng cấp** bằng `npm run backup` trong thư mục đang dùng. Trên PowerShell có thể dùng `npm.cmd` thay cho `npm`. Chỉ tiếp tục khi bản sao đã qua kiểm tra. Cất file `.sqlite` ở nơi riêng tư ngoài thư mục dự án.
 2. Nếu dùng Git, chạy `git pull --ff-only`. Nếu dùng ZIP, giải nén vào thư mục mới và khôi phục bản sao theo hướng dẫn cuối trang.
@@ -38,6 +38,8 @@ Mở **Đánh giá câu này → Viết lại câu trả lời**. Xem [cách duy
 
 <a id="continuity"></a>
 ## Kiểm tra Mây có theo kịp câu chuyện
+
+Để xem cả nháp bị loại và so sánh nhiều model, dùng [Model Inspector](inspector.md).
 
 Bật Ollama, mở PowerShell trong thư mục dự án rồi chạy bài thử tám lượt trong RAM.
 

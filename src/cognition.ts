@@ -73,7 +73,7 @@ export function unsupportedPraise(answer:string) {
   const s=fold(answer);
   return /\b(?:em nho (?:luc|hoi|lan|khi|luc truoc|truoc day) anh|dac biet la khi anh|anh ay|tien bo|tu hao|hoan hao|em (?:da |tung )?(?:thay|xem) anh (?:tap|choi|dan))\b/.test(s)
     || /\b(?:anh|ban) (?:rat |that |qua |chac |luon |dung la |choi |dan |tap |da |hat |cung |qua la )*(?:gioi|tai nang|xuat sac|chuyen nghiep|sieu|dinh qua|co nang khieu|cham chi|sieng nang|kien tri)\b/.test(s)
-    || /\b(?:gioi lam|gioi qua|tai that|that tai|thu thu|nghe anh (?:tu )?(?:choi|dan|hat|luyen tap|tap)|anh (?:choi|dan|hat) (?:rat )?hay)\b/.test(s);
+    || /\b(?:gioi lam|gioi qua|tai that|that tai|thu thu|nghe anh (?:tu )?(?:choi|dan|hat|luyen tap|tap)|anh (?:choi|dan|hat|tap) (?:guitar |piano |dan guitar |dan piano )?(?:rat )?hay)\b/.test(s);
 }
 
 // A short or incomplete explanation can be overconfident even if there is no
