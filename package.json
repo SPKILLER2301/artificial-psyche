@@ -13,7 +13,7 @@
     "curate": "node src/curate.ts",
     "backup": "node --env-file-if-exists=.env src/backup.ts",
     "test": "node --test \"test/*.test.ts\"",
-    "check": "tsc && node --check public/studio.js && node --check public/app.js && node --check public/avatar.js && node scripts/build-visi.mjs --check",
+    "check": "tsc && node --check scripts/qwen-dataset.mjs && node --check public/studio.js && node --check public/app.js && node --check public/avatar.js && node scripts/build-visi.mjs --check",
     "compare": "node --env-file-if-exists=.env src/compare.ts",
     "dialogue": "node --env-file-if-exists=.env src/dialogue-check.ts",
     "inspect": "node --env-file-if-exists=.env src/inspect.ts",

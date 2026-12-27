@@ -119,7 +119,7 @@ Trước khi chọn cấu hình chuẩn cho một dòng máy, đo độ trễ v�
 
 ## Các mốc dự kiến
 
-- 0.15.1 · Thử 500 mẫu tính cách riêng, tách biệt với các tình huống đánh giá.
+- 0.15.1 · Thử 5.000 mẫu tính cách riêng, tách biệt với các tình huống đánh giá.
 - 0.16 · Thử QLoRA và so sánh với model gốc.
 - 0.17 · Mở rộng ký ức, sở thích và trải nghiệm mô phỏng.
 - 0.18 · Nghe và nói tiếng Việt khi người dùng chủ động bật.
