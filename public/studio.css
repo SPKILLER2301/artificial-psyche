@@ -41,3 +41,10 @@ dialog::backdrop{background:#12393460}
 #error,#issue{color:#a43621}
 #status{pointer-events:none;position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;padding:12px 20px;border-radius:14px;max-width:94%;width:max-content}
 @media(max-width:740px){.layout{grid-template-columns:1fr}aside{position:static}#library{max-height:165px}main{padding-top:20px}.tools{gap:6px}.tools button{padding:9px}.fields{gap:4px}header{font-size:13px}}
+#training{border:1px solid var(--line);border-radius:18px;background:white;padding:22px;margin-bottom:24px}
+#training summary{cursor:pointer;color:var(--teal);padding:7px 0}
+#training .tools{background:var(--soft);padding:14px;border-radius:12px}
+#training strong{width:100%}
+#bias,#inspectRows{max-height:230px;overflow:auto;overflow-wrap:anywhere}
+#inspectRows button{margin:4px}
+#inspectRows p{border-top:1px solid var(--line);padding-top:8px}

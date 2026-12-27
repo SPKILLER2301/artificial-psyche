@@ -1,3 +1,4 @@
+import {training} from './training.ts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { reviewSample, type Policy } from './policy.ts';
@@ -9,7 +10,7 @@ type Sample={
   messages:Turn[]; rejected:string; split:'train'|'test'; emotion:string; style:string;
   bond:string; source:string; license:string; adults:boolean; dark:number;
 };
-type Entry=Sample & {id:string;revision:string;approved:boolean};
+export type Entry=Sample & {id:string;revision:string;approved:boolean};
 const normalize=(s:string)=>s.normalize('NFC').toLowerCase().replace(/\s+/gu,' ').trim();
 const reserved=new Set([...continuityPrompts,...standardPrompts].map(normalize));
 class Invalid extends Error {}
@@ -75,6 +76,20 @@ export function studio(db:DatabaseSync,policy:Policy,data:Input) {
   const list=()=>db.prepare('SELECT payload FROM studio ORDER BY rowid DESC').all()
     .map(r=>JSON.parse(String(r.payload)) as Entry);
   if(data.action==='list') return {rows:list().map(r=>({...r,issue:problem(r,policy)}))};
+  if(data.action==='lab') {
+    const valid=list().filter(r=>!problem(r,policy));
+    const rows=valid.filter(r=>r.approved);
+    const {splits,report}=training(rows);
+    if(data.format===undefined) {
+      const preview=valid.length===rows.length?report:training(valid).report;
+      return {report,preview};
+    }
+    if(data.snapshot!==report.snapshot) return {error:'Thư viện đã đổi. Hãy phân tích lại trước khi tải.'};
+    if(!['train','validation','test'].includes(String(data.split)) ||
+      (data.format!=='sft'&&data.format!=='dpo')) return;
+    const dpo=data.format==='dpo';
+    return {lines:rows.filter((r,i)=>splits[i]===data.split&&(!dpo||r.rejected)).map(r=>serialize(r,dpo))};
+  }
   if(data.action==='export') {
     if(!['train','test'].includes(String(data.split)) || (data.format!=='sft'&&data.format!=='dpo')) return;
     const dpo=data.format==='dpo';

@@ -16,3 +16,10 @@ reports/
 # Personal exports from the local review screen
 may-sft*.jsonl
 may-dpo*.jsonl
+
+# Generated conversations and private model runs
+may-generated-*/
+training/may-*/
+training/*.jsonl
+training/*.gguf
+training/.ipynb_checkpoints/

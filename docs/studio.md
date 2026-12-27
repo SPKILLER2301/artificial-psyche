@@ -1,4 +1,6 @@
-# Dataset Studio · v0.15
+# Dataset Studio · v0.16
+
+Xem [Training Lab](training.md) để chọn nhiều tệp cùng lúc và chia ba tập trước khi huấn luyện.
 
 Chạy `npm.cmd start`, mở [Studio](http://127.0.0.1:3210/studio) hoặc chọn **Ký ức → Dataset Studio**. Dùng đúng cổng đã cấu hình. Studio chạy trên máy và không cần Ollama để biên tập mẫu.
 

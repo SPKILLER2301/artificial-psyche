@@ -94,6 +94,7 @@ function openRow(row,scroll=false) {
   if(scroll) form.scrollIntoView({block:'start'});
 }
 async function refresh(id) {
+  $("training").hidden=true;
   rows=(await api({action:'list'})).rows;
   openRow(rows.find(r=>r.id===id)??null);
 }
@@ -153,22 +154,75 @@ transfer.onsubmit=e=>{
   e.preventDefault();
   run(async()=>{
     if(!$('incoming').hidden) {
-      const file=$('file').files[0];
-      if(file.size>1000000) throw Error('Tệp vượt 1 MB. Hãy chia nhỏ trước khi nhập.');
-      const result=await api({action:'import',...metadata(transfer),jsonl:new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())});
+      const files=[...$('file').files];
+      if(files.reduce((n,f)=>n+f.size,0)>1000000) throw Error('Tổng vượt 1 MB. Hãy chọn ít tệp hơn.');
+      const parts=await Promise.all(files.map(async f=>new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()).trim()));
+      const result=await api({action:'import',...metadata(transfer),jsonl:parts.join('\n')});
       await refresh(result.id??current?.id);
       notify('Đã nhập '+result.added+' mẫu · Bỏ qua '+result.skipped+' mẫu trùng.');
     } else {
       const split=$('target').value,format=$('format').value;
       const {lines}=await api({action:'export',split,format});
       if(!lines.length) throw Error('Chưa có mẫu phù hợp.');
-      const link=document.createElement('a');
-      link.href=URL.createObjectURL(new Blob([lines.join('\n')+'\n'],{type:'application/x-ndjson'}));
-      link.download='may-'+format+'-'+split+'.jsonl';
-      link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+      download(lines,'may-'+format+'-'+split+'.jsonl');
       notify('Đã xuất '+lines.length+' mẫu.');
     }
     modal.close();
   });
 };
 run(()=>refresh());
+
+function part(parent,tag,text) {
+  const node=document.createElement(tag);
+  node.textContent=text;
+  parent.append(node);
+  return node;
+}
+$('hideLab').onclick=()=>{$('training').hidden=true;};
+$('lab').onclick=()=>run(async()=>{
+  const {report,preview}=await api({action:'lab'});
+  const total=Object.values(preview.counts).reduce((a,b)=>a+b,0);
+  const percent=(n,d)=>d?(100*n/d).toFixed(1)+'%':'—';
+  $('metrics').textContent=total+' mẫu hợp lệ kể cả nháp · '+preview.pairs+' cặp DPO · '+
+    percent(preview.questions,total)+' đáp đầu có dấu hỏi · '+percent(preview.short,preview.replies)+' câu ngắn dưới 8 từ';
+  $('flags').textContent=preview.warnings.length+' cảnh báo cần xem lại';
+  $('inspectRows').replaceChildren();
+  const byId=new Map(rows.map(r=>[r.id,r]));
+  for(const w of preview.warnings) {
+    const p=part($('inspectRows'),'p',w.reason+' ');
+    for(const id of w.ids) {
+      const row=byId.get(id);
+      if(row) part(p,'button',row.messages[0].content.slice(0,55)).onclick=()=>{if(loss())openRow(row,true);};
+    }
+  }
+  $('bias').replaceChildren();
+  part($('bias'),'p',preview.terms.length?'Số câu có chứa cụm từ, gồm cả bản nháp. Chênh lệch chỉ là gợi ý để kiểm tra.':'Chưa có cụm từ chênh từ 3 câu trở lên.');
+  for(const t of preview.terms) part($('bias'),'div',t.term+' · Chọn '+t.chosen+' / Loại '+t.rejected);
+  $('splits').replaceChildren();
+  for(const [split,title] of [['train','Huấn luyện'],['validation','Xác thực'],['test','Kiểm thử']]) {
+    const box=part($('splits'),'div','');
+    box.className='tools';
+    part(box,'strong',title);
+    for(const format of ['sft','dpo']) {
+      const n=(format==='sft'?report.counts:report.dpo)[split];
+      const button=part(box,'button',format.toUpperCase()+' ↓ '+n);
+      button.disabled=!n;
+      button.onclick=()=>run(async()=>{
+        const {lines}=await api({action:'lab',snapshot:report.snapshot,format,split});
+        download(lines,'may-'+format+'-'+split+'.jsonl');
+        notify('Đã xuất '+lines.length+' mẫu.');
+      });
+    }
+  }
+  $('labNote').textContent=Object.values(report.counts).includes(0)?
+    'Có tập SFT còn trống. Duyệt thêm mẫu trước khi dùng notebook.':
+    'Dùng ba tệp SFT với training/may-qlora.ipynb. Mã lần phân tích '+report.snapshot.slice(0,10);
+  $('training').hidden=false;
+});
+
+function download(lines,name) {
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([lines.join('\n')+'\n'],{type:'application/x-ndjson'}));
+  link.download=name;
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+}

@@ -79,3 +79,24 @@ test('filters cover every message, rejected alternatives, inspector prompts and 
   assert.equal(output().length,1);
   assert.equal(output('dpo').length,0);
 });
+
+test('Lab previews drafts but exports only approved rows with matching snapshots',t=>{
+  const {call,list,policy}=setup(t);
+  const lab={action:'lab'};
+  call({...row,action:'save'});
+  const first=call(lab);
+  assert.equal(first.preview!.pairs,1);
+  assert.equal(first.report!.pairs,0);
+  const input={...lab,format:'sft',split:'test',snapshot:first.report!.snapshot};
+  assert.deepEqual(call(input).lines,[]);
+  call({...list()[0],...approval,split:'test'});
+  assert.ok(call(input).error);
+  const report=call(lab).report!;
+  assert.equal(report.counts.test,1);
+  assert.equal(report.dpo.test,1);
+  input.snapshot=report.snapshot;
+  assert.deepEqual(call(input).lines!.map(s=>JSON.parse(s)),[{messages}]);
+  assert.deepEqual(call({...input,format:'dpo'}).lines,call({action:'export',format:'dpo',split:'test'}).lines);
+  policy.priorities.daily_conversation=0;
+  assert.ok(call(input).error);
+});

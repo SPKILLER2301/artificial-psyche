@@ -117,11 +117,15 @@ Trước khi chọn cấu hình chuẩn cho một dòng máy, đo độ trễ v�
 - [x] Kiểm tra chính sách, lọc trùng và tách tập huấn luyện với kiểm thử.
 - [x] Nhập và xuất JSONL SFT, DPO trên máy.
 
+## 0.16 · Training Lab
+
+- [x] Kiểm tra mẫu gần trùng, phân tích DPO và chia ba tập khi xuất.
+- [x] Chuẩn bị notebook QLoRA và so sánh ẩn tên trên cùng model nền.
+- [ ] Đo chất lượng adapter thực tế trên GPU và sau khi lượng tử hóa.
+
 ## Các mốc dự kiến
 
-- 0.15.1 · Thử 5.000 mẫu tính cách riêng, tách biệt với các tình huống đánh giá.
-- 0.16 · Thử QLoRA và so sánh với model gốc.
-- 0.17 · Mở rộng ký ức, sở thích và trải nghiệm mô phỏng.
+- 0.17 · Thử LoRA trên dữ liệu đã duyệt. Mở rộng ký ức, sở thích và trải nghiệm mô phỏng.
 - 0.18 · Nghe và nói tiếng Việt khi người dùng chủ động bật.
 - Sau đó · Thử nhân vật Live2D có quyền sử dụng phù hợp và bạn đồng hành trên màn hình máy tính.
 

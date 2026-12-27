@@ -1,6 +1,8 @@
 # Artificial Psyche · Mây
 
-**v0.15.0 · Trò chuyện tiếng Việt trên máy cá nhân**
+**v0.16.0 · Trò chuyện tiếng Việt trên máy cá nhân**
+
+**[Training Lab v0.16](docs/training.md)** · Mở [Studio](http://127.0.0.1:3210/studio) để tìm mẫu gần trùng, xem chênh lệch DPO và tải ba tập SFT. [Notebook QLoRA](training/may-qlora.ipynb) dùng Qwen3.5-4B trên GPU riêng hoặc Colab.
 
 Mây là một bạn đồng hành AI cho một người dùng. Trước khi trả lời, Mây kết hợp tin nhắn mới với cảm xúc mô phỏng còn lại từ cuộc trò chuyện và 17 đặc điểm tính cách. Từ đó, Mây chọn cách đáp, chẳng hạn chỉ lắng nghe, đùa nhẹ, hỏi thêm hoặc nêu ý kiến riêng. Bạn có thể thử cùng một câu ở nhiều trạng thái để xem điều gì thay đổi.
 
