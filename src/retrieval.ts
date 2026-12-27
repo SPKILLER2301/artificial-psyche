@@ -11,8 +11,8 @@ async function post(config: Config, route: string, body: object, signal: AbortSi
   return response.json();
 }
 
-function timeout(signal?: AbortSignal) {
-  const limit = AbortSignal.timeout(30000);
+function timeout(signal?: AbortSignal, ms=30000) {
+  const limit = AbortSignal.timeout(ms);
   return signal ? AbortSignal.any([signal,limit]) : limit;
 }
 
@@ -60,7 +60,7 @@ export async function retrieve(store: Store, config: Config, text: string, at: n
   const entries = store.experiences().filter(m=>m.kind!=='relationship' && strength(m,at)>=0.15);
   if (!config.embeddingModel || !entries.length) return rank(entries,text,at);
   try {
-    const signal = timeout(stop);
+    const signal = timeout(stop, config.retrievalTimeout);
     const revision = await checkLocal(config,config.embeddingModel,signal);
     const key = JSON.stringify([config.ollamaUrl,config.embeddingModel,revision]);
     const vectors = store.vectors(key);

@@ -5,7 +5,7 @@ import {chat} from './chat.ts';
 import {readConfig} from './config.ts';
 import {Store} from './store.ts';
 import {continuityPrompts,standardPrompts} from './scenarios.ts';
-import {flags,sampling,summarize,renderInspection,type Probe,type Row} from './inspection.ts';
+import {breakdown,flags,sampling,summarize,renderInspection,type Probe,type Row} from './inspection.ts';
 
 async function run() {
   const args=process.argv.slice(2);
@@ -42,7 +42,8 @@ async function run() {
         });
         console.log('Mây ·',answer,'·',review,'·',ms,'ms');
         if(notice) console.log(notice);
-        rows.push({text,answer,review,ms,drafts,notice,...flags(drafts,prior,plan.character?.situation==='Chia sẻ sở thích',text)});
+        console.log(breakdown(probe.times));
+        rows.push({times:probe.times,text,answer,review,ms,drafts,notice,...flags(drafts,prior,plan.character?.situation==='Chia sẻ sở thích',text)});
       }
       runs.push({model:config.model,provider:config.provider,rows});
     } catch(e) {

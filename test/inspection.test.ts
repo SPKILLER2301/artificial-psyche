@@ -59,5 +59,12 @@ test('inspect CLI compares two local models in separate histories and writes onl
   const dir=join(cwd,'reports');
   const html=readFileSync(join(dir,readdirSync(dir)[0]!),'utf8');
   assert.equal(html.match(/<article>/g)?.length,16);
+  assert.match(html,/Đánh giá \d+ ms.*Nháp \d+ ms.*Ghi nhớ \d+ ms/);
   assert.doesNotMatch(html,/secret/);
+});
+
+test('flags invented recent activities separately from imagined situations',()=>{
+  const warning=(raw:string)=>flags([{raw,truncated:false}],'',false,'Gợi chuyện').unsupported;
+  assert.ok(warning('Em nghe nói anh vừa xem video acoustic.'));
+  assert.equal(warning('Nếu anh vừa xem video acoustic, anh sẽ chọn bài nào?'),false);
 });

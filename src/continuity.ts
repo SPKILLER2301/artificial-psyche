@@ -34,14 +34,14 @@ export function continuity(text:string, previous:Plan|null, at:number, lastReply
   return active ? {...old,mode,depth:old.depth+1} : {mode,since:at,depth:0};
 }
 
-export function guide(c:Continuity) {
+export function guide(c:Continuity,allowQuestion=false) {
   if (c.mode==='taste') return 'Chỉ nêu gu nghe nhạc đã được người nhắn xác nhận. Chơi nhạc cụ không cho biết gu nghe nhạc.';
   const reminder=c.feeling?'Người nhắn vừa nói thấy '+c.feeling+'. ':'';
   const action=c.mode==='retract'?'Nhận mình có thể đã hiểu sai hoặc nói lặp. Rút lại suy diễn, không bịa lời người nhắn.'
     : c.mode==='clarify'?'Giải nghĩa câu ngay trước của Mây bằng lời khác, dễ hiểu hơn. Nếu thiếu câu đó, nói rõ chưa biết người nhắn hỏi đoạn nào.'
     : c.mode==='stay'?'Tiếp tục lắng nghe. Đừng chỉ gọi tên cảm xúc lần nữa. Có thể họ vẫn thấy như trên hoặc chỉ đang chán. Đừng đoán chắc hay chuyển đề tài.'
     :'Thể hiện sự quan tâm bằng lời của mình. Đón nhận cảm giác đó thật tự nhiên, không nhắc lại nguyên câu hoặc đoán lý do.';
-  return reminder+action+' Tối đa hai câu ngắn. Không hỏi, khuyên, gợi hoạt động, gán sở thích hoặc thêm đuôi xã giao.';
+  return reminder+action+' Tối đa hai câu ngắn. '+(allowQuestion?'Có thể hỏi một lần xem người nhắn có muốn kể thêm không. ':'Không hỏi. ')+'Không khuyên, gợi hoạt động, gán sở thích hoặc thêm đuôi xã giao.';
 }
 
 // Token overlap catches omitted fillers and small edits without loading
@@ -54,19 +54,22 @@ export function nearCopy(a:string,b:string) {
   return overlap>=3 && 2*overlap/(x.size+y.size)>=0.8;
 }
 
-export function continuityIssue(c:Continuity,answer:string,prior:string) {
+export function continuityIssue(c:Continuity,answer:string,prior:string,allowQuestion=false) {
   const s=plain(answer);
   if (c.mode==='clarify' && /^(?:anh|ban) (?:dang |hoi )?(?:buon|met|co don|nan|chan) (?:em|minh) (?:hieu|biet)(?: roi)?$/.test(s)) return 'Chưa giải thích lời vừa nói.';
   if ((c.mode==='stay'||c.mode==='clarify') && /^(?:em|minh) (?:hieu|thay|biet|nghe)(?: roi)? (?:anh|ban) (?:dang |hoi |con )?(?:buon|met|co don|nan|chan)(?: roi| lam)*$/.test(s)) return 'Chỉ nhắc lại cảm xúc.';
   if (!s || s.split(' ').length>44) return 'Câu rỗng hoặc quá 44 từ.';
-  if (/[?？]/.test(answer)) return 'Hỏi thêm khi đang lắng nghe.';
+  if (/[?？]/.test(answer)) {
+    const invitation=/(?:^|[.!…,])\s*(?:anh|ban) (?:co )?muon (?:ke|noi|tam su|chia se)(?: them)?(?: (?:cho |voi )?(?:em|minh)(?: nghe)?)?(?: mot chut)? (?:khong|ko)\s*[?？]$/.test(fold(answer).trim());
+    if (!allowQuestion || !invitation || /[?？].*[?？]/s.test(answer)) return 'Hỏi thêm khi đang lắng nghe.';
+  }
   if (nearCopy(answer,prior) || s===plain(prior)) return 'Lặp câu trả lời trước.';
-  if (/\b(?:anh|ban) nhe$/.test(s)) return 'Đuôi câu xã giao.';
+  if (/\b(?:lang nghe cho vui|nghe cho vui|chao anh|chao ban)\b/.test(s)) return 'Lời chào hoặc đùa lệch mạch.';
   if (preference.test(s) || /\b(?:anh|ban) (?:da |tung |vua )?(?:bao|ke|noi) (?:la |rang )?(?:anh |ban )?(?:rat )?thich\b/.test(s)) return 'Gán sở thích khi thiếu căn cứ.';
   if (c.mode==='retract') return /\b(?:nham|xin loi|sai|doan|suy dien|voi vang|lap|lac de|qua loi|rut lai|khong chac)\b/.test(s)?undefined:'Chưa nhận khả năng hiểu sai.';
   if (/\b(?:ho tro|san sang giup|bat ke dieu gi|chi viet loi thoai|nguoi nhan)\b/.test(s)) return 'Lời hỗ trợ chung chung hoặc nhắc chỉ dẫn.';
   if (c.mode!=='clarify' && /\b(?:xin loi|lam anh lo|loi cua em|em cung met|neu can|neu anh can|anh noi met|em chi lang nghe)\b/.test(s)) return 'Xin lỗi hoặc tự suy diễn khi đang nghe.';
-  if (c.feeling && /\b(?:hay thu|nen|hay la|di choi|nghe nhac|choi game|xem phim|ke chuyen|doi chu de|vui len|dung buon|anh nhe|ban nhe)\b/.test(s)) return 'Khuyên hoặc đổi chủ đề quá sớm.';
+  if (c.feeling && /\b(?:hay thu|nen|hay la|di choi|nghe nhac|choi game|xem phim|ke chuyen|doi chu de|vui len|dung buon)\b/.test(s)) return 'Khuyên hoặc đổi chủ đề quá sớm.';
 }
 
 export function backup(c:Continuity,voice:Voice,prior:string) {

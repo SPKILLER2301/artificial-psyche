@@ -69,9 +69,15 @@ export function deliberate(plan:Plan,p:Personality,text:string,allowFlirt:boolea
   return {...(restraint && {restraint}),intent:focus??plan.action,confidence:'Không áp dụng',review:'Bản đầu',signals};
 }
 
+// A topic starter gets a subject, not a record of recent events.
+export function inventedEpisode(answer:string) {
+  return /\banh (?:vua|moi|da tung|hom qua|moi day) (?:moi )?(?:xem|doc|nghe|gap|mua|di|choi|tap|gui|dang)\b/.test(fold(answer).replace(/\b(?:neu|gia su|tuong tuong|gia nhu) anh\b/g,''));
+}
+
 export function unsupportedPraise(answer:string) {
   const s=fold(answer);
-  return /\b(?:em nho (?:luc|hoi|lan|khi|luc truoc|truoc day) anh|dac biet la khi anh|anh ay|tien bo|tu hao|hoan hao|em (?:da |tung )?(?:thay|xem) anh (?:tap|choi|dan))\b/.test(s)
+  return /\b(?:nghe thay (?:giai dieu|tieng dan)|em (?:da |vua )?nghe duoc tieng|em biet anh (?:hay|thuong|luon)|van con dang (?:tim|tap|hoc))\b/.test(s)
+    || /\b(?:em nho (?:luc|hoi|lan|khi|luc truoc|truoc day) anh|dac biet la khi anh|anh ay|tien bo|tu hao|hoan hao|em (?:da |tung )?(?:thay|xem) anh (?:tap|choi|dan))\b/.test(s)
     || /\b(?:anh|ban) (?:rat |that |qua |chac |luon |dung la |choi |dan |tap |da |hat |cung |qua la )*(?:gioi|tai nang|xuat sac|chuyen nghiep|sieu|dinh qua|co nang khieu|cham chi|sieng nang|kien tri)\b/.test(s)
     || /\b(?:gioi lam|gioi qua|tai that|that tai|thu thu|nghe anh (?:tu )?(?:choi|dan|hat|luyen tap|tap)|anh (?:choi|dan|hat|tap) (?:guitar |piano |dan guitar |dan piano )?(?:rat )?hay)\b/.test(s);
 }

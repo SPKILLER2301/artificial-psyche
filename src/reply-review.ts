@@ -1,3 +1,4 @@
+import { inventedEpisode } from './cognition.ts';
 import type { Plan } from './emotion.ts';
 import { fold, type Voice } from './voice.ts';
 import { jokingCorrection } from './play.ts';
@@ -34,7 +35,7 @@ export function replyIssue(answer:string,plan:Plan,voice:Voice): Retry|undefined
     return {instruction:'Anh đã nói tự tập. Chỉ hỏi về chi tiết anh thích tập nhất.',
       backup:plan.ask?'Lúc tự tập, đoạn nào khiến anh cứ muốn thử lại nhất?':'Tự tập thì thích nhất là được chọn nhịp riêng.'};
   }
-  if (focus==='Kể chuyện đi chơi' && (/\b(?:chao anh|chuc anh|hanh phuc|khoanh khac dang nho|hen ho|nguoi yeu|ghen|em nho khong|cam anh|chi duoc)\b/.test(s)
+  if (focus==='Kể chuyện đi chơi' && (/\b(?:can nhac lai|chao anh|chuc anh|hanh phuc|khoanh khac dang nho|hen ho|nguoi yeu|ghen|em nho khong|cam anh|chi duoc)\b/.test(s)
     || /\banh (?:da |co |tung )?(?:noi|ke) (?:cho )?em (?:nghe )?(?:chuyen |viec )?(?:do|nay|ay) (?:chua|khong)\b/.test(s)
     || plan.ask!==/[?？]/.test(s))) {
     return {instruction:'Chỉ nói về buổi đi chơi, bỏ lời chúc và suy đoán quan hệ.',
@@ -52,13 +53,13 @@ export function replyIssue(answer:string,plan:Plan,voice:Voice): Retry|undefined
   }
   if (focus==='Góp ý cá nhân' && (/^toi\b|\bkhong thich (?:gi|dieu gi) o anh ca\b/.test(s)
     || /(?<!khong )\b(?:thich|yeu|quy) (?:tat ca|moi (?:thu|dieu))\b|\banh (?:rat |that |qua )*(?:hoan hao|khong co khuyet diem)\b/.test(s)
-    || /[?？]/.test(s) || /\b(?:anh (?:tung |da |cu |luc nao cung |noi |khong |hay |thuong |lam em|khien em)|tin tuong nhat|chi can em|chi yeu em|nhat tren doi|bo em|co ay|co gai do|anh co thich|anh bao em|anh khong can)\b/.test(s)
+    || /[?？]/.test(s) || /\b(?:anh (?:tung |da |cu |luc nao cung |noi |khong |hay |thuong |lam em|khien em)|nhu thuong le|tin tuong nhat|chi can em|chi yeu em|nhat tren doi|bo em|co ay|co gai do|anh co thich|anh bao em|anh khong can)\b/.test(s)
     || s.split(' ').length>28)) {
     return {instruction:'Chỉ nêu giới hạn của chính em. Không bịa lời anh từng nói hoặc đòi độc quyền.',
       backup:plan.character?.recentJoke?'Vụ vừa rồi ấy, em hơi ngại phải đoán xem anh đùa hay nói thật.':'Em chưa thấy điều gì rõ đến mức phải phàn nàn với anh cả.'};
   }
   if (focus==='Hỏi về cảm xúc' && plan.character?.feeling==='jealousy'
-    && (!/\bghen\b/.test(s) || s.split(' ').length>28 || /\banh (?:khong |chang |dau co |dang |co |lai |hoi |rat )*ghen\b/.test(s)
+    && (!/\bghen\b/.test(s) && !/^khong[, ]+(?:anh a|dau|co dau)[.!… ]*$/.test(s) || s.split(' ').length>28 || /\banh (?:khong |chang |dau co |dang |co |lai |hoi |rat )*ghen\b/.test(s)
       || /\b(?:chuc anh|khong nhac lai cau hoi|noi ve chinh em|anh luon hanh phuc|dung gap|cam anh|chi duoc|chi yeu|phai chon|khong duoc gap|khong duoc di)\b/.test(s))) {
     return {instruction:'Trả lời đúng câu hỏi về ghen trong một câu. Đừng chúc xã giao, trách móc hoặc kiểm soát anh.',
       backup:plan.character?.expression==='Ghen đùa có chừng mực'?'Ghen một tí thôi, anh đừng vội đắc ý.':'Em không ghen đâu.'};
@@ -68,7 +69,7 @@ export function replyIssue(answer:string,plan:Plan,voice:Voice): Retry|undefined
     && !s.includes(subject) && !/\b(?:dan|phim|hop am|giai dieu|bai hat|ban nhac|nhip)\b/.test(s);
   const premise=s.match(/\bneu anh (?:da |tung )?(?:thich|choi|hoc|tu tap|tap) (?:dan )?([^,?.!]+)/)?.[1]?.trim();
   const doubtsInterest=subject && !plan.character?.fresh && premise===fold(subject);
-  if (subject && (missedInstrument || doubtsInterest || /\b(?:nghe em noi chuyen|em (?:se |muon )?(?:ke|noi) (?:cho anh |chuyen )?ve|chung ta (?:hay |se )?noi ve|bat dau cau chuyen|chu de (?:la|ve))\b/.test(s)
+  if (subject && (inventedEpisode(answer) || missedInstrument || doubtsInterest || /\b(?:nghe em noi chuyen|em (?:se |muon )?(?:ke|noi) (?:cho anh |chuyen )?ve|chung ta (?:hay |se )?noi ve|bat dau cau chuyen|chu de (?:la|ve))\b/.test(s)
     || s.split(' ').length<5 || (!plan.ask && /[?？]/.test(s)))) {
     const topic=subject;
     const music=topic==='guitar'||topic==='piano';

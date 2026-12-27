@@ -419,3 +419,48 @@ test('report reveals unwarranted praise and failed clarification before rewrite'
   assert.match(probe.drafts[2]!.reason!,/trình độ/);
   assert.doesNotMatch(store.messages().at(-1)!.content,/rất hay/);
 });
+
+test('a single optional invitation can stand, followed by space without another generation',async t=>{
+  const invite='Anh có muốn kể em nghe không?';
+  const {store,requests}=setup(t,invite,'Em vẫn ở đây mà. Sao anh buồn thế?');
+  await chat(store,rules,'Anh hơi buồn');
+  assert.equal(store.messages().at(-1)?.content,invite);
+  await chat(store,rules,'Chán quá');
+  assert.equal(store.latestPlan()?.ask,false);
+  assert.equal(store.messages().at(-1)?.content,'Em vẫn ở đây mà.');
+  assert.equal(store.latestPlan()?.cognition?.review,'Đã lọc câu');
+  assert.equal(requests.length,2);
+});
+
+test('a warm ending and a short denial after an outing need no rewrite',async t=>{
+  const warm='Em thấy anh buồn quá. Có gì em ở bên anh nhé.';
+  const {store,requests}=setup(t,warm,'Hai người đi đâu chơi thế anh?','Không, anh ạ. Em chỉ tò mò thôi chứ ngại gì vậy.');
+  await chat(store,rules,'Anh hơi buồn');
+  assert.equal(store.messages().at(-1)?.content,warm);
+  await chat(store,rules,'Hôm nay anh đi chơi với một cô gái khác đấy.');
+  await chat(store,rules,'Ghen à :))');
+  assert.equal(store.messages().at(-1)?.content,'Không, anh ạ.');
+  assert.equal(requests.length,3);
+});
+
+test('a remembered instrument gives no evidence of hearing music or watching a video',async t=>{
+  const bad='Em biết anh hay luyện tập đấy ạ. Nghe thấy giai điệu rồi em cũng vui thôi.';
+  const video='Anh có muốn nghe em chia sẻ về việc anh vừa xem video acoustic không? Em nhớ anh từng nhắc đến guitar.';
+  const {store}=setup(t,bad,'Anh thích tập điệu đệm nào trên guitar?',video,'Nếu anh chơi guitar trên sân khấu, anh sẽ chọn bài nào?');
+  store.setAutomatic(true);
+  const probe:import('../src/inspection.ts').Probe={drafts:[],sampling:{}};
+  await chat(store,rules,'Anh thích tự tập đàn guitar.',{probe});
+  assert.doesNotMatch(store.messages().at(-1)!.content,/luyện tập|nghe thấy/i);
+  assert.ok(probe.times && ['Đánh giá','Tìm ký ức','Nháp','Viết lại','Ghi nhớ'].every(k=>Object.hasOwn(probe.times!,k)));
+  await chat(store,rules,'Em tự kiếm chuyện gì nói đi.');
+  assert.doesNotMatch(store.messages().at(-1)!.content,/video/);
+});
+
+test('a request for fewer questions also applies to an otherwise gentle invitation',async t=>{
+  const {store}=setup(t,'Anh có muốn kể em nghe không?','Em nghe đây.');
+  const {extract}=await import('../src/learning.ts');
+  store.learn(extract('Em hỏi nhiều quá đấy.',0.2)!);
+  await chat(store,rules,'Anh hơi buồn');
+  assert.equal(store.latestPlan()?.ask,false);
+  assert.doesNotMatch(store.messages().at(-1)!.content,/[?？]/);
+});

@@ -1,4 +1,4 @@
-import {openingIssue,recordCheck,type Probe} from './inspection.ts';
+import {elapsed,openingIssue,recordCheck,type Probe} from './inspection.ts';
 import { backup, continuityIssue, musicTaste, nearCopy } from './continuity.ts';
 import { expressionFor } from './expression.ts';
 import { correction, replyIssue } from './reply-review.ts';
@@ -95,6 +95,7 @@ type MessageForModel = { role: string; content: string };
 async function generate(config: Config, messages: MessageForModel[],
   output: Output, seed?: number, omitInvite = false, limit = 512) {
   try {
+    const start=performance.now();
     const timeout = AbortSignal.timeout(180000);
     const r = await fetch(config.ollamaUrl + '/api/chat', {
       method: 'POST', redirect: 'error',
@@ -111,6 +112,7 @@ async function generate(config: Config, messages: MessageForModel[],
     const response = await r.json();
     const answer = response.message?.content;
     if (response.error || response.done === false || typeof answer !== 'string' || !answer.trim()) throw Error();
+    elapsed(output.probe,output.probe?.drafts.length?'Viết lại':'Nháp',start);
     output.probe?.drafts.push({raw:answer,truncated:response.done_reason==='length'});
     return { answer: (omitInvite ? withoutInvitation(answer, true) : answer).trim(), truncated: response.done_reason === 'length' };
   } catch {
@@ -248,7 +250,7 @@ function styleIssue(answer: string, plan: Plan, history: MessageForModel[]) {
   if (plan.character && /\b(?:xung em, goi anh|tra loi truc tiep|khong hoi them|khong tu gan cho anh|khong doi sang khoe vui)\b/.test(words)) {
     return 'Chỉ viết lời nhắn, tuyệt đối không nhắc lại chỉ dẫn.';
   }
-  if (plan.character?.situation === 'Hỏi về cảm xúc' && !/\b(?:gian|ghen|buc|buon|doi|khong dau|khong he)\b/.test(words)) {
+  if (plan.character?.situation === 'Hỏi về cảm xúc' && plan.character.feeling!=='jealousy' && !/\b(?:gian|ghen|buc|buon|doi|khong dau|khong he)\b/.test(words)) {
     return 'Đáp rõ cảm xúc được hỏi trong một câu ngắn, không tiếp tục chủ đề trước.';
   }
   if (plan.character?.situation === 'Hỏi về cảm xúc' && /\banh (?:dung |co |dang |khong )?(?:gian|ghen)(?: voi)? em\b/.test(words)) {
@@ -451,6 +453,7 @@ export async function chat(store: Store, config: Config, text: string, output: O
   output.signal?.throwIfAborted();
   const history = store.messages(true,playRequest(text,!!output.flirt)==='flirt');
   const previousText = history.at(-2)?.content;
+  const assessing=performance.now();
   let event: Appraisal;
   const notes: string[] = [];
   const limited = config.provider === 'jev' && !store.reserve(config.dailyLimit);
@@ -468,6 +471,7 @@ export async function chat(store: Store, config: Config, text: string, output: O
     event = await assess(text, { ...config, provider: 'rules' }, AbortSignal.timeout(1000), previousText);
   }
 
+  elapsed(output.probe,'Đánh giá',assessing);
   // Delay only a tentative answer. If a lookup replaces it, emit and save one final turn.
   const initial = output.fallback ? {...output,delta:undefined} : output;
   let turn = await composeReply(store, config, history, text, event, initial);
@@ -479,6 +483,7 @@ export async function chat(store: Store, config: Config, text: string, output: O
     } else output.delta?.(turn.answer);
   }
   output.signal?.throwIfAborted();
+  const remembering=performance.now();
   const impact = turn.plan.intensity;
   let item: Candidate | undefined;
   if (!turn.plan.continuity && turn.plan.dialogue?.intent!=='correction' && !turn.plan.evidence && !turn.plan.dialogue?.reference && !output.offline && mayInfer(text,config.policy) && turn.plan.character?.situation!=='Tán tỉnh nhẹ') {
@@ -495,6 +500,7 @@ export async function chat(store: Store, config: Config, text: string, output: O
   const ambiguous = pet && !saved && known.some(m=>fold(m.text).startsWith(pet+' '));
   const auto = item?.auto && !ambiguous && store.automatic() ? item : undefined;
   const learned = store.save(text, turn.answer, turn.emotions, Date.now(), turn.plan, auto);
+  elapsed(output.probe,'Ghi nhớ',remembering);
   if (learned) notes.push(saved ? 'Đã củng cố ký ức.' : 'Đã tự lưu vào sổ trải nghiệm.');
   else if (item && !saved) output.propose?.({...item,auto:false});
   return [...notes, ...turn.notes].join(' ');
@@ -572,7 +578,10 @@ export async function composeReply(store: Store, config: Config, history: Messag
     output.delta?.(answer);
     return {answer,emotions,plan,notes,prompt:undefined};
   }
-  const recalled = selfContained(plan) || plan.character?.subject ? [] : await retrieve(store, config, text, at, notes, output.signal, output.seed === undefined);
+  const retrieving=performance.now();
+  const skipRecall=selfContained(plan) || plan.character?.subject;
+  const recalled = skipRecall ? [] : await retrieve(store, config, text, at, notes, output.signal, output.seed === undefined);
+  if (!skipRecall) elapsed(output.probe,'Tìm ký ức',retrieving);
   const messages = context(store, config, text, history, plan, voice, previous, recalled)(true);
   if (plan.character?.situation==='Đính chính lời đùa' || plan.character?.situation==='Góp ý cá nhân') {
     messages[0]!.content='Mây nhắn bằng tiếng Việt, xưng em gọi anh. Chỉ viết lời thoại. '+plan.instruction;
@@ -588,9 +597,21 @@ export async function composeReply(store: Store, config: Config, history: Messag
     const c=plan.continuity;
     const prior=store.visibleLatest(history)?history.at(-1)!.content:'';
     const draft=async()=> {
-      const result=await generate(config,messages,{signal:output.signal,probe:output.probe},output.seed,true,144);
+      const result=await generate(config,messages,{signal:output.signal,probe:output.probe},output.seed,!plan.ask,144);
       const answer=result.answer.replace(/^(?:Em|Mây|Mình)\s*:\s*/iu,'');
-      const reason=result.truncated?'Hết giới hạn sinh.':continuityIssue(c,answer,prior);
+      const reason=result.truncated?'Hết giới hạn sinh.':continuityIssue(c,answer,prior,plan.ask);
+      // A trailing question can be removed locally if the remaining reply stands alone.
+      if (!result.truncated && (c.mode==='listen'||c.mode==='stay') && /[?？]$/.test(answer)) {
+        const parts=[...sentences.segment(answer)];
+        const first=parts[0]?.segment.trim()??'';
+        if (reason && parts.length===2 && /[.!…]$/.test(first) && first.split(/\s+/).length>=4
+          && /\b(?:em|minh) (?:van |dang )?(?:o day|ben|nghe|lang nghe)\b/.test(fold(first))
+          && !continuityIssue(c,first,prior,false)) {
+          recordCheck(output.probe,first,'Đã bỏ câu hỏi cuối, giữ lời lắng nghe.');
+          if (plan.cognition) plan.cognition.review='Đã lọc câu';
+          return first;
+        }
+      }
       recordCheck(output.probe,answer,reason);
       return reason ? undefined : answer;
     };

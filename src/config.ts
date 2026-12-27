@@ -39,6 +39,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
     personality: readPersonality(),
     policy: readPolicy(),
     model, decisionModel,
+    retrievalTimeout: integer('RETRIEVAL_TIMEOUT_MS', env.RETRIEVAL_TIMEOUT_MS, 5000, 500, 60000),
     embeddingCpu: env.EMBEDDING_DEVICE === 'cpu',
     embeddingModel: env.EMBEDDING_MODEL ? localName(env.EMBEDDING_MODEL) : '',
     classifyMemory: env.MEMORY_EXTRACTOR === 'chat',

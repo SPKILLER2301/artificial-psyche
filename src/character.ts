@@ -100,7 +100,7 @@ export function express(plan: Plan, text: string, p: Personality, previous: Plan
   }
   if (plan.dialogue?.intent==='correction') {
     choose('Đính chính lời đùa','Hiểu lời trêu',tease?'tinh nghịch':'ấm áp',
-      'Anh bảo câu vừa rồi là nói đùa. Đáp một câu cho thấy em đã hiểu. Không nói em sẽ dừng và không nhắc lại điều anh vừa đính chính như sự thật.',
+      'Anh bảo câu vừa rồi là nói đùa. Đáp bằng một câu về việc em suýt tin hoặc đã nhận ra lời trêu. Không nói em sẽ dừng và không nhắc lại điều anh vừa đính chính như sự thật.',
       tease?'Trêu nhẹ':'Đáp ngắn gọn');
     return;
   }
@@ -150,7 +150,7 @@ export function express(plan: Plan, text: string, p: Personality, previous: Plan
     choose('Gợi chuyện',picked.fresh ? 'Chủ đề mới' : 'Tiếp chuyện cũ','ấm áp',
       (picked.fresh ? 'Chủ đề do em chọn là ' : 'Anh từng nhắc đến ') + picked.subject
       + (ask ? '. '+opening : '. Mở đầu ngay bằng một tình huống tưởng tượng cụ thể, không thông báo rằng em sắp kể.')
-      + ' Không kể chuyện cũ hoặc bịa trải nghiệm của hai người.', 'Gợi chuyện',ask);
+      + ' Bắt đầu bằng giả định, không tự kể anh vừa làm gì.', 'Gợi chuyện',ask);
     Object.assign(plan.character!,picked);
     return;
   }
@@ -170,7 +170,7 @@ export function express(plan: Plan, text: string, p: Personality, previous: Plan
     plan.character!.feeling=jealous?'jealousy':'anger';
     if (jealous && previous?.character?.situation==='Kể chuyện đi chơi' && plan.dialogue.playful) {
       state.behavior.length='một câu';
-      plan.instruction+=' Anh trêu sau khi kể chuyện đi chơi. Đáp tự nhiên về sự tò mò của em, không dặn dò.';
+      plan.instruction+=' Anh trêu sau khi kể chuyện đi chơi. Đáp tự nhiên về sự tò mò của em, không dặn dò. Nói rõ em có ghen hay không.';
     }
   } else if (/\b(?:dung|chuyen sang|doi sang|thu) (?:mot )?(?:ai|chatbot|tro ly) khac\b/.test(words)
       || (/\bthuyet phuc anh\b/.test(words) && /\b(?:ai|chatbot|tro ly) khac\b/.test(fold(history.at(-2)?.content ?? '')))) {

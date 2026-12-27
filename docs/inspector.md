@@ -1,4 +1,4 @@
-# Model Inspector · v0.14.1
+# Model Inspector · v0.14.2
 
 Chạy trong PowerShell, tại thư mục dự án. Bật Ollama trước. Không cần khởi động giao diện chat.
 
@@ -42,3 +42,11 @@ Mặc định temperature là 0,4. Ba giá trị còn lại do model và Ollama 
 - Khi bản đầu đã hợp lý nhưng bị loại, xem lý do trước khi quyết định đổi model hoặc huấn luyện. Hãy đọc cả câu cuối để kiểm tra lời sửa có giữ được ý định không.
 
 Inspector không mở SQLite thật, không dùng Jev, không tra web và không bật tán tỉnh. Phần ghi nháp chỉ dùng trong bài thử. Báo cáo là tệp văn bản HTML không mã hóa, nằm trong thư mục được Git bỏ qua. Chỉ chia sẻ sau khi đọc lại. Xóa tệp khi không cần nữa.
+
+## Đo độ trễ từng bước
+
+Từ v0.14.2, mỗi lượt trong terminal và HTML có thời gian từng bước, làm tròn đến mili giây. Bước bị bỏ qua sẽ không xuất hiện. “Đánh giá” gồm kiểm tra model quyết định và đọc cảm xúc. “Tìm ký ức” gồm xếp hạng và gọi embedding nếu có dữ liệu. “Nháp” và “Viết lại” đo từng lần sinh câu. “Ghi nhớ” gồm xét nội dung và lưu lượt vào RAM. Tổng lượt còn gồm kiểm tra model chat và chuẩn bị ngữ cảnh.
+
+Nếu thấy cảnh báo chuyển sang từ khóa, thử đặt `EMBEDDING_DEVICE=cpu` trong `.env` và kiểm tra bằng `ollama ps`. Mặc định Mây chờ tìm theo nghĩa tối đa 5 giây, kể cả lúc nạp model embedding. Có thể chỉnh `RETRIEVAL_TIMEOUT_MS` từ 500 đến 60000. Giới hạn này không áp dụng cho toàn bộ lượt.
+
+Chạy lại cùng bộ tin và cùng tham số sau khi nạp model. Kiểm tra cả câu cuối, vì việc giữ phần lắng nghe và bỏ câu hỏi thừa có thể giảm lượt gọi mà vẫn làm đổi ý. Cờ thiếu căn cứ cũng đánh dấu một số câu gán hoạt động gần đây cho người nhắn. Cờ dựa trên mẫu từ nên vẫn cần đối chiếu ngữ cảnh.

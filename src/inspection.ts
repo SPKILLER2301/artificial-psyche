@@ -1,10 +1,19 @@
 import { fold } from './voice.ts';
 import { nearCopy } from './continuity.ts';
 import type { Config } from './config.ts';
-import { unsupportedPraise } from './cognition.ts';
+import { inventedEpisode, unsupportedPraise } from './cognition.ts';
 
 export type Draft={raw:string; checked?:string; reason?:string; truncated:boolean};
-export type Probe={drafts:Draft[]; sampling:Record<string,number>};
+type Timings=Partial<Record<'Đánh giá'|'Tìm ký ức'|'Nháp'|'Viết lại'|'Ghi nhớ',number>>;
+export function elapsed(probe:Probe|undefined,key:keyof Timings,start:number) {
+  if(!probe) return;
+  const times:Timings=probe.times??={};
+  times[key]=(times[key]??0)+Math.round(performance.now()-start);
+}
+export function breakdown(times?:Timings) {
+  return Object.entries(times??{}).map(([stage,ms])=>stage+' '+ms+' ms').join(' · ');
+}
+export type Probe={times?:Timings;drafts:Draft[]; sampling:Record<string,number>};
 
 export function sampling(args:string[]) {
   const limits:Record<string,[number,number]>={temperature:[0,2],top_p:[0,1],top_k:[0,200],repeat_penalty:[0.1,3]};
@@ -26,7 +35,7 @@ export function recordCheck(probe:Probe|undefined,checked:string,reason?:string)
   if(draft) Object.assign(draft,{checked,reason});
 }
 
-export type Row={notice:string;text:string;answer:string;drafts:Draft[];review:string;ms:number;repeat:boolean;unsupported:boolean};
+export type Row={times?:Timings;notice:string;text:string;answer:string;drafts:Draft[];review:string;ms:number;repeat:boolean;unsupported:boolean};
 export function summarize(model:Config['model'],rows:Row[]) {
   const generated=rows.filter(r=>r.drafts.length);
   const ratio=(n:number,d:number)=>d?n+'/'+d+' ('+Math.round(100*n/d)+'%)':'—';
@@ -47,7 +56,7 @@ export function summarize(model:Config['model'],rows:Row[]) {
 export function openingIssue(answer:string,input:string) {
   const prompt=fold(input.split('\n')[0]!).replace(/[ ?!.,/]+$/,'');
   if (!/^(?:hello|hi|xin chao|chao(?: em| may)?|(?:hom nay )?(?:em|may) (?:hom nay )?(?:co )?vui (?:khong|ko))$/.test(prompt)) return false;
-  return /\b(?:vao nha|nha em|moi anh|uong tra|tach tra|vua (?:nhan|duoc|ke|nghe|di|gap)|anh (?:da |vua )?(?:nghe|ke)|cau chuyen|mot cau ngan|khong noi gi them|chi viet|xung em|khong hoi them)\b/.test(fold(answer));
+  return /\b(?:vao nha|nha em|moi anh|uong tra|tach tra|dang (?:ngoi |nam )?(?:doc sach|xem phim|nghe nhac)|vua (?:nhan(?! tin\b)|duoc|ke|nghe|di|gap)|anh (?:da |vua )?(?:nghe|ke)|cau chuyen|mot cau ngan|khong noi gi them|chi viet|xung em|khong hoi them)\b/.test(fold(answer));
 }
 
 export function flags(drafts:Draft[],prior:string,hobby:boolean,text:string) {
@@ -55,7 +64,7 @@ export function flags(drafts:Draft[],prior:string,hobby:boolean,text:string) {
   const repeatedSentence=prior.trim().length>=14 && first?.raw.trim().startsWith(prior.trim());
   return {
     repeat:!!(first && prior && (repeatedSentence || first.raw.trim()===prior.trim() || nearCopy(first.raw,prior))),
-    unsupported:!!first && (openingIssue(first.raw,text) || (hobby && unsupportedPraise(first.raw))),
+    unsupported:!!first && (inventedEpisode(first.raw) || openingIssue(first.raw,text) || (hobby && unsupportedPraise(first.raw))),
   };
 }
 
@@ -79,6 +88,7 @@ ${stats.map(s=>'<tr>'+Object.values(s).map(v=>'<td>'+escape(String(v))+'</td>').
 ${runs[0]!.rows.map((row,i)=>`<h2>${i+1}. ${escape(row.text)}</h2><section>${runs.map(run=>{
     const r=run.rows[i]!;
     return `<article><b>${escape(run.model)} · ${escape(run.provider)}</b><p>${r.ms} ms · ${escape(r.review)}${r.repeat?' · Lặp':''}${r.unsupported?' · Nghi thiếu căn cứ':''}</p>
+<small>${escape(breakdown(r.times))}</small>
 ${r.drafts.map((d,j)=>`<strong>${j?'Viết lại':'Nháp gốc'}${d.truncated?' · Chạm giới hạn':''}</strong><p>${escape(d.raw)}</p>
 ${d.checked!==undefined && d.checked!==d.raw?'<p>Sau xử lý · '+escape(d.checked)+'</p>':''}
 ${d.reason?'<p><small>Kiểm tra · '+escape(d.reason)+'</small></p>':''}`).join('')}

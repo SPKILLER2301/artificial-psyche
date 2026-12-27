@@ -105,11 +105,20 @@ Trước khi chọn cấu hình chuẩn cho một dòng máy, đo độ trễ v�
 - [x] Theo dõi nháp, lý do kiểm tra, bản viết lại và câu cuối trên hội thoại mẫu.
 - [x] So sánh nhiều model cục bộ, thử bốn tham số sinh và xem báo cáo HTML ngoại tuyến.
 
+## 0.14.2 · Mạch hội thoại và độ trễ
+
+- [x] Cho phép lời mời tâm sự ngắn, tránh hỏi liên tiếp và giữ phần lắng nghe khi câu hỏi cuối không phù hợp.
+- [x] Kiểm tra suy diễn về luyện tập, trải nghiệm và hoạt động vừa xảy ra.
+- [x] Giới hạn thời gian tìm theo nghĩa, đo từng bước trong Inspector.
+
 ## Các mốc dự kiến
 
-- Tiếp theo · Nghe và nói tiếng Việt khi người dùng chủ động bật.
-- 0.15 · Thử nhân vật Live2D có quyền sử dụng phù hợp.
-- 0.16 · Thử bạn đồng hành trên màn hình máy tính.
+- 0.15 · Duyệt, chỉnh sửa và kiểm tra dữ liệu hội thoại nhiều lượt.
+- 0.15.1 · Thử 500 mẫu tính cách riêng, tách biệt với các tình huống đánh giá.
+- 0.16 · Thử QLoRA và so sánh với model gốc.
+- 0.17 · Mở rộng ký ức, sở thích và trải nghiệm mô phỏng.
+- 0.18 · Nghe và nói tiếng Việt khi người dùng chủ động bật.
+- Sau đó · Thử nhân vật Live2D có quyền sử dụng phù hợp và bạn đồng hành trên màn hình máy tính.
 
 Tiếp tục đánh giá [nguồn Internet và dữ liệu huấn luyện](docs/internet.md) trước khi mở rộng.
 

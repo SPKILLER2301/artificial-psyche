@@ -1,10 +1,10 @@
 # Artificial Psyche · Mây
 
-**v0.14.1 · Trò chuyện tiếng Việt trên máy cá nhân**
+**v0.14.2 · Trò chuyện tiếng Việt trên máy cá nhân**
 
 Mây là một bạn đồng hành AI cho một người dùng. Trước khi trả lời, Mây kết hợp tin nhắn mới với cảm xúc mô phỏng còn lại từ cuộc trò chuyện và 17 đặc điểm tính cách. Từ đó, Mây chọn cách đáp, chẳng hạn chỉ lắng nghe, đùa nhẹ, hỏi thêm hoặc nêu ý kiến riêng. Bạn có thể thử cùng một câu ở nhiều trạng thái để xem điều gì thay đổi.
 
-**v0.14.1** — Chạy `npm run inspect` để [xem bản nháp, lý do sửa và so sánh model](docs/inspector.md) trong báo cáo HTML trên máy.
+**v0.14.2** — Mây có thể mời anh kể thêm khi đang lắng nghe. [Inspector](docs/inspector.md) hiển thị thời gian tìm ký ức, soạn nháp và viết lại.
 
 [Viết lại và duyệt mẫu hội thoại](docs/learning.md#dataset). Xuất JSONL cho SFT hoặc DPO ngay trên máy. Mây cũng kiểm tra lời chào bịa hoàn cảnh và hạn chế lặp lại cảm giác bạn vừa kể.
 

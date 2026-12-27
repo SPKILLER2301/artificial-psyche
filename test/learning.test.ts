@@ -224,3 +224,21 @@ test('schema 3 without samples upgrades in place and backup restores approved ed
     assert.equal(dataset(restored.db,config.policy,{action:'list'})?.rows?.[0]?.chosen,'Em đây.');
   } finally { restored.db.close(); }
 });
+
+test('bounded semantic retrieval falls back to keywords when the embedding runner stalls',async t=>{
+  const store=setup(t);
+  store.learn(extract(pet,0.8)!);
+  let aborted=false;
+  t.mock.method(globalThis,'fetch',async (url:string,init:RequestInit)=>{
+    if (url.endsWith('show')) return Response.json({details:{}});
+    return new Promise((_,reject)=>{
+      const timer=setTimeout(()=>reject(Error('missing timeout')),2000);
+      init.signal!.addEventListener('abort',()=>{clearTimeout(timer);aborted=true;reject(init.signal!.reason);},{once:true});
+    });
+  });
+  const notes:string[]=[];
+  const found=await retrieve(store,{...config,retrievalTimeout:500},'Thú cưng của anh',now,notes);
+  assert.ok(aborted);
+  assert.equal(found[0]?.text,pet);
+  assert.match(notes[0]!,/từ khóa/);
+});

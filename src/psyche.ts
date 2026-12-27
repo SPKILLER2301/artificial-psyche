@@ -83,9 +83,10 @@ export function decide(base: Plan, text: string, voice: Voice, previous: Plan | 
       const repair=thread.mode==='clarify' || thread.mode==='retract';
       Object.assign(d,{intent:thread.mode==='taste'?'other':repair?'correction':'sharing',claim:'personal',playful:false,stance:'open'});
       plan.action=repair || thread.mode==='taste'?'Trả lời trực tiếp':'Lắng nghe và chia sẻ';
-      plan.ask=false;
-      plan.impulses['Hỏi thêm']=0;
-      plan.instruction=guide(thread);
+      plan.ask=(thread.mode==='listen'||thread.mode==='stay') && !fewer && p.questionFrequency>0
+        && !/[?？]/.test(history.at(-1)?.content??'') && thread.feeling!=='mệt';
+      if (!plan.ask) plan.impulses['Hỏi thêm']=0;
+      plan.instruction=guide(thread,plan.ask);
     } else if (d.intent==='opinion' && plan.action!=='Nêu quan điểm riêng') {
       plan.action='Nêu quan điểm riêng';
       plan.ask=false;
