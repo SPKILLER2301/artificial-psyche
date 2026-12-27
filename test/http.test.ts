@@ -343,3 +343,22 @@ test('avatar assets are local JS modules, with no public access to packages or b
   assert.equal((await request(url+'/scripts/build-visi.mjs')).status,404);
   assert.equal((await request(url+'/node_modules/visi-react/dist/core/state.js')).status,404);
 });
+
+test('health checks only the local chat model and supports retry without touching chat',async t=>{
+  const {url,store}=await setup(t);
+  let calls=0;
+  t.mock.method(globalThis,'fetch',async(endpoint:string,init:RequestInit)=>{
+    assert.equal(endpoint,'http://127.0.0.1:11434/api/show');
+    assert.deepEqual(Object.keys(JSON.parse(String(init.body))),['model']);
+    if(++calls===1) throw Error('offline');
+    return show();
+  });
+  const probe=async()=> (await request(url+'/api/health')).json();
+  const offline=await probe();
+  assert.equal(offline.ok,false);
+  assert.match(offline.message,/Ollama/);
+  assert.deepEqual(await probe(),{ok:true,message:''});
+  assert.equal(calls,2);
+  assert.equal((await request(url+'/api/health',{headers:{origin:'https://other.example'}})).status,403);
+  assert.deepEqual(store.messages(),[]);
+});

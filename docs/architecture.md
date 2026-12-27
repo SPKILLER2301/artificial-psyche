@@ -141,6 +141,7 @@ Trong lượt có `plan.character`, hướng dẫn nằm trong tin hệ thống.
 
 | Phương thức | Đường dẫn | Dữ liệu |
 |---|---|---|
+| GET | `/api/health` | Kiểm tra model chat bằng `/api/show` cục bộ. Trả về `ok` và `message`. |
 | GET | `/api/state` | Model, nguồn đánh giá, lịch sử, ghi chú, cảm xúc, tính cách, `voice`, `familiarity`, kế hoạch gần nhất và thông báo |
 | POST | `/api/voice` | `voice` nhận `classic` hoặc `tsundere`. Trả về trạng thái sau khi đổi |
 | POST | `/api/chat` | `text` từ 1–1.500 ký tự, `provider` lấy từ trạng thái, tùy chọn `stream` và `turnId` riêng cho từng lượt |

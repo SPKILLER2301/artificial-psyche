@@ -84,6 +84,39 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !side.hidden && !byId('lab').open && !byId('wiki').open && !byId('preview').open && !byId('dataset').open) closeSide();
 });
 
+for (const tab of side.querySelectorAll('.tabs button')) tab.onclick = () => {
+  side.dataset.tab = tab.dataset.show;
+  for (const other of side.querySelectorAll('.tabs button')) other.setAttribute('aria-pressed', String(other === tab));
+  side.scrollTop = 0;
+  avatar.sync();
+};
+
+let checking=false;
+async function health() {
+  if (checking || document.hidden) return;
+  checking=true;
+  const retry=byId('retry');
+  retry.disabled=true;
+  let ok = false, message = 'Không liên lạc được với ứng dụng.';
+  try {
+    const response=await fetch('/api/health',{signal:AbortSignal.timeout(18000)});
+    if (response.ok) ({ok,message}=await response.json());
+  } catch { /* keep the retry control available */ }
+  checking=false;
+  retry.disabled=false;
+  const model = byId('model');
+  model.classList.toggle('off', !ok);
+  model.title = ok ? 'Model đã sẵn sàng' : message;
+  retry.hidden = ok;
+  retry.title = message;
+  retry.setAttribute('aria-label',message+' Thử lại');
+  model.setAttribute('aria-label',model.title);
+}
+byId('retry').onclick = health;
+health();
+setInterval(health, 30000);
+document.addEventListener('visibilitychange',health);
+
 function controls() {
   const locked = busy || !state;
   gameSource.disabled=locked || network.value==='off';
@@ -229,7 +262,13 @@ function render() {
   byId('library').querySelector('summary').textContent='Thư viện nguồn · '+state.references.length+'/32';
   byId('references').replaceChildren(...state.references.map(a=>referenceRow(a,true)));
   if (!state.references.length) byId('references').append(node('small','Mở nguồn dưới câu trả lời để lưu bài từ Wikipedia.'));
-  const levels = Object.entries(labels).sort(([a], [b]) => state.emotions[b] - state.emotions[a]);
+  // Keep the four core meters in place even as other emotions cross 20%.
+  const main = ['calm', 'joy', 'curiosity', 'concern'];
+  const extra = Object.keys(labels).filter(key=>!main.includes(key));
+  const shown = [...main,...extra.filter(key=>state.emotions[key]>=.2)];
+  const count = shown.length;
+  const levels = [...shown,...extra.filter(key=>!shown.includes(key))].map(key=>[key,labels[key]]);
+  byId('all-levels').hidden = count===levels.length;
   const meters = levels.map(([key, text]) => {
     const label = node('label', text);
     const meter = node('meter');
@@ -238,8 +277,8 @@ function render() {
     label.append(node('span', Math.round(meter.value * 100) + '%'), meter);
     return label;
   });
-  byId('levels').replaceChildren(...meters.slice(0, 4));
-  byId('other-levels').replaceChildren(...meters.slice(4));
+  byId('levels').replaceChildren(...meters.slice(0, count));
+  byId('other-levels').replaceChildren(...meters.slice(count));
   renderPlan(byId('behavior'), state.plan);
   byId('pin-count').textContent = 'Đã ghim ' + state.memories.length + '/8 · Dùng trong mọi lượt';
   byId('memories').replaceChildren(...state.memories.map(m=>memoryRow(m,false)));

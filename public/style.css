@@ -368,3 +368,33 @@ summary:hover { text-decoration:underline }
 #dataset-content textarea { display:block; width:100%; margin-top:5px; border:1px solid var(--line); border-radius:10px; padding:10px; background:white; resize:vertical }
 #dataset-content .sample-row { display:grid; gap:3px; text-align:left; overflow-wrap:anywhere }
 .sample-row span:last-child { color:var(--ink) }
+
+/* Tabs in the side panel */
+.tabs { display:flex; gap:4px; margin:14px 0; padding:4px; background:#e8e9e0; border-radius:12px }
+.tabs button { flex:1; font-size:13px; padding:7px 3px; border-radius:9px }
+.tabs button[aria-pressed=true] { background:var(--paper); font-weight:600 }
+#side:not([data-tab=feel]) > :is(#avatar,#levels,#all-levels,#behavior,#playground),
+#side:not([data-tab=memory]) > .notes,
+#side:not([data-tab=settings]) > :is(.voice,#method,#side-model) { display:none }
+#side > #playground { width:100%; margin-top:18px }
+
+/* Model status */
+.device.off:not(:empty)::before { background:#b23b28 }
+.device.off { color:#a23624 }
+#retry { font-size:13px; padding:0 10px; border:1px solid var(--line) }
+@media (max-width:850px) { .device.off { display:inline-block; font-size:0 } header { gap:12px } }
+
+/* Same slider track in every browser */
+.sliders input[type=range] { appearance:none; background:transparent }
+.sliders input::-webkit-slider-runnable-track { height:6px; border-radius:3px; background:#dfe2d9 }
+.sliders input::-webkit-slider-thumb { appearance:none; width:18px; height:18px; margin-top:-6px; border-radius:50%; background:var(--color,var(--teal)) }
+.sliders input::-moz-range-track { height:6px; border-radius:3px; background:#dfe2d9 }
+.sliders input::-moz-range-progress { height:6px; border-radius:3px; background:var(--color,var(--teal)) }
+.sliders input::-moz-range-thumb { width:18px; height:18px; border:0; background:var(--color,var(--teal)) }
+
+/* Comfortable touch targets */
+@media (pointer:coarse) {
+  button, select { min-height:44px }
+  summary { padding-block:11px }
+  .sliders input[type=range] { height:44px }
+}

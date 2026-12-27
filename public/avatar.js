@@ -59,7 +59,7 @@ export function createAvatar() {
   }
 
   function visible() {
-    return !unavailable && mode.value!=='off' && !document.hidden && !get('side').hidden && inView;
+    return !unavailable && mode.value!=='off' && !document.hidden && !get('side').hidden && get('side').dataset?.tab==='feel' && inView;
   }
   function release() {
     mounted?.destroy();

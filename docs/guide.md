@@ -10,10 +10,20 @@
 
 Muốn quay lại bản cũ, hãy dùng bản sao trước khi nâng cấp trong thư mục riêng. Các phiên bản trước v0.5 không đọc được schema 3. Bản sao cũ không có các tin nhắn mới sau nâng cấp.
 
+## Bảng bên
+
+Bấm nút góc phải trên cùng để mở bảng, rồi chọn một trong ba mục.
+
+- **Cảm xúc** hiển thị avatar, bốn thanh cố định (Bình yên, Niềm vui, Tò mò, Lo lắng), các cảm xúc khác từ 20% và dự định gần nhất. Cuộn xuống để mở **Thử cảm xúc**.
+- **Ký ức** chứa ghi chú, sổ trải nghiệm và nút **Duyệt mẫu hội thoại**.
+- **Cài đặt** cho phép đổi cách xưng hô, tùy chọn tán tỉnh, tra cứu trong chat, chọn nguồn game và xem thư viện nguồn.
+
+Khi trang đang hiện, ứng dụng kiểm tra model chat qua Ollama mỗi 30 giây. Nếu có nút **Thử lại**, hãy mở Ollama, kiểm tra tên model rồi bấm nút. Kiểm tra này không gửi tin nhắn, không chạy suy luận và không kiểm tra các model phụ.
+
 <a id="flirt"></a>
 ## Đùa hai nghĩa trong chế độ Anh / em
 
-Mây có hình tượng nữ 20 tuổi. Mặc định tắt tán tỉnh. Nếu đủ 18 tuổi, chọn **Mây · Anh / em** ở bảng bên rồi đánh dấu **Tôi đủ 18 tuổi và muốn Mây tán tỉnh nhẹ**. Trên điện thoại bấm biểu tượng mở bảng ở góc phải. Xác nhận chỉ có hiệu lực trong tab vừa bật. Tải lại trang, chọn lại giọng, xóa trò chuyện, bật từ tab khác hoặc khởi động lại máy chủ sẽ làm mất hiệu lực.
+Mây có hình tượng nữ 20 tuổi. Mặc định tắt tán tỉnh. Nếu đủ 18 tuổi, chọn **Cài đặt → Mây · Anh / em** ở bảng bên rồi đánh dấu **Tôi đủ 18 tuổi và muốn Mây tán tỉnh nhẹ**. Trên điện thoại bấm biểu tượng mở bảng ở góc phải. Xác nhận chỉ có hiệu lực trong tab vừa bật. Tải lại trang, chọn lại giọng, xóa trò chuyện, bật từ tab khác hoặc khởi động lại máy chủ sẽ làm mất hiệu lực.
 
 - Thử “Em thả thính anh đi :))” hoặc “Anh muốn ôm em”. Xem **Dự định lượt trước** để biết Mây chọn đùa hai nghĩa hay đáp kín đáo. Tính cách, cảm xúc, yêu cầu dừng trêu và một số dấu hiệu tuổi nhỏ có thể khiến Mây giữ giọng bạn bè.
 - Nhắn “Hôm nay anh hơi mệt, chỉ muốn ngồi yên”. Mây ưu tiên lắng nghe. Một lời mời mới phù hợp mới có thể kích hoạt lại cách đáp tinh nghịch.

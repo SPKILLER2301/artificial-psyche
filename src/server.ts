@@ -10,6 +10,7 @@ import { decay } from './emotion.ts';
 import { isVector } from './personality.ts';
 import { familiarity } from './voice.ts';
 import { chat, compare, ChatError } from './chat.ts';
+import { checkLocal } from './local.ts';
 import type { Config } from './config.ts';
 import type { Store } from './store.ts';
 
@@ -101,6 +102,14 @@ export function createApp(config: Config, store: Store) {
     let ownsLock = false;
     try {
       if (req.method === 'GET' && route === '/api/state') return state();
+      if (req.method === 'GET' && route === '/api/health') {
+        try {
+          await checkLocal(config, config.model, controller.signal);
+          return json(res, 200, { ok: true, message: '' });
+        } catch (e) {
+          return json(res, 200, { ok: false, message: e instanceof ChatError ? e.message : 'Chưa kiểm tra được model.' });
+        }
+      }
       if (req.method !== 'POST' || !['/api/dataset','/api/rate','/api/bookmark','/api/flirt','/api/wiki','/api/chat','/api/cancel','/api/compare','/api/voice','/api/remember','/api/forget','/api/clear','/api/learn','/api/automatic','/api/edit'].includes(route)) {
         return fail(404, 'Không tìm thấy.');
       }

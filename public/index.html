@@ -26,10 +26,8 @@
   </svg>
   <header>
     <div class="brand"><svg aria-hidden="true"><use href="#wave"/></svg>Artificial Psyche</div>
-    <span class="device" id="model"></span>
-    <button id="playground" aria-haspopup="dialog" aria-controls="lab" disabled>
-      <svg aria-hidden="true"><use href="#adjust"/></svg>Thử cảm xúc
-    </button>
+    <span class="device" id="model" role="status"></span>
+    <button id="retry" type="button" hidden>Thử lại</button>
     <button id="toggle" aria-controls="side" aria-expanded="true" aria-label="Bảng cảm xúc và ký ức" title="Cảm xúc và ký ức">
       <svg aria-hidden="true"><use href="#panel"/></svg>
     </button>
@@ -110,11 +108,12 @@
       </div>
     </main>
     <div id="scrim" hidden></div>
-    <aside id="side" aria-label="Cảm xúc và ký ức" hidden>
+    <aside id="side" data-tab="feel" aria-label="Cảm xúc và ký ức" hidden>
       <div class="section-title">
-        <h2><svg aria-hidden="true"><use href="#heart"/></svg>Cảm xúc của Mây</h2>
+        <h2><svg aria-hidden="true"><use href="#heart"/></svg>Mây</h2>
         <button id="close" aria-label="Đóng bảng"><svg aria-hidden="true"><use href="#x"/></svg></button>
       </div>
+      <nav class="tabs" aria-label="Mục trong bảng"><button type="button" data-show="feel" aria-pressed="true">Cảm xúc</button><button type="button" data-show="memory" aria-pressed="false">Ký ức</button><button type="button" data-show="settings" aria-pressed="false">Cài đặt</button></nav>
       <section id="avatar" aria-label="Avatar của Mây">
         <div id="avatar-stage" aria-hidden="true">
           <svg class="scene" viewBox="0 0 300 160" preserveAspectRatio="none">
@@ -153,6 +152,9 @@
         <div class="meters" id="other-levels"></div>
       </details>
       <section id="behavior" class="plan" aria-label="Phản ứng của Mây ở lượt gần nhất" hidden></section>
+      <button id="playground" aria-haspopup="dialog" aria-controls="lab" disabled>
+        <svg aria-hidden="true"><use href="#adjust"/></svg>Thử cảm xúc
+      </button>
       <section class="voice">
         <label for="voice">Cách trò chuyện</label>
         <small id="familiarity"></small>

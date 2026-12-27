@@ -48,13 +48,13 @@ Với **RTX 3050 Laptop 6 GB và RAM 24 GB**, hãy thử cấu hình mặc đị
 
 ## Chọn cách trò chuyện
 
-Mây mặc định xưng **mình** và gọi bạn là **bạn**. Để thử tính cách tsundere nhẹ, mở bảng bên phải, vào **Cách trò chuyện** và chọn **Mây · Anh / em**. Mây xưng em, gọi bạn là anh, đôi lúc hơi bướng nhưng biết quan tâm. Cách xưng hô dần thoải mái hơn khi hai bên đã quen. Bạn có thể đổi lại bất cứ lúc nào mà vẫn giữ lịch sử.
+Mây mặc định xưng **mình** và gọi bạn là **bạn**. Để thử tính cách tsundere nhẹ, mở bảng bên phải, vào **Cài đặt → Cách trò chuyện** và chọn **Mây · Anh / em**. Mây xưng em, gọi bạn là anh, đôi lúc hơi bướng nhưng biết quan tâm. Cách xưng hô dần thoải mái hơn khi hai bên đã quen. Bạn có thể đổi lại bất cứ lúc nào mà vẫn giữ lịch sử.
 
 Thử gửi “Anh vừa làm được một chuyện cực kỳ tuyệt vời”, rồi “Thôi, không kể đâu :))”. Xem **Dự định lượt trước** và kiểm tra xem Mây có biết dừng đúng lúc, kể cả khi trêu lại một câu. Khi bạn muốn yên tĩnh, thử “Hôm nay anh hơi mệt, chỉ muốn có người ngồi cạnh thôi”. [Hướng dẫn trò chuyện](docs/guide.md) giải thích cách Mây chọn lúc gợi chuyện, dừng trêu và ghi nhận mức thân thiết.
 
 ## Cảm xúc có ảnh hưởng đến lời đáp không?
 
-Mở **Thử cảm xúc**, giữ nguyên câu có sẵn, chọn **Vui** rồi bấm **So sánh**. Sau đó thử **Buồn** hoặc **Tò mò**. Cả hai câu trả lời dùng cùng model, cách xưng hô, lịch sử và ký ức. Chỉ câu thứ hai nhận thêm hướng dẫn từ kế hoạch phản hồi. Thử nghiệm chạy trên máy, không gọi Jev và không lưu vào lịch sử.
+Mở **Cảm xúc → Thử cảm xúc**, giữ nguyên câu có sẵn, chọn **Vui** rồi bấm **So sánh**. Sau đó thử **Buồn** hoặc **Tò mò**. Cả hai câu trả lời dùng cùng model, cách xưng hô, lịch sử và ký ức. Chỉ câu thứ hai nhận thêm hướng dẫn từ kế hoạch phản hồi. Thử nghiệm chạy trên máy, không gọi Jev và không lưu vào lịch sử.
 
 Xem **Dự định của Mây** để biết hệ thống đã chọn cách nào. Ví dụ, khi tò mò Mây có thể muốn hỏi thêm. Nếu bạn nói “Đừng hỏi thêm nhé”, hệ thống sẽ bỏ ý định đó. Model có thể không làm đúng hướng dẫn, nhất là khi ngữ cảnh dài hoặc model nhỏ.
 
