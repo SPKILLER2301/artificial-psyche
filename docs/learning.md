@@ -1,6 +1,7 @@
 # Chọn dữ liệu cho Mây
 
 Mây sử dụng [bộ lọc](../learning-policy.json). Khi trò chuyện, Mây kiểm tra trước khi đề xuất hoặc tự lưu ký ức mới. Khi chuẩn bị dữ liệu ngoài, lệnh `curate` tạo danh sách các dòng cần đọc lại. Quá trình kiểm duyệt không tự huấn luyện hay tự đưa mẫu vào lời nhắn.
+Chọn [Dataset Studio](studio.md) để soạn mẫu nhiều lượt độc lập với lịch sử chat.
 
 <a id="dataset"></a>
 ## Tạo mẫu từ câu trả lời của Mây

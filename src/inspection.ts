@@ -1,7 +1,7 @@
 import { fold } from './voice.ts';
 import { nearCopy } from './continuity.ts';
 import type { Config } from './config.ts';
-import { inventedEpisode, unsupportedPraise } from './cognition.ts';
+import { inventedEpisode, unsupportedHabit, unsupportedPraise } from './cognition.ts';
 
 export type Draft={raw:string; checked?:string; reason?:string; truncated:boolean};
 type Timings=Partial<Record<'Đánh giá'|'Tìm ký ức'|'Nháp'|'Viết lại'|'Ghi nhớ',number>>;
@@ -64,7 +64,7 @@ export function flags(drafts:Draft[],prior:string,hobby:boolean,text:string) {
   const repeatedSentence=prior.trim().length>=14 && first?.raw.trim().startsWith(prior.trim());
   return {
     repeat:!!(first && prior && (repeatedSentence || first.raw.trim()===prior.trim() || nearCopy(first.raw,prior))),
-    unsupported:!!first && (inventedEpisode(first.raw) || openingIssue(first.raw,text) || (hobby && unsupportedPraise(first.raw))),
+    unsupported:!!first && (inventedEpisode(first.raw) || openingIssue(first.raw,text) || (hobby && (unsupportedPraise(first.raw)||unsupportedHabit(first.raw,text)))),
   };
 }
 

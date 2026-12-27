@@ -3,7 +3,7 @@ import { backup, continuityIssue, musicTaste, nearCopy } from './continuity.ts';
 import { expressionFor } from './expression.ts';
 import { correction, replyIssue } from './reply-review.ts';
 import { explanatoryGap, groundedSummary } from './grounding.ts';
-import { needsVerification, unsupportedPraise } from './cognition.ts';
+import { needsVerification, unsupportedHabit, unsupportedPraise } from './cognition.ts';
 import { missesScene, recovery } from './banter.ts';
 import { research, sourceReply, type Evidence, type Search } from './research.ts';
 import { mayInfer, minorSignal } from './policy.ts';
@@ -342,7 +342,9 @@ async function informalReply(config: Config, messages: MessageForModel[], output
     return originalLine.startsWith('anh ') && first.replace(/^em /,'anh ')===originalLine;
   };
   const opening=messages.at(-1)!.content;
-  const diagnose = () => openingIssue(result.answer,opening) ? 'Chỉ phản ứng với tin vừa nhận, đừng dựng cảnh gặp mặt hoặc bịa kỷ niệm.'
+  const inventedHabit=(answer:string)=>hobby && unsupportedHabit(answer,opening);
+  const diagnose = () => inventedHabit(result.answer) ? 'Chỉ dựa vào sở thích vừa kể. Bỏ lịch tập, lời kể cũ hoặc hoạt động chưa được nhắc đến.'
+    : openingIssue(result.answer,opening) ? 'Chỉ phản ứng với tin vừa nhận, đừng dựng cảnh gặp mặt hoặc bịa kỷ niệm.'
     : echoesUser(result.answer) ? 'Bỏ câu lặp lại. Phản hồi bằng một ý mới về sở thích của anh.'
     : ignoresStop(result.answer) ? 'Chỉ xác nhận dừng, không nhắc lại chuyện cũ.'
     : wrongCare(result.answer) ? 'Anh mệt. Chỉ nói một câu để anh thấy có người bên cạnh. Bỏ xin lỗi và lời mời.'
@@ -394,11 +396,11 @@ async function informalReply(config: Config, messages: MessageForModel[], output
     }
   }
   // Prefer a usable sentence from the generated drafts over a canned reply.
-  if (hobby && (echoesUser(result.answer) || unsupportedPraise(result.answer) || result.answer.split(/\s+/).length>32 || [...sentences.segment(result.answer)].length>2)) {
+  if (hobby && (echoesUser(result.answer) || inventedHabit(result.answer) || unsupportedPraise(result.answer) || result.answer.split(/\s+/).length>32 || [...sentences.segment(result.answer)].length>2)) {
     const original=fold(messages.at(-1)!.content);
     const instrument=/\b(?:guitar|piano)\b/.test(original);
     const clean=[result.answer,initialDraft].flatMap(draft=>[...sentences.segment(draft)].map(x=>x.segment.trim()))
-      .filter(s=>!echoesUser(s) && !unsupportedPraise(s) && s.split(/\s+/).length>=4 && s.split(/\s+/).length<=24 && !styleIssue(s,plan,history)
+      .filter(s=>!echoesUser(s) && !inventedHabit(s) && !unsupportedPraise(s) && s.split(/\s+/).length>=4 && s.split(/\s+/).length<=24 && !styleIssue(s,plan,history)
         && (!instrument || /\b(?:guitar|piano|dan|bai|tay|nhip|hop am|dieu dem|giai dieu|nhac|day dan|bam|gam|ban nao)\b/.test(fold(s)))
         && (plan.ask ? /[?？]$/.test(s) : /[.!…]$/.test(s)));
     if (clean.length) {
@@ -600,16 +602,18 @@ export async function composeReply(store: Store, config: Config, history: Messag
       const result=await generate(config,messages,{signal:output.signal,probe:output.probe},output.seed,!plan.ask,144);
       const answer=result.answer.replace(/^(?:Em|Mây|Mình)\s*:\s*/iu,'');
       const reason=result.truncated?'Hết giới hạn sinh.':continuityIssue(c,answer,prior,plan.ask);
-      // A trailing question can be removed locally if the remaining reply stands alone.
-      if (!result.truncated && (c.mode==='listen'||c.mode==='stay') && /[?？]$/.test(answer)) {
-        const parts=[...sentences.segment(answer)];
-        const first=parts[0]?.segment.trim()??'';
-        if (reason && parts.length===2 && /[.!…]$/.test(first) && first.split(/\s+/).length>=4
-          && /\b(?:em|minh) (?:van |dang )?(?:o day|ben|nghe|lang nghe)\b/.test(fold(first))
-          && !continuityIssue(c,first,prior,false)) {
-          recordCheck(output.probe,first,'Đã bỏ câu hỏi cuối, giữ lời lắng nghe.');
+      // Either sentence can be an unnecessary question. Recheck the survivor on its own.
+      if (reason && !result.truncated && ['listen','stay','clarify'].includes(c.mode)) {
+        const parts=[...sentences.segment(answer)].map(x=>x.segment.trim());
+        const kept=parts.find(line=>/[.!…]$/.test(line) && !/[?？]/.test(line));
+        if (kept && parts.length===2 && parts.some(line=>/[?？]$/.test(line))
+          && kept.split(/\s+/).length>=4 && (c.mode==='clarify'
+            ? /^(?:y |y cua |y la |em chi hieu|minh chi hieu)/.test(fold(kept))
+            : /\b(?:em|minh) (?:van |dang )?(?:o day|ben|nghe|lang nghe)\b/.test(fold(kept)))
+          && !continuityIssue(c,kept,prior,false)) {
+          recordCheck(output.probe,kept,'Đã bỏ câu hỏi thừa, giữ phần phù hợp.');
           if (plan.cognition) plan.cognition.review='Đã lọc câu';
-          return first;
+          return kept;
         }
       }
       recordCheck(output.probe,answer,reason);
@@ -620,7 +624,7 @@ export async function composeReply(store: Store, config: Config, history: Messag
       output.signal?.throwIfAborted();
       messages[0]!.content+=' Viết lại gọn bằng lời khác, bám sát tin mới nhất, bỏ lời xã giao.';
       answer=await draft();
-      if (plan.cognition) plan.cognition.review=answer?'Đã viết lại':'Dự phòng';
+      if (plan.cognition && plan.cognition.review!=='Đã lọc câu') plan.cognition.review=answer?'Đã viết lại':'Dự phòng';
     }
     if (!answer) {
       answer=backup(c,voice,prior);

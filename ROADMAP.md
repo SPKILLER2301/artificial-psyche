@@ -111,9 +111,14 @@ Trước khi chọn cấu hình chuẩn cho một dòng máy, đo độ trễ v�
 - [x] Kiểm tra suy diễn về luyện tập, trải nghiệm và hoạt động vừa xảy ra.
 - [x] Giới hạn thời gian tìm theo nghĩa, đo từng bước trong Inspector.
 
+## 0.15 · Dataset Studio
+
+- [x] Biên tập và duyệt mẫu nhiều lượt trong thư viện riêng.
+- [x] Kiểm tra chính sách, lọc trùng và tách tập huấn luyện với kiểm thử.
+- [x] Nhập và xuất JSONL SFT, DPO trên máy.
+
 ## Các mốc dự kiến
 
-- 0.15 · Duyệt, chỉnh sửa và kiểm tra dữ liệu hội thoại nhiều lượt.
 - 0.15.1 · Thử 500 mẫu tính cách riêng, tách biệt với các tình huống đánh giá.
 - 0.16 · Thử QLoRA và so sánh với model gốc.
 - 0.17 · Mở rộng ký ức, sở thích và trải nghiệm mô phỏng.

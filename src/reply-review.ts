@@ -45,7 +45,7 @@ export function replyIssue(answer:string,plan:Plan,voice:Voice): Retry|undefined
     && /^(?:vang|da|u|um|em)[, ]+(?:em )?(?:da )?hieu roi(?: anh)?[!. ]*$/.test(s)) {
     return {instruction:'Đáp lại lời trêu bằng một câu vui về việc suýt tin anh.',backup:'Xì, suýt nữa thì em tin thật.'};
   }
-  if (focus==='Đính chính lời đùa' && (jokingCorrection(answer) || fold(plan.instruction).startsWith(s)
+  if (focus==='Đính chính lời đùa' && (s.split(' ').length>22 || jokingCorrection(answer) || fold(plan.instruction).startsWith(s)
     || /\b(?:dung|ngung|nghiem tuc|xin loi|se khong|chuc anh|co ay|co gai do|em van nho ro khi|em nho lan truoc)\b/.test(s)
     || !/\b(?:dua|gion|treu|choc|mac lua|tin that|biet ngay|tuong that|hieu roi|ra the|het hon|ghe that)\b/.test(s))) {
     return {instruction:'Anh vừa nói mình đùa. Đáp lại lời đùa, đừng xác nhận dừng.',
@@ -60,7 +60,7 @@ export function replyIssue(answer:string,plan:Plan,voice:Voice): Retry|undefined
   }
   if (focus==='Hỏi về cảm xúc' && plan.character?.feeling==='jealousy'
     && (!/\bghen\b/.test(s) && !/^khong[, ]+(?:anh a|dau|co dau)[.!… ]*$/.test(s) || s.split(' ').length>28 || /\banh (?:khong |chang |dau co |dang |co |lai |hoi |rat )*ghen\b/.test(s)
-      || /\b(?:chuc anh|khong nhac lai cau hoi|noi ve chinh em|anh luon hanh phuc|dung gap|cam anh|chi duoc|chi yeu|phai chon|khong duoc gap|khong duoc di)\b/.test(s))) {
+      || /\b(?:loi hua|that hua|chuc anh|khong nhac lai cau hoi|noi ve chinh em|anh luon hanh phuc|dung gap|cam anh|chi duoc|chi yeu|phai chon|khong duoc gap|khong duoc di)\b/.test(s))) {
     return {instruction:'Trả lời đúng câu hỏi về ghen trong một câu. Đừng chúc xã giao, trách móc hoặc kiểm soát anh.',
       backup:plan.character?.expression==='Ghen đùa có chừng mực'?'Ghen một tí thôi, anh đừng vội đắc ý.':'Em không ghen đâu.'};
   }

@@ -60,6 +60,7 @@ export class Store {
         id INTEGER PRIMARY KEY REFERENCES experiences(id) ON DELETE CASCADE,
         model TEXT NOT NULL, embedding TEXT NOT NULL
       ) STRICT;
+      CREATE TABLE IF NOT EXISTS studio (id TEXT PRIMARY KEY, payload TEXT NOT NULL) STRICT;
       CREATE TABLE IF NOT EXISTS samples (
         turn_id INTEGER PRIMARY KEY REFERENCES turns(id) ON DELETE CASCADE,
         revision TEXT NOT NULL, prompt TEXT NOT NULL, chosen TEXT NOT NULL,

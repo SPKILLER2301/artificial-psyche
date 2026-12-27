@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dataset Studio · Mây</title>
+<link rel="stylesheet" href="/studio.css"><script type="module" src="/studio.js"></script>
+</head>
+<body>
+<header><a href="/">← Trò chuyện với Mây</a><span>● &nbsp; Lưu trên máy</span></header>
+<main>
+<div class="bar"><div><small>ARTIFICIAL PSYCHE &nbsp; / &nbsp; 0.15</small><h1>Dataset Studio</h1></div>
+<div class="tools"><button id="import">Nhập JSONL</button><button id="export">Xuất dữ liệu</button><button class="primary" id="new">＋ Tạo mẫu</button></div></div>
+<p class="summary" id="summary"></p>
+<div class="layout">
+<aside><h2>Thư viện</h2>
+<input type="search" id="query" placeholder="Tìm lời thoại hoặc nhãn…" aria-label="Tìm mẫu">
+<select id="filter" aria-label="Lọc thư viện"><option value="">Tất cả mẫu</option><option value="draft">Bản nháp</option><option value="ready">Đã duyệt</option><option value="train">Huấn luyện</option><option value="test">Kiểm thử</option></select>
+<div id="library"></div>
+</aside>
+<form id="editor">
+<div class="bar"><h2 id="title">Mẫu mới</h2><button type="button" id="delete" hidden>Xóa mẫu</button></div>
+<p id="issue"></p>
+<div id="pairs"></div>
+<button type="button" id="add">＋ Thêm lượt</button>
+<label id="negative">Câu cuối cần tránh · tùy chọn cho DPO<textarea id="rejected" rows="2" maxlength="1500" placeholder="Một cách trả lời kém phù hợp cho tin cuối"></textarea></label>
+<h3>Phân loại</h3>
+<div class="fields">
+<label>Cảm xúc<input id="emotion" list="emotions" maxlength="60" required></label>
+<datalist id="emotions"><option>Bình thản</option><option>Vui</option><option>Lo lắng</option><option>Tò mò</option><option>Ngại ngùng</option></datalist>
+<label>Phong cách<input id="style" list="styles" maxlength="60" required></label>
+<datalist id="styles"><option>Tự nhiên</option><option>Tsundere</option><option>Lắng nghe</option><option>Trêu nhẹ</option><option>Thẳng thắn</option></datalist>
+<label>Thân thiết<input id="bond" list="bonds" maxlength="60" required></label>
+<datalist id="bonds"><option>Mới quen</option><option>Đã quen</option><option>Thân thiết</option></datalist>
+</div>
+<div id="metadata"></div>
+<p class="note">Lưu nháp sẽ bỏ trạng thái đã duyệt. Xóa lịch sử chat vẫn giữ mẫu trong Studio.</p>
+<div class="tools"><button value="save">Lưu nháp</button><button class="primary" value="approve">Duyệt mẫu</button></div>
+</form></div>
+</main>
+<dialog id="transfer"><form id="transferForm">
+<div class="bar"><h2 id="transferTitle"></h2><button type="button" id="close">Đóng</button></div>
+<section id="incoming">
+<p>Mỗi dòng là một mẫu SFT hoặc DPO. Tối đa 1 MB và 1.000 dòng. Mẫu mới được lưu dưới dạng nháp.</p>
+<label>Tệp JSONL<input type="file" id="file" accept=".jsonl,.ndjson,.txt"></label>
+<div id="importMeta"></div>
+</section>
+<section id="outgoing">
+<label>Chọn tập<select id="target"><option value="train">Huấn luyện</option><option value="test">Kiểm thử</option></select></label>
+<label>Định dạng<select id="format"><option value="sft">SFT · Hội thoại</option><option value="dpo">DPO · So sánh câu cuối</option></select></label>
+<p id="count"></p><p>Chỉ xuất mẫu đã duyệt và còn hợp lệ. Tệp chứa lời thoại chưa mã hóa. Hãy giữ riêng tư.</p>
+</section>
+<p role="alert" id="error"></p>
+<button class="primary" id="transferAction"></button></form></dialog>
+<p id="status" role="status" hidden></p>
+<template id="meta">
+<div class="fields">
+<label>Tập dữ liệu<select name="split"><option value="train">Huấn luyện</option><option value="test">Kiểm thử</option></select></label>
+<label>Nguồn<input name="source" maxlength="300" required></label>
+<label>Quyền sử dụng<input name="license" maxlength="120" required></label>
+<label>Hài đen<select name="dark"><option value="0">Không</option><option value="1">Mức 1</option><option value="2">Mức 2</option></select></label>
+</div>
+<label class="check"><input type="checkbox" name="adults">Nội dung người lớn · Tất cả đều từ 18 tuổi và đồng thuận</label>
+</template>
+</body></html>

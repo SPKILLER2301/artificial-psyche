@@ -1,10 +1,10 @@
 # Artificial Psyche · Mây
 
-**v0.14.2 · Trò chuyện tiếng Việt trên máy cá nhân**
+**v0.15.0 · Trò chuyện tiếng Việt trên máy cá nhân**
 
 Mây là một bạn đồng hành AI cho một người dùng. Trước khi trả lời, Mây kết hợp tin nhắn mới với cảm xúc mô phỏng còn lại từ cuộc trò chuyện và 17 đặc điểm tính cách. Từ đó, Mây chọn cách đáp, chẳng hạn chỉ lắng nghe, đùa nhẹ, hỏi thêm hoặc nêu ý kiến riêng. Bạn có thể thử cùng một câu ở nhiều trạng thái để xem điều gì thay đổi.
 
-**v0.14.2** — Mây có thể mời anh kể thêm khi đang lắng nghe. [Inspector](docs/inspector.md) hiển thị thời gian tìm ký ức, soạn nháp và viết lại.
+**v0.15.0** — [Dataset Studio](docs/studio.md) cho phép tạo, nhập, duyệt và xuất hội thoại nhiều lượt. Sau khi chạy ứng dụng, mở [Studio](http://127.0.0.1:3210/studio) để dùng thử.
 
 [Viết lại và duyệt mẫu hội thoại](docs/learning.md#dataset). Xuất JSONL cho SFT hoặc DPO ngay trên máy. Mây cũng kiểm tra lời chào bịa hoàn cảnh và hạn chế lặp lại cảm giác bạn vừa kể.
 
@@ -28,7 +28,7 @@ Mây là một bạn đồng hành AI cho một người dùng. Trước khi tr�
 
 **Tâm trạng và hành vi** — Mây giữ tâm trạng qua nhiều lượt, cân nhắc mức thân thiết và chọn giọng điệu, độ dài cùng việc có nên hỏi tiếp. Mở **Tâm trạng và động cơ mô phỏng** để xem quyết định ở lượt vừa rồi. Các chỉ số là mô phỏng bằng quy tắc, trò chuyện không tự huấn luyện model.
 
-**Đang dùng bản cũ?** Dừng ứng dụng và [sao lưu trước khi nâng cấp](docs/guide.md). Mây giữ lịch sử và ghi chú cũ. Từ v0.5–v0.13 lên v0.14 giữ nguyên lược đồ 3. Muốn quay lại v0.4 cần bản sao trước khi nâng cấp.
+**Đang dùng bản cũ?** Dừng ứng dụng và [sao lưu trước khi nâng cấp](docs/guide.md). Mây giữ lịch sử và ghi chú cũ. Từ v0.5–v0.14 lên v0.15 giữ nguyên lược đồ 3. Muốn quay lại v0.4 cần bản sao trước khi nâng cấp.
 
 [Hướng dẫn cài đặt](docs/setup.md) · [Chọn model](docs/models.md) · [Sử dụng và sao lưu](docs/guide.md) · [Kiến trúc](docs/architecture.md) · [Lộ trình](ROADMAP.md)
 

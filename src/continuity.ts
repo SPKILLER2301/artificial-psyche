@@ -64,7 +64,7 @@ export function continuityIssue(c:Continuity,answer:string,prior:string,allowQue
     if (!allowQuestion || !invitation || /[?？].*[?？]/s.test(answer)) return 'Hỏi thêm khi đang lắng nghe.';
   }
   if (nearCopy(answer,prior) || s===plain(prior)) return 'Lặp câu trả lời trước.';
-  if (/\b(?:lang nghe cho vui|nghe cho vui|chao anh|chao ban)\b/.test(s)) return 'Lời chào hoặc đùa lệch mạch.';
+  if (/\b(?:khien em lo lang|em co the noi cho em|nghe cho vui|chao anh|chao ban)\b/.test(s)) return 'Lời chào hoặc đùa lệch mạch.';
   if (preference.test(s) || /\b(?:anh|ban) (?:da |tung |vua )?(?:bao|ke|noi) (?:la |rang )?(?:anh |ban )?(?:rat )?thich\b/.test(s)) return 'Gán sở thích khi thiếu căn cứ.';
   if (c.mode==='retract') return /\b(?:nham|xin loi|sai|doan|suy dien|voi vang|lap|lac de|qua loi|rut lai|khong chac)\b/.test(s)?undefined:'Chưa nhận khả năng hiểu sai.';
   if (/\b(?:ho tro|san sang giup|bat ke dieu gi|chi viet loi thoai|nguoi nhan)\b/.test(s)) return 'Lời hỗ trợ chung chung hoặc nhắc chỉ dẫn.';

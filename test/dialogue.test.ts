@@ -464,3 +464,23 @@ test('a request for fewer questions also applies to an otherwise gentle invitati
   assert.equal(store.latestPlan()?.ask,false);
   assert.doesNotMatch(store.messages().at(-1)!.content,/[?？]/);
 });
+
+test('keep the useful sentence on either side of a question and reject a role swap',async t=>{
+  const {store,requests}=setup(t,
+    'Em nghe anh nói vậy rồi à? Em ở đây và sẵn lòng lắng nghe điều đang khiến em lo lắng nhé.',
+    'Em đang nghe anh đây.',
+    'Anh thấy buồn rồi à? Em ở đây nghe anh kể nếu còn muốn nói gì.',
+    'Em chỉ hiểu là anh đang buồn chứ chưa rõ tại sao. Em có thể nói cho em biết không?');
+  for(const text of ['Anh hơi buồn','Chán quá','Là sao?']) await chat(store,rules,text);
+  assert.equal(requests.length,4);
+  assert.deepEqual(store.messages().filter(m=>m.role==='assistant').map(m=>m.content),[
+    'Em đang nghe anh đây.','Em ở đây nghe anh kể nếu còn muốn nói gì.',
+    'Em chỉ hiểu là anh đang buồn chứ chưa rõ tại sao.']);
+});
+
+test('new hobbies do not imply earlier disclosures, singing or daily practice',async t=>{
+  const {store}=setup(t,'Mây nhớ anh từng nói mình đang học, giờ hiểu rồi ư ạ.',
+    'Em chỉ biết anh yêu thích việc tự mình luyện tập hát và đệm nhạc trên guitar mỗi ngày.');
+  await chat(store,rules,'Anh thích tự tập đàn guitar.');
+  assert.doesNotMatch(store.messages().at(-1)!.content,/từng nói|mỗi ngày|tập hát/);
+});

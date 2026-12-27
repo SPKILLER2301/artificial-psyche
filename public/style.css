@@ -398,3 +398,4 @@ summary:hover { text-decoration:underline }
   summary { padding-block:11px }
   .sliders input[type=range] { height:44px }
 }
+.studio-link {display:block;color:var(--teal);font-weight:600;padding:6px 0 14px;text-underline-offset:4px}

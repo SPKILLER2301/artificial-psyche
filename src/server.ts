@@ -1,3 +1,4 @@
+import { studio } from './studio.ts';
 import { dataset } from './dataset.ts';
 import { gameSources, planSearch, maySearchAutomatically, publicQuery } from './research.ts';
 import { lookup, validQuery, networkFailure } from './wiki.ts';
@@ -15,6 +16,9 @@ import type { Config } from './config.ts';
 import type { Store } from './store.ts';
 
 const files: [string, [string, string]][] = [
+  ['/studio', ['studio.html','text/html']],
+  ['/studio.js', ['studio.js','text/javascript']],
+  ['/studio.css', ['studio.css','text/css']],
   ['/', ['index.html', 'text/html']],
   ['/avatar.js', ['avatar.js', 'text/javascript']],
   ['/visi.js', ['visi.js', 'text/javascript']],
@@ -28,13 +32,13 @@ function json(res: ServerResponse, code: number, data: object) {
   res.end(JSON.stringify(data));
 }
 
-async function body(req: IncomingMessage): Promise<Record<string, unknown> | undefined> {
+async function body(req: IncomingMessage, limit=12000): Promise<Record<string, unknown> | undefined> {
   if (req.headers['content-type']?.split(';')[0]?.trim() !== 'application/json') return;
   let raw = '';
   req.setEncoding('utf8');
   for await (const chunk of req) {
     raw += chunk;
-    if (raw.length > 12000) return;
+    if (raw.length > limit) return;
   }
   try {
     const obj = JSON.parse(raw);
@@ -110,10 +114,10 @@ export function createApp(config: Config, store: Store) {
           return json(res, 200, { ok: false, message: e instanceof ChatError ? e.message : 'Chưa kiểm tra được model.' });
         }
       }
-      if (req.method !== 'POST' || !['/api/dataset','/api/rate','/api/bookmark','/api/flirt','/api/wiki','/api/chat','/api/cancel','/api/compare','/api/voice','/api/remember','/api/forget','/api/clear','/api/learn','/api/automatic','/api/edit'].includes(route)) {
+      if (req.method !== 'POST' || !['/api/studio','/api/dataset','/api/rate','/api/bookmark','/api/flirt','/api/wiki','/api/chat','/api/cancel','/api/compare','/api/voice','/api/remember','/api/forget','/api/clear','/api/learn','/api/automatic','/api/edit'].includes(route)) {
         return fail(404, 'Không tìm thấy.');
       }
-      const data = await body(req);
+      const data = await body(req,route==='/api/studio'?2100000:12000);
       if (!data) return fail(400, 'Cần dữ liệu JSON hợp lệ.');
       // Cancellation is the only operation that can interrupt a busy server.
       // A late click or a different tab cannot cancel the following turn.
@@ -127,6 +131,12 @@ export function createApp(config: Config, store: Store) {
       const text = typeof data.text === 'string' ? data.text.trim() : '';
       const flirt = !!consent && data.consent===consent && store.voice()==='tsundere';
       switch (route) {
+        case '/api/studio': {
+          const result=studio(store.db,config.policy,data);
+          if(!result) return fail(400,'Thao tác không hợp lệ.');
+          if(result.error) return fail(400,result.error);
+          return json(res,200,result);
+        }
         case '/api/dataset': {
           const result=dataset(store.db,config.policy,data);
           if(!result) return fail(409,'Dữ liệu đã thay đổi hoặc không hợp lệ. Mở lại danh sách mẫu.');

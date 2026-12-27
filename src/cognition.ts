@@ -74,6 +74,15 @@ export function inventedEpisode(answer:string) {
   return /\banh (?:vua|moi|da tung|hom qua|moi day) (?:moi )?(?:xem|doc|nghe|gap|mua|di|choi|tap|gui|dang)\b/.test(fold(answer).replace(/\b(?:neu|gia su|tuong tuong|gia nhu) anh\b/g,''));
 }
 
+export function unsupportedHabit(answer:string,input:string) {
+  const s=fold(answer),given=fold(input);
+  if (/\b(?:em|may) (?:van )?nho anh (?:da |tung )?(?:ke|noi|bao)\b/.test(s)) return true;
+  const frequency=/\b(?:moi ngay|hang ngay|moi toi|moi sang|hang tuan)\b/;
+  return !/[?？]/.test(answer) && !/\b(?:neu|gia su)\b/.test(s)
+    && ((frequency.test(s) && !frequency.test(given))
+      || (/\b(?:luyen tap|tap|vua) hat\b/.test(s) && !/\bhat\b/.test(given)));
+}
+
 export function unsupportedPraise(answer:string) {
   const s=fold(answer);
   return /\b(?:nghe thay (?:giai dieu|tieng dan)|em (?:da |vua )?nghe duoc tieng|em biet anh (?:hay|thuong|luon)|van con dang (?:tim|tap|hoc))\b/.test(s)
