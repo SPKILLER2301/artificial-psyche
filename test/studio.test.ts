@@ -100,3 +100,33 @@ test('Lab previews drafts but exports only approved rows with matching snapshots
   policy.priorities.daily_conversation=0;
   assert.ok(call(input).error);
 });
+
+test('Vietnamese accented homographs do not suppress real restricted topics',t=>{
+  const {call}=setup(t);
+  for(const rejected of ['Anh đang phải đi rồi.', 'Em thử tưởng tượng.', 'Anh đăng ký thi.', 'Nghĩ kỹ thì được.',
+    'Chấm 1 tới 10.', 'Chiều thứ tư từ hai đến bốn giờ.']) {
+    const r=call({...approval,rejected});
+    assert.ok(!r.error||r.error.includes('Trùng'),rejected);
+  }
+  for(const rejected of ['Đảng phái','Thủ tướng','Kỳ thị','tự tử','hài đen','Anh 12 tuổi','Chấm tới 10 tuổi','thu tuong']) {
+    const r=call({...approval,rejected});
+    assert.ok(r.error&&!r.error.includes('Trùng'),rejected);
+  }
+});
+
+test('partial imports quarantine bad lines and batch approval verifies every revision',t=>{
+  const {call,list,output}=setup(t);
+  const jsonl=[JSON.stringify(row),'{',JSON.stringify({...row,rejected:'abc@example.com'}),
+    JSON.stringify({...row,messages:messages.slice(2)})].join('\n');
+  const result=call({action:'import',partial:true,source:'test',license:'test',jsonl});
+  assert.equal(result.added,2);
+  assert.deepEqual(result.failures!.map(r=>r.line),[2,3]);
+  const selected=list().map(({id,revision})=>({id,revision}));
+  assert.ok(call({action:'batch',selected}).error);
+  const batch={action:'batch',selected,confirmed:true};
+  assert.ok(call({...batch,selected:[selected[0],{...selected[1],revision:'stale'}]}).error);
+  assert.equal(output().length,0);
+  assert.equal(call(batch).approved,2);
+  assert.equal(output().length,2);
+  assert.ok(call(batch).error);
+});

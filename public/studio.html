@@ -8,14 +8,28 @@
 <body>
 <header><a href="/">← Trò chuyện với Mây</a><span>● &nbsp; Lưu trên máy</span></header>
 <main>
-<div class="bar"><div><small>ARTIFICIAL PSYCHE &nbsp; / &nbsp; 0.16</small><h1>Dataset Studio</h1></div>
-<div class="tools"><button id="lab">Training Lab</button><button id="import">Nhập JSONL</button><button id="export">Xuất dữ liệu</button><button class="primary" id="new">＋ Tạo mẫu</button></div></div>
+<div class="bar"><div><small>ARTIFICIAL PSYCHE &nbsp; / &nbsp; 0.17</small><h1>Dataset Studio</h1></div>
+<div class="tools"><button id="lab">Training Lab</button><button id="import">Nhập ZIP / JSONL</button><button id="export">Xuất dữ liệu</button><button class="primary" id="new">＋ Tạo mẫu</button></div></div>
 <p class="summary" id="summary"></p>
+<details id="importResult" hidden><summary id="reportTitle"></summary><div id="errors"></div></details>
 <section id="training" hidden>
 <div class="bar"><h2>Training Lab</h2><button id="hideLab">Đóng</button></div>
 <p id="metrics"></p>
 <details><summary id="flags"></summary><div id="inspectRows"></div></details>
 <details><summary>Từ và cụm từ lệch nhiều nhất giữa hai phương án DPO</summary><div id="bias"></div></details>
+<section id="trainer">
+<small>WSL2 · UNSLOTH · SFT</small>
+<h2>Mây Local Trainer</h2>
+<p>Qwen3.5-4B · Q4_K_M · 512 token · LoRA 8 · Một epoch</p>
+<div class="tools">
+<button id="pilot" class="primary" disabled>Thử tối đa 50 mẫu</button>
+<button id="full" disabled>Chạy toàn tập train</button>
+<button id="pause" hidden>Tạm dừng sau bước này</button>
+</div>
+<p id="jobNote" role="status"></p>
+<div id="jobs"></div>
+<details><summary>Nhật ký phiên gần nhất</summary><pre id="runLog"></pre></details>
+</section>
 <h3>Xuất mẫu đã duyệt</h3>
 <p class="note">Chia theo nhóm hội thoại, mục tiêu 90% / 5% / 5%. Mẫu kiểm thử đã chọn vẫn ở tập kiểm thử. Tải các tệp cùng lần phân tích và giữ riêng tư.</p>
 <div class="fields" id="splits"></div>
@@ -25,7 +39,7 @@
 <aside><h2>Thư viện</h2>
 <input type="search" id="query" placeholder="Tìm lời thoại hoặc nhãn…" aria-label="Tìm mẫu">
 <select id="filter" aria-label="Lọc thư viện"><option value="">Tất cả mẫu</option><option value="draft">Bản nháp</option><option value="ready">Đã duyệt</option><option value="train">Huấn luyện</option><option value="test">Kiểm thử</option></select>
-<div id="library"></div>
+<button id="review">Duyệt theo lô</button><div id="library"></div>
 </aside>
 <form id="editor">
 <div class="bar"><h2 id="title">Mẫu mới</h2><button type="button" id="delete" hidden>Xóa mẫu</button></div>
@@ -47,12 +61,16 @@
 <div class="tools"><button value="save">Lưu nháp</button><button class="primary" value="approve">Duyệt mẫu</button></div>
 </form></div>
 </main>
+<dialog id="batch"><div class="bar"><h2>Duyệt bản nháp</h2><button id="dismiss">Đóng</button></div>
+<p>Đọc từng hội thoại và chọn những mẫu đủ điều kiện. Hiển thị tối đa 25 mẫu theo bộ lọc hiện tại.</p>
+<div id="candidates"></div>
+<div class="tools"><button id="prev">Trước</button><button id="next">Sau</button><button class="primary" id="accept">Duyệt đã chọn</button></div></dialog>
 <dialog id="transfer"><form id="transferForm">
 <div class="bar"><h2 id="transferTitle"></h2><button type="button" id="close">Đóng</button></div>
 <section id="incoming">
-<p>Mỗi dòng là một mẫu SFT hoặc DPO. Tối đa 1 MB và 1.000 dòng. Mẫu mới được lưu dưới dạng nháp.</p>
-<label>Tệp JSONL cùng nguồn và mức nội dung · chọn được nhiều tệp<input type="file" multiple id="file" accept=".jsonl,.ndjson,.txt"></label>
-<div id="importMeta"></div>
+<p>Chọn một ZIP (3 MB, 5.000 mẫu) hoặc các JSONL (1 MB, 1.000 mẫu). Chỉ lưu bản nháp hợp lệ. Báo cáo riêng từng dòng lỗi.</p>
+<label>ZIP hoặc JSONL cùng nguồn<input type="file" multiple id="file" accept=".zip,.jsonl,.ndjson,.txt"></label>
+<p>Trong ZIP, xác nhận 18+ chỉ áp dụng cho nhóm romantic_adults và humor_dark_humor. Mức hài đen chỉ áp dụng cho humor_dark_humor. Thiếu xác nhận thì các nhóm tương ứng được bỏ qua.</p><div id="importMeta"></div>
 </section>
 <section id="outgoing">
 <label>Chọn tập<select id="target"><option value="train">Huấn luyện</option><option value="test">Kiểm thử</option></select></label>

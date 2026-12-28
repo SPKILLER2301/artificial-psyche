@@ -48,3 +48,15 @@ dialog::backdrop{background:#12393460}
 #bias,#inspectRows{max-height:230px;overflow:auto;overflow-wrap:anywhere}
 #inspectRows button{margin:4px}
 #inspectRows p{border-top:1px solid var(--line);padding-top:8px}
+#trainer,#importResult{background:#f7f7f1;border:1px solid var(--line);padding:18px;border-radius:14px;margin:16px 0;overflow-wrap:anywhere}
+#trainer .tools{background:none;padding:8px 0}
+#trainer progress{width:100%;accent-color:var(--teal)}
+#jobs,#errors,#runLog{max-height:310px;overflow:auto}
+#runLog{white-space:pre-wrap}
+#batch{width:min(750px,96%)}
+#candidates{overflow:auto;max-height:58vh;overflow-wrap:anywhere}
+article{background:white;padding:15px;margin:12px 0;border:1px solid var(--line);border-radius:12px}
+article p{margin:6px 0;white-space:pre-wrap}
+article .negative{color:#983b27}
+#review{margin:10px 0}
+#batch .tools{margin-top:12px}

@@ -1,9 +1,11 @@
-# Training Lab · Mây 0.16
+# Training Lab · Mây 0.17
+
+Để huấn luyện với GGUF trên WSL2, xem [Mây Local Trainer](local-trainer.md). Notebook bên dưới là quy trình riêng dùng trọng số Hugging Face.
 
 ## Từ JSONL tới ba tập
 
 1. Chạy `npm.cmd start` với Node 24.12+ rồi mở [Dataset Studio](http://127.0.0.1:3210/studio). Không cần chạy Ollama để duyệt mẫu.
-2. Giải nén V3, V4 hoặc V5 ở nơi riêng. Chọn **Nhập JSONL**. Chọn nhiều tệp cùng nguồn, quyền sử dụng, mức hài đen và điều kiện đồng thuận trong mỗi lần nhập (tổng tối đa 1 MB và 1.000 dòng). Nhập nhóm khác riêng. Dòng báo lỗi tính từ đầu phần ghép. Nếu lỗi, cả lần nhập được hoàn tác. Kiểm tra điều khoản của dịch vụ đã tạo dữ liệu trước khi xác nhận quyền.
+2. Chọn **Nhập ZIP / JSONL** rồi nhập từng ZIP V3, V4, V5 hoặc nhiều JSONL cùng nguồn. Dòng lỗi xuất hiện riêng. Xem [giới hạn và cách xác nhận](local-trainer.md).
 3. Để **Huấn luyện** cho phần có thể chia tự động. Chọn **Kiểm thử** cho mẫu cần giữ riêng vĩnh viễn. Nhấn **Training Lab**. Phần trên thống kê cả bản nháp hợp lệ. Phần dưới chỉ tính mẫu đã duyệt còn hợp lệ. Chưa duyệt thì nút tải hiện 0.
 4. Mở cảnh báo để đọc từng mẫu. Kiểm tra vai nói, ký ức, ý định, ranh giới và thông tin riêng tư. Với DPO, giải thích được lỗi của câu bị loại trước khi duyệt. Nếu cả hai đều đúng, có thể xóa phương án cần tránh để chỉ dùng SFT. Duyệt từng mẫu trong Studio. Lưu nháp sẽ hủy duyệt.
 5. Phân tích lại rồi tải ba tệp **SFT** vào cùng thư mục trống. Giữ tên may-sft-train.jsonl, may-sft-validation.jsonl, may-sft-test.jsonl. Dùng nút trong Training Lab cho cả ba. Nút xuất cũ của Studio chỉ dùng hai tập thủ công, có thể trộn lại phần đã giữ riêng. Không ghép hai kiểu xuất.

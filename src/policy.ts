@@ -42,7 +42,10 @@ function topics(s: string) {
 }
 
 function policyText(text: string) {
-  return fold(text.normalize('NFC').replace(/hơn|ốm|kỳ thi|từ từ/giu,'khac'));
+  // Disambiguate Vietnamese homographs before folding accents for unaccented chat.
+  return fold(text.normalize('NFC').replace(/hơn|ốm|kỳ thi|từ từ/giu,'khac')
+    .replace(/(?<![\p{L}\p{N}])(?:đang phải|thử tưởng|ký thi|kỹ thì|hai đến|thứ tư(?= từ))(?![\p{L}\p{N}])/giu,'khac')
+    .replace(/(?<!\p{L})tới (?=1[0-7]\b)/giu,'đến '));
 }
 
 function sensitive(s: string) {

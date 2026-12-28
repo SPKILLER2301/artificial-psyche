@@ -1,3 +1,4 @@
+import {readArchive} from './archive.ts';
 import {training} from './training.ts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
@@ -96,6 +97,26 @@ export function studio(db:DatabaseSync,policy:Policy,data:Input) {
     return {lines:list().filter(r=>r.approved && r.split===data.split && (!dpo||r.rejected) && !problem(r,policy))
       .map(r=>serialize(r,dpo))};
   }
+  if(data.action==='batch') {
+    if(data.confirmed!==true||!Array.isArray(data.selected)||!data.selected.length||data.selected.length>25)
+      return {error:'Chọn từ 1 đến 25 mẫu và xác nhận quyền sử dụng.'};
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const rows=new Map(list().map(r=>[r.id,r]));
+      const update=db.prepare('UPDATE studio SET payload=? WHERE id=?');
+      for(const item of data.selected) {
+        const r=rows.get(item?.id);
+        if(!r||r.approved||r.revision!==item.revision||problem(r,policy)) {
+          db.exec('ROLLBACK');
+          return {error:'Có mẫu đã đổi hoặc không còn hợp lệ. Hãy tải lại.'};
+        }
+        rows.delete(r.id);
+        update.run(JSON.stringify({...r,approved:true,revision:randomUUID()}),r.id);
+      }
+      db.exec('COMMIT');
+      return {approved:data.selected.length};
+    } catch(e) { db.exec('ROLLBACK'); throw e; }
+  }
   if(!['save','approve','delete','import'].includes(String(data.action))) return;
   db.exec('BEGIN IMMEDIATE');
   try {
@@ -105,6 +126,7 @@ export function studio(db:DatabaseSync,policy:Policy,data:Input) {
     if(!importing && (data.id!=null || data.action==='delete') && (!old || old.revision!==data.revision))
       throw new Invalid('Mẫu đã thay đổi. Tải lại trang để xem bản mới.');
     let id:string|undefined;
+    const failures:{file:string,line:number,reason:string}[]=[];
     let skipped=0,added=0;
     if(data.action==='delete') {
       db.prepare('DELETE FROM studio WHERE id=?').run(old!.id);
@@ -125,33 +147,54 @@ export function studio(db:DatabaseSync,policy:Policy,data:Input) {
         return true;
       }
       for(const r of rows) if(importing||r!==old) register(r);
-      const lines=importing?field(data.jsonl,1000000).replace(/^\uFEFF/,'').split(/\r?\n/):[''];
-      if(lines.length>1000) throw new Invalid('Tối đa 1.000 dòng mỗi lần.');
+
+      const zip=importing&&data.zip!==undefined;
+      let files:Map<string,string>;
+      try {
+        files=zip?readArchive(data.zip):new Map([['',importing?field(data.jsonl,1000000):'']]);
+      } catch(e) {
+        if(!zip) throw e;
+        throw new Invalid('ZIP lỗi, vượt giới hạn hoặc thiếu JSONL UTF-8. Chọn ZIP không mã hóa, tối đa 3 MB và 6 MB sau giải nén.');
+      }
+      let count=0;
       const write=db.prepare('INSERT INTO studio(id,payload) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload');
-      for(const [i,line] of lines.entries()) {
-        if(importing && !line.trim()) continue;
-        try {
-          const raw=importing?JSON.parse(line):data;
-          if(!raw||typeof raw!=='object'||Array.isArray(raw)) throw new Invalid('Cần một đối tượng JSON.');
-          const row=sample(importing?{...raw,source:data.source,license:data.license,split:data.split,
-            adults:data.adults,dark:data.dark}:raw);
-          const issue=problem(row,policy);
-          if(issue) throw new Invalid(issue);
-          if(!register(row)) {
-            if(!importing) throw new Invalid('Trùng chuỗi tin người dùng với một mẫu đã có.');
-            skipped++;continue;
+      for(const [file,content] of files) {
+        if(content.length>1000000) throw new Invalid('Mỗi tệp tối đa 1 triệu ký tự.');
+        const lines=content.replace(/^\uFEFF/,'').split(/\r?\n/);
+        if(lines.length>10001) throw new Invalid('Quá nhiều dòng.');
+        for(const [i,line] of lines.entries()) {
+          if(importing && !line.trim()) continue;
+          if(++count>(zip?5000:1000)) throw new Invalid('Vượt giới hạn số mẫu.');
+
+          try {
+            const raw=importing?JSON.parse(line):data;
+            if(!raw||typeof raw!=='object'||Array.isArray(raw)) throw new Invalid('Cần một đối tượng JSON.');
+            const humor=/(^|\/)humor_dark_humor(?:\/|\.jsonl$)/.test(file);
+            const adult=humor||/(^|\/)romantic_adults(?:\/|\.jsonl$)/.test(file);
+            if(adult&&data.adults!==true) throw new Invalid('Cần xác nhận người lớn đồng thuận cho nhóm này.');
+            if(humor&&!data.dark) throw new Invalid('Chọn mức hài đen cho nhóm này.');
+            const row=sample(importing?{...raw,source:zip?field(data.source,300)+' · '+file+' #'+(i+1):data.source,
+              license:data.license,split:data.split,adults:zip&&!adult?false:data.adults,dark:zip&&!humor?0:data.dark}:raw);
+            const issue=problem(row,policy);
+            if(issue) throw new Invalid(issue);
+            if(!register(row)) {
+              if(!importing) throw new Invalid('Trùng chuỗi tin người dùng với một mẫu đã có.');
+              skipped++;continue;
+            }
+            id=importing?randomUUID():old?.id??randomUUID();
+            write.run(id,JSON.stringify({...row,id,revision:randomUUID(),approved:approve}));
+            added++;
+          } catch(e) {
+            if(!importing || !(e instanceof SyntaxError || e instanceof Invalid)) throw e;
+            const reason=e instanceof Invalid?e.message:'JSON không hợp lệ.';
+            if(!zip&&data.partial!==true) throw new Invalid('Dòng '+(i+1)+' · '+reason);
+            failures.push({file,line:i+1,reason});
           }
-          id=importing?randomUUID():old?.id??randomUUID();
-          write.run(id,JSON.stringify({...row,id,revision:randomUUID(),approved:approve}));
-          added++;
-        } catch(e) {
-          if(!importing || !(e instanceof SyntaxError || e instanceof Invalid)) throw e;
-          throw new Invalid('Dòng '+(i+1)+' · '+(e instanceof Invalid?e.message:'JSON không hợp lệ.'));
         }
       }
     }
     db.exec('COMMIT');
-    return {id,added,skipped};
+    return {id,added,skipped,failures};
   } catch(e) {
     db.exec('ROLLBACK');
     if(e instanceof Invalid) return {error:e.message};

@@ -1,6 +1,8 @@
 # Artificial Psyche · Mây
 
-**v0.16.0 · Trò chuyện tiếng Việt trên máy cá nhân**
+**v0.17.0 · Trò chuyện tiếng Việt trên máy cá nhân**
+
+**[Mây Local Trainer v0.17](docs/local-trainer.md)** · Nhập ZIP, xem lỗi từng dòng, duyệt theo lô và chạy thử LoRA từ [Studio](http://127.0.0.1:3210/studio) qua Ubuntu WSL2. Huấn luyện chỉ bắt đầu khi bạn xác nhận.
 
 **[Training Lab v0.16](docs/training.md)** · Mở [Studio](http://127.0.0.1:3210/studio) để tìm mẫu gần trùng, xem chênh lệch DPO và tải ba tập SFT. [Notebook QLoRA](training/may-qlora.ipynb) dùng Qwen3.5-4B trên GPU riêng hoặc Colab.
 

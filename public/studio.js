@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const form=$('editor'), modal=$('transfer'), transfer=$('transferForm');
 for(const id of ['metadata','importMeta']) $(id).append($('meta').content.cloneNode(true));
-let rows=[],current=null,dirty=false,busy=false,timer;
+let visible=[],rows=[],current=null,dirty=false,busy=false,timer;
 const tags=['emotion','style','bond'];
 const splitName=s=>s==='train'?'Huấn luyện':'Kiểm thử';
 const ready=r=>r.approved&&!r.issue;
@@ -36,9 +36,11 @@ function library() {
     rows.filter(r=>ready(r)&&r.rejected).length+' đủ cặp DPO  ·  '+rows.filter(r=>r.split==='test').length+' thuộc tập kiểm thử';
   const box=$('library');
   box.replaceChildren();
+  visible=[];
   for(const r of rows) {
     if(filter && filter!==r.split && filter!==(ready(r)?'ready':'draft')) continue;
     if(term && ![...r.messages.map(m=>m.content),r.source,r.rejected,...tags.map(k=>r[k])].some(s=>s.toLowerCase().includes(term))) continue;
+    if(!r.approved&&!r.issue) visible.push(r);
     const button=document.createElement('button'),note=document.createElement('span');
     button.textContent=r.messages[0].content.slice(0,70);
     button.setAttribute('aria-current',String(current?.id===r.id));
@@ -138,7 +140,7 @@ function show(incoming) {
   transfer.reset();
   $('incoming').hidden=!incoming;$('outgoing').hidden=incoming;
   $('incoming').querySelectorAll('input,select').forEach(el=>el.disabled=!incoming);
-  $('transferTitle').textContent=incoming?'Nhập JSONL':'Xuất dữ liệu đã lưu';
+  $('transferTitle').textContent=incoming?'Nhập ZIP / JSONL':'Xuất dữ liệu đã lưu';
   $('transferAction').textContent=incoming?'Nhập bản nháp':'Tải JSONL';
   $('transferAction').disabled=false;
   $('file').required=incoming;
@@ -155,9 +157,25 @@ transfer.onsubmit=e=>{
   run(async()=>{
     if(!$('incoming').hidden) {
       const files=[...$('file').files];
-      if(files.reduce((n,f)=>n+f.size,0)>1000000) throw Error('Tổng vượt 1 MB. Hãy chọn ít tệp hơn.');
-      const parts=await Promise.all(files.map(async f=>new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()).trim()));
-      const result=await api({action:'import',...metadata(transfer),jsonl:parts.join('\n')});
+      const zip=files.some(f=>/\.zip$/i.test(f.name));
+      if(zip&&files.length!==1) throw Error('Mỗi lần chỉ chọn một ZIP.');
+      if(files.reduce((n,f)=>n+f.size,0)>(zip?3000000:1000000)) throw Error('Vượt giới hạn dung lượng.');
+      const data={action:'import',...metadata(transfer),partial:true};
+      if(zip) {
+        const bytes=new Uint8Array(await files[0].arrayBuffer());
+        let binary='';
+        for(let i=0;i<bytes.length;i+=32768) binary+=String.fromCharCode(...bytes.subarray(i,i+32768));
+        data.zip=btoa(binary);
+      } else {
+        const parts=await Promise.all(files.map(async f=>new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()).trim()));
+        data.jsonl=parts.join('\n');
+      }
+      const result=await api(data);
+      $('importResult').hidden=false;
+      $('reportTitle').textContent=files[0].name+' · '+result.added+' nháp · '+result.skipped+' trùng · '+result.failures.length+' lỗi';
+      $('errors').replaceChildren();
+      for(const f of result.failures) part($('errors'),'p',(f.file||'JSONL ghép')+' · Dòng '+f.line+' · '+f.reason);
+      $('importResult').open=!!result.failures.length;
       await refresh(result.id??current?.id);
       notify('Đã nhập '+result.added+' mẫu · Bỏ qua '+result.skipped+' mẫu trùng.');
     } else {
@@ -218,6 +236,9 @@ $('lab').onclick=()=>run(async()=>{
     'Có tập SFT còn trống. Duyệt thêm mẫu trước khi dùng notebook.':
     'Dùng ba tệp SFT với training/may-qlora.ipynb. Mã lần phân tích '+report.snapshot.slice(0,10);
   $('training').hidden=false;
+  snapshot=report.snapshot;
+  canTrain=!!(report.counts.train&&report.counts.validation);
+  await poll();
 });
 
 function download(lines,name) {
@@ -226,3 +247,97 @@ function download(lines,name) {
   link.download=name;
   link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
 }
+
+let offset=0;
+function batchPage(page) {
+  offset=page;
+  const box=$('candidates');
+  box.replaceChildren();
+  for(const r of visible.slice(page,page+25)) {
+    const item=part(box,'article','');
+    part(item,'strong',r.source+' · '+r.license+' · '+splitName(r.split));
+    part(item,'p',[r.emotion,r.style,r.bond,r.adults?'18+':'',r.dark?'Hài đen '+r.dark:''].filter(Boolean).join(' · '));
+    for(const m of r.messages) part(item,'p',(m.role==='user'?'Anh · ':'Mây · ')+m.content);
+    if(r.rejected) part(item,'p','Cần tránh · '+r.rejected).className='negative';
+    const label=part(item,'label','');
+    const input=part(label,'input','');
+    input.type='checkbox';input.value=r.id;
+    label.append(' Đã kiểm tra mẫu này');
+  }
+  $('prev').disabled=!page;
+  $('next').disabled=page+25>=visible.length;
+  box.scrollTop=0;
+}
+$('review').onclick=()=>{
+  if(dirty||busy) return notify('Lưu mẫu đang sửa trước.');
+  if(!visible.length) return notify('Không có bản nháp hợp lệ trong bộ lọc.');
+  batchPage(0);
+  $('batch').showModal();
+};
+$('prev').onclick=()=>batchPage(offset-25);
+$('next').onclick=()=>batchPage(offset+25);
+$('dismiss').onclick=()=>$('batch').close();
+$('accept').onclick=()=>{
+  const selected=[...$('candidates').querySelectorAll(':checked')].map(el=>{
+    const {id,revision}=visible.find(r=>r.id===el.value);
+    return {id,revision};
+  });
+  if(!selected.length||!confirm('Đã xem nội dung, loại dữ liệu riêng tư và xác nhận quyền dùng '+selected.length+' mẫu được chọn?')) return;
+  $('batch').close();
+  run(async()=>{
+    await api({action:'batch',selected,confirmed:true});
+    await refresh(current?.id);
+    notify('Đã duyệt '+selected.length+' mẫu.');
+  });
+};
+
+let snapshot,canTrain,activeId,pollTimer;
+async function trainer(data) {
+  const res=await fetch('/api/trainer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  const result=await res.json();
+  if(!res.ok) throw Error(result.error);
+  return result;
+}
+const stages={loading:'Nạp model',training:'Đang học',validation:'Đo loss xác thực',paused:'Đã tạm dừng',failed:'Lỗi',done:'Hoàn tất'};
+async function poll() {
+  clearTimeout(pollTimer);
+  const {active,tail,runs}=await trainer({action:'status'});
+  activeId=active;
+  $('pilot').disabled=$('full').disabled=!!active||!canTrain;
+  $('pause').hidden=!active;
+  $('jobNote').textContent=active?'Giữ máy và máy chủ Mây hoạt động.':!canTrain?
+    'Cần bản đã duyệt ở cả train và validation.':'Sẵn sàng. Giải phóng GPU của Ollama trước khi chạy.';
+  $('runLog').textContent=tail;
+  $('jobs').replaceChildren();
+  for(const r of runs) {
+    const m=r.metrics;
+    const box=part($('jobs'),'article','');
+    const stage=r.id===active?(stages[m.stage]||'Khởi động'):
+      (['paused','failed','done'].includes(m.stage)?stages[m.stage]:'Gián đoạn');
+    part(box,'strong',stage+' · '+(r.mode==='pilot'?'Thử':'Toàn tập')+' · '+new Date(r.created).toLocaleString('vi'));
+    if(m.gpu) part(box,'p',m.gpu+' · VRAM '+m.totalVRAM+' GiB · RAM '+m.ram+' GiB');
+    if(m.total) {
+      const progress=part(box,'progress','');
+      progress.max=m.total;progress.value=m.step;
+      part(box,'p',m.step+' / '+m.total+' bước · '+m.examples+' lượt trả lời');
+    }
+    if(m.speed) part(box,'p','Loss '+m.loss+' · '+m.speed+' token/s · Đỉnh PyTorch '+m.peak+' GiB · Trống '+m.free+' GiB'+
+      (r.id===active&&m.stage==='training'?' · Còn khoảng '+Math.ceil(m.eta/60)+' phút':''));
+    if(m.before!=null) part(box,'p','Loss xác thực trước '+m.before.toFixed(3)+' · Sau '+(m.after?.toFixed(3)??'—'));
+    if(m.error) part(box,'p',m.error).className='negative';
+    if(!active&&r.resume) part(box,'button','Tiếp tục checkpoint').onclick=()=>launch({action:'resume',id:r.id});
+    if(r.adapter&&m.checked) part(box,'p','LoRA đã kiểm tra · data/trainer/'+r.id+'/adapter');
+  }
+  if(active&&!$('training').hidden) pollTimer=setTimeout(()=>poll().catch(e=>notify(e.message)),3000);
+}
+function launch(data) {
+  if(busy||dirty) return notify('Lưu thay đổi trước khi chạy.');
+  if(!confirm('Chạy SFT trên GPU qua Ubuntu? Phiên sẽ lưu bản sao SFT cục bộ và có thể tải model từ Hugging Face.')) return;
+  run(async()=>{await trainer({...data,snapshot,confirmed:true});await poll();});
+}
+$('pilot').onclick=()=>launch({action:'start',mode:'pilot'});
+$('full').onclick=()=>launch({action:'start',mode:'full'});
+$('pause').onclick=()=>run(async()=>{
+  await trainer({action:'pause',id:activeId});
+  notify('Đã yêu cầu tạm dừng tại mốc lưu tiếp theo.');
+});

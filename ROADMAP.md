@@ -123,9 +123,16 @@ Trước khi chọn cấu hình chuẩn cho một dòng máy, đo độ trễ v�
 - [x] Chuẩn bị notebook QLoRA và so sánh ẩn tên trên cùng model nền.
 - [ ] Đo chất lượng adapter thực tế trên GPU và sau khi lượng tử hóa.
 
+## 0.17 · Mây Local Trainer
+
+- [x] Nhập ZIP trong RAM, tách lỗi từng dòng, duyệt thủ công theo lô.
+- [x] Điều phối SFT trên WSL2, đo loss xác thực, lưu phiên, tiếp tục checkpoint.
+- [x] Công cụ thử chuyển adapter bằng llama.cpp và kiểm tra cặp tensor.
+- [ ] Chạy trọn phiên trên RTX 3050, thử adapter trong Ollama và đánh giá hội thoại.
+
 ## Các mốc dự kiến
 
-- 0.17 · Thử LoRA trên dữ liệu đã duyệt. Mở rộng ký ức, sở thích và trải nghiệm mô phỏng.
+- Mở rộng ký ức, sở thích và trải nghiệm mô phỏng.
 - 0.18 · Nghe và nói tiếng Việt khi người dùng chủ động bật.
 - Sau đó · Thử nhân vật Live2D có quyền sử dụng phù hợp và bạn đồng hành trên màn hình máy tính.
 

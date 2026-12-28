@@ -1,3 +1,4 @@
+import {localTrainer} from './trainer.ts';
 import { studio } from './studio.ts';
 import { dataset } from './dataset.ts';
 import { gameSources, planSearch, maySearchAutomatically, publicQuery } from './research.ts';
@@ -47,6 +48,7 @@ async function body(req: IncomingMessage, limit=12000): Promise<Record<string, u
 }
 
 export function createApp(config: Config, store: Store) {
+  const trainer=localTrainer(store.db,config.policy);
   let busy = false;
   // This token goes only to the tab that opted in. Never persist it in SQLite.
   let consent: string | undefined;
@@ -114,10 +116,10 @@ export function createApp(config: Config, store: Store) {
           return json(res, 200, { ok: false, message: e instanceof ChatError ? e.message : 'Chưa kiểm tra được model.' });
         }
       }
-      if (req.method !== 'POST' || !['/api/studio','/api/dataset','/api/rate','/api/bookmark','/api/flirt','/api/wiki','/api/chat','/api/cancel','/api/compare','/api/voice','/api/remember','/api/forget','/api/clear','/api/learn','/api/automatic','/api/edit'].includes(route)) {
+      if (req.method !== 'POST' || !['/api/trainer','/api/studio','/api/dataset','/api/rate','/api/bookmark','/api/flirt','/api/wiki','/api/chat','/api/cancel','/api/compare','/api/voice','/api/remember','/api/forget','/api/clear','/api/learn','/api/automatic','/api/edit'].includes(route)) {
         return fail(404, 'Không tìm thấy.');
       }
-      const data = await body(req,route==='/api/studio'?2100000:12000);
+      const data = await body(req,route==='/api/studio'?4200000:12000);
       if (!data) return fail(400, 'Cần dữ liệu JSON hợp lệ.');
       // Cancellation is the only operation that can interrupt a busy server.
       // A late click or a different tab cannot cancel the following turn.
@@ -131,6 +133,10 @@ export function createApp(config: Config, store: Store) {
       const text = typeof data.text === 'string' ? data.text.trim() : '';
       const flirt = !!consent && data.consent===consent && store.voice()==='tsundere';
       switch (route) {
+        case '/api/trainer': {
+          const result=trainer(data);
+          return json(res,'error' in result?400:200,result);
+        }
         case '/api/studio': {
           const result=studio(store.db,config.policy,data);
           if(!result) return fail(400,'Thao tác không hợp lệ.');
