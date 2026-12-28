@@ -9,7 +9,7 @@
 <body>
 <header><a href="/studio">← Dataset Studio</a><span id="gpu">Đang kiểm tra GPU…</span></header>
 <main>
-<small>ARTIFICIAL PSYCHE &nbsp; / &nbsp; 0.18</small>
+<small>ARTIFICIAL PSYCHE &nbsp; / &nbsp; 0.18.1</small>
 <h1>Model Playground</h1>
 <p>So sánh Qwen3.5-4B gốc với LoRA của Mây. A và B đổi vị trí ngẫu nhiên mỗi lượt. Chỉ dùng lời thoại trong tab này.</p>
 <section class="bar panel">
@@ -22,7 +22,7 @@
 <label>Tin nhắn gửi cho cả hai<textarea id="text" required maxlength="1500" placeholder="Ví dụ, anh mới tập guitar được ba hôm mà đau tay quá."></textarea></label>
 <div class="bar"><span>Dừng các model Ollama trước khi thử. Lần đầu có thể mất vài phút.</span><button id="ask" class="primary" disabled>So sánh</button></div>
 </form>
-<p id="status" role="status"></p>
+<p id="playStatus" role="status"></p>
 <section id="pair" hidden>
 <h2 id="question"></h2>
 <div class="choices">

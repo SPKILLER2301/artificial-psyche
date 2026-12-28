@@ -8,7 +8,7 @@ article{display:flex;flex-direction:column;align-items:start}
 article p{flex:1;font-size:18px}
 p,h2{overflow-wrap:anywhere;white-space:pre-wrap}
 textarea{margin-bottom:12px}
-#status{color:#85451d}
+#playStatus{color:#85451d}
 #history{max-height:210px;overflow:auto}
 #history p{margin:0 0 14px}
 #history p:nth-child(odd){color:var(--muted)}

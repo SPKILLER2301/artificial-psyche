@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-const note=s=>$('status').textContent=s;
+const note=s=>$('playStatus').textContent=s;
 let history=[],pair,score,waiting=false;
 async function api(data,path='/api/playground'){
   const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});

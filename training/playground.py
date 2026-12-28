@@ -19,27 +19,68 @@ def context(tok, messages):
     raise ValueError("Tin cuối vượt 416 token kể cả định dạng. Hãy viết ngắn hơn.")
 
 
+class AdapterError(RuntimeError):
+    """Safe to display without exposing local paths or conversation text."""
+
+
+def check_config(status, cfg):
+    for record, key, required in [(status, "stage", "done"), (status, "checked", True),
+                                  (cfg, "peft_type", "LORA"), (cfg, "r", 8),
+                                  (cfg, "lora_alpha", 16)]:
+        value = record.get(key)
+        if value != required or (required is True and value is not True):
+            raise AdapterError(f"{key} cần {required}, nhận {str(value)[:60]}.")
+    # PEFT may serialize Unsloth's filtered targets as a regex or qualified paths.
+    # Never execute this selector. The locally constructed model defines the keys.
+    targets = cfg.get("target_modules")
+    if isinstance(targets, str) and targets.strip():
+        return
+    if (not isinstance(targets, list) or not all(isinstance(t, str) for t in targets)
+            or {t.rsplit(".", 1)[-1] for t in targets} != {"q_proj", "v_proj"}):
+        raise AdapterError("target_modules không khớp q_proj và v_proj.")
+
+
+def check_weights(weights, expected):
+    if not weights or weights.keys() != expected.keys():
+        missing = len(expected.keys() - weights.keys())
+        extra = len(weights.keys() - expected.keys())
+        raise AdapterError(f"Sai bộ trọng số LoRA. Thiếu {missing}, dư {extra} tensor.")
+    for key, value in weights.items():
+        if value.shape != expected[key].shape:
+            raise AdapterError("Kích thước tensor LoRA không khớp model nền.")
+
+
+def describe_error(exc):
+    if isinstance(exc, AdapterError):
+        return str(exc)
+    if isinstance(exc, BlockingIOError):
+        return "GPU đang bị khóa bởi phiên khác. Hãy chờ phiên đó kết thúc."
+    if isinstance(exc, FileNotFoundError):
+        return "Thiếu tệp cấu hình hoặc trọng số. Kiểm tra thư mục phiên."
+    if isinstance(exc, ModuleNotFoundError):
+        return f"Thiếu thư viện Python {exc.name} trong môi trường WSL."
+    if "out of memory" in str(exc).lower():
+        return "Không đủ bộ nhớ. Dừng các model Ollama và kiểm tra VRAM."
+    return f"{type(exc).__name__} · Chạy training/launch.sh với mã phiên và playground để xem chi tiết."
+
+
 def load(folder):
     status = json.loads((folder/"status.json").read_text())
     target = folder/"adapter"
     cfg = json.loads((target/"adapter_config.json").read_text())
-    if (status.get("stage") != "done" or status.get("checked") is not True
-            or cfg.get("peft_type") != "LORA" or cfg.get("r") != 8
-            or cfg.get("lora_alpha") != 16 or set(cfg["target_modules"]) != {"q_proj", "v_proj"}):
-        raise RuntimeError("Adapter chưa hoàn tất hoặc sai cấu hình.")
+    check_config(status, cfg)
     model, tok = load_model()
     import torch
     from safetensors.torch import load_file
     from peft import get_peft_model_state_dict, set_peft_model_state_dict
     weights = load_file(str(target/"adapter_model.safetensors"), device="cpu")
     expected = get_peft_model_state_dict(model, save_embedding_layers=False)
-    if (not weights or weights.keys() != expected.keys()
-            or any(v.shape != expected[k].shape or not torch.isfinite(v).all()
-                   for k, v in weights.items())):
-        raise RuntimeError("Trọng số LoRA không khớp.")
+    check_weights(weights, expected)
+    if not all(torch.isfinite(v).all() for v in weights.values()):
+        raise AdapterError("Trọng số LoRA chứa NaN hoặc vô cực.")
     result = set_peft_model_state_dict(model, weights)
     if result.unexpected_keys or any("lora_" in k for k in result.missing_keys):
-        raise RuntimeError("Nạp thiếu trọng số LoRA.")
+        raise AdapterError("PEFT báo thiếu hoặc thừa trọng số khi nạp LoRA.")
     model.eval()
     return model, tok
 
@@ -93,5 +134,5 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as exc:
-        send(dict(error=f"{type(exc).__name__} · Kiểm tra adapter, môi trường WSL và VRAM."))
+        send(dict(error=describe_error(exc)))
         raise
