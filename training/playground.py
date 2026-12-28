@@ -85,11 +85,29 @@ def load(folder):
     return model, tok
 
 
+class TokenProgress:
+    """Transformers sends the prompt first, then generated token IDs."""
+    def __init__(self):
+        self.count = None
+
+    def put(self, value):
+        if self.count is None:
+            self.count = 0
+            return
+        self.count += value.numel()
+        signal.alarm(310)
+        print("\n@@TOKEN@@" + str(self.count), flush=True)
+
+    def end(self):
+        pass
+
+
 def progress(step):
+    signal.alarm(310)
     print("\n@@STEP@@" + step, flush=True)
 
 
-def compare(model, tok, messages):
+def compare(model, tok, messages, limit=NEW):
     import torch
     progress("prompt")
     ids, dropped = context(tok, messages)
@@ -100,7 +118,7 @@ def compare(model, tok, messages):
 
     def reply():
         out = model.generate(input_ids=x, attention_mask=torch.ones_like(x),
-                             do_sample=False, num_beams=1, max_new_tokens=NEW,
+                             do_sample=False, num_beams=1, max_new_tokens=limit, streamer=TokenProgress(),
                              pad_token_id=stop[0], eos_token_id=stop[0], use_cache=True)
         tokens = out[0, len(ids):].tolist()
         return tok.decode(tokens, skip_special_tokens=True).strip(), tokens[-1] != stop[0]
@@ -114,7 +132,7 @@ def compare(model, tok, messages):
     # Return unused blocks to the driver between comparisons on small GPUs.
     torch.cuda.empty_cache()
     return dict(base=base, tuned=tuned, dropped=dropped, tokens=len(ids),
-                truncated=short_base or short_tuned)
+                limit=limit, truncated=short_base or short_tuned)
 
 
 def send(data):
@@ -127,13 +145,17 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         model = None
         for line in sys.stdin:
-            # Let Node report its 300 s timeout before the WSL watchdog fires.
+            # Reset the inactivity watchdog on each stage and generated token.
             signal.alarm(310)
             if model is None:
                 progress("load")
                 model, tok = load(folder)
             try:
-                send(compare(model, tok, json.loads(line)))
+                request = json.loads(line)
+                if isinstance(request, dict):
+                    send(compare(model, tok, request["messages"], 48))
+                else:
+                    send(compare(model, tok, request))
             except ValueError as exc:
                 if not str(exc).startswith("Tin cuối"):
                     raise

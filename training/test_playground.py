@@ -47,5 +47,17 @@ class AdapterTest(unittest.TestCase):
         self.assertNotIn("private", describe_error(RuntimeError("/private")))
 
 
+class ProgressTest(unittest.TestCase):
+    def test_skip_prompt(self):
+        from unittest.mock import Mock, patch
+        from playground import TokenProgress
+        stream = TokenProgress()
+        with patch("playground.signal.alarm"), patch("builtins.print") as output:
+            stream.put(Mock(numel=lambda: 150))
+            output.assert_not_called()
+            stream.put(Mock(numel=lambda: 1))
+            output.assert_called_once_with("\n@@TOKEN@@1", flush=True)
+
+
 if __name__ == "__main__":
     unittest.main()

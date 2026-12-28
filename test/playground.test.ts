@@ -64,5 +64,27 @@ test('Timeout is distinct from an early process exit',async()=>{
   const play=playground(()=>spawn(process.execPath,['-e','setInterval(()=>{},500)']),1000,80);
   const result=await play.compare('a',prompt);
   assert.ok('error' in result);
-  assert.match(result.error,/Quá thời gian/);
+  assert.match(result.error,/Không có tiến triển/);
+});
+
+test('Progress extends the inactivity deadline across both replies',async()=>{
+  const play=playground(()=>spawn(process.execPath,['-e',`
+    require('node:readline').createInterface({input:process.stdin}).on('line',line=>{
+      if(JSON.parse(line).limit!==48) process.exit(1);
+      console.log('@@STEP@@base');
+      setTimeout(()=>console.log('@@TOKEN@@1'),400);
+      setTimeout(()=>console.log('@@STEP@@tuned'),800);
+      setTimeout(()=>console.log('@@TOKEN@@1'),1200);
+      setTimeout(()=>console.log('@@MAY@@{"base":"a","tuned":"b"}'),1600);
+    });`]),3000,1250);
+  try{
+    const response=play.compare('a',prompt,true);
+    const seen=new Set<string>();
+    const poll=setInterval(()=>{const p=play.progress();if(p?.count) seen.add(p.phase);},30);
+    const result=await response;
+    clearInterval(poll);
+    assert.ok('base' in result);
+    assert.deepEqual([...seen],['sinh câu gốc','sinh câu LoRA']);
+    assert.equal(play.progress(),null);
+  }finally{play.release();}
 });

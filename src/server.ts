@@ -134,6 +134,7 @@ export function createApp(config: Config, store: Store) {
         return json(res, 200, { cancelled: true });
       }
       if(route==='/api/playground') {
+        if(data.action==='progress') return json(res,200,{progress:play.progress()});
         if(data.action==='release') {
           play.release();
           return json(res,200,{ok:true});
@@ -144,7 +145,7 @@ export function createApp(config: Config, store: Store) {
         const run=runs.find(r=>r.id===data.id);
         if(data.action!=='compare'||!run) return fail(400,'Chọn LoRA đã kiểm tra.');
         if(busy || status.active) return fail(409,'Máy đang bận. Chờ phiên hiện tại kết thúc.');
-        const result=await play.compare(run.id,data.messages);
+        const result=await play.compare(run.id,data.messages,data.short===true);
         return json(res,'error' in result?400:200,result);
       }
       if(play.active() && (['/api/chat','/api/compare'].includes(route) ||

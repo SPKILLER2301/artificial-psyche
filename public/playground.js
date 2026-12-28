@@ -12,6 +12,7 @@ function render(){
   $('run').disabled=$('refresh').disabled=waiting||!!pair||history.length>0;
   $('reset').disabled=waiting;
   $('ask').disabled=waiting||!$('run').value;
+  $('short').disabled=waiting;
   $('text').disabled=waiting;
   $('compose').hidden=!!pair&&!pair.voted;
   $('pair').hidden=!pair;
@@ -61,19 +62,29 @@ $('compose').onsubmit=async e=>{
   if(!content||waiting)return;
   const messages=[...history.slice(-22),{role:'user',content}];
   waiting=true;pair=null;render();note('Đang tạo hai câu trả lời trên cùng một GPU…');
+  let tracking=true,polling=false;
+  const poll=setInterval(async()=>{
+    if(polling)return;
+    polling=true;
+    try{
+      const {progress:p}=await api({action:'progress'});
+      if(tracking&&p) note('Đang '+p.phase+' · '+p.count+' token ở bước này · Tổng '+p.seconds+' s · Gốc '+p.base+' s · LoRA '+p.tuned+' s');
+    }catch{/* The comparison request reports its own errors. */}
+    finally{polling=false;}
+  },2000);
   try{
-    const result=await api({action:'compare',id:$('run').value,messages});
+    const result=await api({action:'compare',id:$('run').value,messages,short:$('short').checked});
     const order=Math.random()<.5?['base','tuned']:['tuned','base'];
     pair={...result,order,messages:messages.slice(result.dropped*2)};
     $('gpu').textContent='Tự nhả GPU sau 3 phút chờ';
     const dropped=(history.length+1-pair.messages.length)/2;
-    note(result.tokens+' token đầu vào'+(dropped?' · Đã bỏ '+dropped+' cặp cũ nhất':'')+(result.truncated?' · Có câu chạm giới hạn 96 token, không lưu DPO.':''));
+    note(result.tokens+' token đầu vào'+(dropped?' · Đã bỏ '+dropped+' cặp cũ nhất':'')+(result.truncated?' · Có câu chạm giới hạn '+(result.limit??96)+' token, không lưu DPO.':''));
     $('text').value='';
   }catch(err){
     $('gpu').textContent='Lượt so sánh bị gián đoạn';
     note(err.message);
   }
-  finally{waiting=false;render();}
+  finally{tracking=false;clearInterval(poll);waiting=false;render();}
 };
 function vote(index){
   if(!pair||pair.voted)return;
