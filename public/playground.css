@@ -1,0 +1,16 @@
+main,header{max-width:940px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:18px 22px}
+.panel label{margin:0;flex:1 1 300px;min-width:0}
+.bar span,footer{font-size:14px;color:var(--muted)}
+footer{margin-top:30px;border-top:1px solid var(--line);padding-top:15px}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}
+article{display:flex;flex-direction:column;align-items:start}
+article p{flex:1;font-size:18px}
+p,h2{overflow-wrap:anywhere;white-space:pre-wrap}
+textarea{margin-bottom:12px}
+#status{color:#85451d}
+#history{max-height:210px;overflow:auto}
+#history p{margin:0 0 14px}
+#history p:nth-child(odd){color:var(--muted)}
+#pair:not([hidden]) + footer{margin-top:20px}
+@media(max-width:620px){.choices{grid-template-columns:1fr}.panel{padding:14px}}

@@ -1,6 +1,8 @@
 # Artificial Psyche · Mây
 
-**v0.17.0 · Trò chuyện tiếng Việt trên máy cá nhân**
+**v0.18.0 · Trò chuyện tiếng Việt trên máy cá nhân**
+
+**[Model Playground v0.18](docs/local-trainer.md#model-playground)** · [So sánh mù](http://127.0.0.1:3210/playground) Qwen3.5-4B gốc và LoRA đã kiểm tra. Có thể lưu cặp DPO dưới dạng nháp.
 
 **[Mây Local Trainer v0.17](docs/local-trainer.md)** · Nhập ZIP, xem lỗi từng dòng, duyệt theo lô và chạy thử LoRA từ [Studio](http://127.0.0.1:3210/studio) qua Ubuntu WSL2. Huấn luyện chỉ bắt đầu khi bạn xác nhận.
 

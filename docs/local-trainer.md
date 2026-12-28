@@ -44,3 +44,21 @@ python training/export_adapter.py data/trainer/MA_PHIEN ~/llama.cpp ~/Qwen3.5-4B
 ```
 
 Công cụ kiểm tra trạng thái, kiến trúc và cặp tensor LoRA A/B. Kiểm tra này chưa chứng minh tương thích với Ollama. Nếu thành công, chép đúng tệp nền Qwen3.5-4B-Q4_K_M.gguf cạnh Modelfile trong thư mục ollama của phiên. Từ đó mở PowerShell và chạy `ollama create may-local-test -f Modelfile` với tên mới chưa dùng, rồi `ollama run may-local-test`. So sánh cùng câu hỏi với nền gốc. Nếu Ollama từ chối adapter, giữ nguyên cấu hình hiện tại. Không gắn vào Nocta hoặc tự thay model đang chat.
+
+## Model Playground
+
+Dùng lại phiên hoàn tất từ v0.17 ngay trên máy đã huấn luyện. Giữ nguyên cả thư mục phiên trong `data/trainer`. Không cần xuất GGUF hoặc chạy lại SFT.
+
+1. Chạy `ollama ps` trong PowerShell và dùng `ollama stop TÊN_MODEL` cho từng model đang chiếm GPU. Giữ máy chủ Node đang chạy.
+2. Mở [Model Playground](http://127.0.0.1:3210/playground) từ Studio. Chọn đúng phiên theo giờ và tám ký tự đầu của mã phiên. Chỉ các phiên đã hoàn tất và có adapter được kiểm tra mới xuất hiện.
+3. Nhập tình huống mới chưa dùng để học. Chọn A, B, ngang nhau hoặc bỏ lượt. Sau khi chấm, trang mới hiện nhãn gốc và LoRA. Hai câu giống hệt được tính ngang nhau. Khi hòa, A làm ngữ cảnh tiếp theo. Bỏ lượt giữ nguyên lịch sử và điểm.
+4. Nếu muốn giữ cặp có lựa chọn rõ ràng, điền quyền sử dụng và lưu nháp trước khi gửi tin tiếp. Studio lưu cả ngữ cảnh đã dùng, câu chọn và câu bị loại. Chỉ lưu dữ liệu bạn có quyền dùng. Kiểm tra cả các lượt trước khi duyệt. Giữ riêng câu kiểm thử, tránh đưa chúng ngược vào tập học.
+5. Nhấn **Giải phóng GPU** trước khi quay về chat hoặc huấn luyện. Phiên đang sinh sẽ kết thúc sau lượt hiện tại. Có thể mở lại trang để nhả GPU nếu đã đóng tab. Phiếu chỉ nằm trong tab và đặt lại khi bắt đầu hội thoại mới.
+
+Cả hai lượt sinh dùng cùng một model Q4_K_M trong WSL, tắt rồi bật adapter, chọn token xác suất cao nhất. Một lượt có tối đa 512 token, chừa 96 cho câu trả lời. Trang báo khi bỏ cặp cũ hoặc có câu bị cắt. Không có truy hồi ký ức, System One, Jev, web, bộ sửa câu hay lời nhắc tính cách từ ứng dụng. Điểm ở đây chỉ phản ánh so sánh trực tiếp hai cấu hình. Một phiên xác thực nhỏ chưa đủ kết luận chất lượng hội thoại.
+
+Nếu lỗi, kiểm tra `nvidia-smi`, `ollama ps`, môi trường Ubuntu và tệp của phiên. Để xem lỗi Python trực tiếp, sau khi nhả GPU, mở Ubuntu ở thư mục repo, chạy `bash training/launch.sh MA_PHIEN playground`, nhập dòng bên dưới và nhấn Enter. Dùng mã UUID đầy đủ của phiên. Nhấn Ctrl+D sau khi có kết quả để đóng.
+
+```json
+[{"role":"user","content":"Chào em."}]
+```

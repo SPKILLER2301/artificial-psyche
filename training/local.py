@@ -43,6 +43,19 @@ def dataset(folder, name, tok, limit):
     return pairs
 
 
+def load_model():
+    from unsloth import FastLanguageModel
+    model, tokenizer = FastLanguageModel.from_pretrained(
+        model_name="unsloth/Qwen3.5-4B-GGUF", gguf_file="Qwen3.5-4B-Q4_K_M.gguf",
+        gguf_packed=True, max_seq_length=512)
+    model = FastLanguageModel.get_peft_model(
+        model, r=8, target_modules=["q_proj", "v_proj"], lora_alpha=16, lora_dropout=0,
+        bias="none", use_gradient_checkpointing="unsloth", random_state=23)
+    model.config.use_cache = False
+    tok = getattr(tokenizer, "tokenizer", tokenizer)
+    return model, tok
+
+
 def run(folder, report):
     report(stage="loading")
     from unsloth import FastLanguageModel
@@ -54,14 +67,7 @@ def run(folder, report):
     gpu = torch.cuda.get_device_name(0)
     report(gpu=gpu, totalVRAM=round(torch.cuda.mem_get_info()[1]/2**30, 2),
            ram=round(os.sysconf("SC_PAGE_SIZE")*os.sysconf("SC_PHYS_PAGES")/2**30, 1))
-    model, tokenizer = FastLanguageModel.from_pretrained(
-        model_name="unsloth/Qwen3.5-4B-GGUF", gguf_file="Qwen3.5-4B-Q4_K_M.gguf",
-        gguf_packed=True, max_seq_length=512)
-    model = FastLanguageModel.get_peft_model(
-        model, r=8, target_modules=["q_proj", "v_proj"], lora_alpha=16, lora_dropout=0,
-        bias="none", use_gradient_checkpointing="unsloth", random_state=23)
-    model.config.use_cache = False
-    tok = getattr(tokenizer, "tokenizer", tokenizer)
+    model, tok = load_model()
     train = dataset(folder, "train", tok, 50 if pilot else None)
     valid = dataset(folder, "validation", tok, 5 if pilot else None)
     signature = hashlib.sha256(json.dumps([train, valid]).encode()).hexdigest()

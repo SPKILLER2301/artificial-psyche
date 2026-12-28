@@ -10,8 +10,8 @@ import {studio} from './studio.ts';
 const project=fileURLToPath(new URL('../',import.meta.url));
 const base=join(project,'data','trainer');
 const validId=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
-export function launch(id:string) {
-  const args=["training/launch.sh",id];
+export function launch(id:string,mode="trainer") {
+  const args=["training/launch.sh",id,mode];
   return process.platform==='win32'
     ? spawn('wsl.exe',['-d','Ubuntu-24.04','--cd',resolve(project),'--exec','/bin/bash',...args],{cwd:project,windowsHide:true})
     : spawn('/bin/bash',args,{cwd:project});

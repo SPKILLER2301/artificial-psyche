@@ -1,3 +1,4 @@
+import {playground} from './playground.ts';
 import {localTrainer} from './trainer.ts';
 import { studio } from './studio.ts';
 import { dataset } from './dataset.ts';
@@ -17,6 +18,9 @@ import type { Config } from './config.ts';
 import type { Store } from './store.ts';
 
 const files: [string, [string, string]][] = [
+  ['/playground', ['playground.html','text/html']],
+  ['/playground.js', ['playground.js','text/javascript']],
+  ['/playground.css', ['playground.css','text/css']],
   ['/studio', ['studio.html','text/html']],
   ['/studio.js', ['studio.js','text/javascript']],
   ['/studio.css', ['studio.css','text/css']],
@@ -49,6 +53,7 @@ async function body(req: IncomingMessage, limit=12000): Promise<Record<string, u
 
 export function createApp(config: Config, store: Store) {
   const trainer=localTrainer(store.db,config.policy);
+  const play=playground();
   let busy = false;
   // This token goes only to the tab that opted in. Never persist it in SQLite.
   let consent: string | undefined;
@@ -116,10 +121,10 @@ export function createApp(config: Config, store: Store) {
           return json(res, 200, { ok: false, message: e instanceof ChatError ? e.message : 'Chưa kiểm tra được model.' });
         }
       }
-      if (req.method !== 'POST' || !['/api/trainer','/api/studio','/api/dataset','/api/rate','/api/bookmark','/api/flirt','/api/wiki','/api/chat','/api/cancel','/api/compare','/api/voice','/api/remember','/api/forget','/api/clear','/api/learn','/api/automatic','/api/edit'].includes(route)) {
+      if (req.method !== 'POST' || !['/api/playground','/api/trainer','/api/studio','/api/dataset','/api/rate','/api/bookmark','/api/flirt','/api/wiki','/api/chat','/api/cancel','/api/compare','/api/voice','/api/remember','/api/forget','/api/clear','/api/learn','/api/automatic','/api/edit'].includes(route)) {
         return fail(404, 'Không tìm thấy.');
       }
-      const data = await body(req,route==='/api/studio'?4200000:12000);
+      const data = await body(req,route==='/api/studio'?4200000:route==='/api/playground'?100000:12000);
       if (!data) return fail(400, 'Cần dữ liệu JSON hợp lệ.');
       // Cancellation is the only operation that can interrupt a busy server.
       // A late click or a different tab cannot cancel the following turn.
@@ -128,6 +133,23 @@ export function createApp(config: Config, store: Store) {
         active.controller.abort();
         return json(res, 200, { cancelled: true });
       }
+      if(route==='/api/playground') {
+        if(data.action==='release') {
+          play.release();
+          return json(res,200,{ok:true});
+        }
+        const status=trainer({action:'status'});
+        const runs=(status.runs??[]).filter(r=>r.adapter && r.metrics.stage==='done' && r.metrics.checked===true);
+        if(data.action==='list') return json(res,200,{runs,active:play.active(),training:!!status.active});
+        const run=runs.find(r=>r.id===data.id);
+        if(data.action!=='compare'||!run) return fail(400,'Chọn LoRA đã kiểm tra.');
+        if(busy || status.active) return fail(409,'Máy đang bận. Chờ phiên hiện tại kết thúc.');
+        const result=await play.compare(run.id,data.messages);
+        return json(res,'error' in result?400:200,result);
+      }
+      if(play.active() && (['/api/chat','/api/compare'].includes(route) ||
+          (route==='/api/trainer' && ['start','resume'].includes(String(data.action)))))
+        return fail(409,'Giải phóng GPU trong Playground trước.');
       if (busy) return fail(409, 'Mây đang xử lý một lượt khác. Hãy thử lại sau.');
       busy = ownsLock = true;
       const text = typeof data.text === 'string' ? data.text.trim() : '';
@@ -270,5 +292,5 @@ export function createApp(config: Config, store: Store) {
         busy = false;
       }
     }
-  });
+  }).on('close',play.release);
 }

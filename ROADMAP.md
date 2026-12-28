@@ -177,3 +177,9 @@ Nhấn để nói, nhận dạng tiếng Việt, đọc câu trả lời và ng�
 | Chủ động | Nhắc lại một chủ đề vào khung giờ do người dùng chọn | Mặc định tắt, có giờ yên lặng và giới hạn tần suất |
 
 Phần mở rộng nhận sự kiện qua bộ chuyển đổi riêng. Chức năng chat và khả năng đọc bản sao ký ức phải hoạt động cả khi không cài các phần mở rộng.
+
+## 0.18 · Model Playground
+
+- So sánh mù từng lượt giữa Qwen3.5-4B gốc và LoRA đã hoàn tất ở Training Lab. Hai bên dùng chung lịch sử đã chọn.
+- Chỉ giữ một model trong WSL. Nhả GPU theo yêu cầu hoặc sau ba phút chờ.
+- Chuyển lựa chọn thành bản nháp DPO khi người dùng chủ động lưu. Tách điểm thử khỏi lịch sử chat và dữ liệu đã duyệt.
