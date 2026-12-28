@@ -341,3 +341,56 @@ $('pause').onclick=()=>run(async()=>{
   await trainer({action:'pause',id:activeId});
   notify('Đã yêu cầu tạm dừng tại mốc lưu tiếp theo.');
 });
+
+$('bundle').onclick=()=>run(async()=>{
+  if(!canTrain||dirty) return notify('Lưu thay đổi và kiểm tra lại hai tập train, validation.');
+  const pack={schema:'may-sft-1',snapshot};
+  for(const split of ['train','validation']){
+    const {lines}=await api({action:'lab',snapshot,format:'sft',split});
+    pack[split]=lines.map(line=>JSON.parse(line));
+  }
+  download([JSON.stringify(pack)],'may-input.json');
+});
+
+$('bench').onchange=()=>run(async()=>{
+  const box=$('rating');
+  box.replaceChildren();
+  for(const file of $('bench').files){
+    if(file.size>2000000)throw Error('Báo cáo vượt 2 MB.');
+    const {schema,id,pairs}=JSON.parse(await file.text());
+    if(schema!=='may-bench-1'||typeof id!=='string'||!Array.isArray(pairs)||pairs.length!==40||
+       pairs.some((p,i)=>!p||p.mode!==(i<20?'raw':'may')||!['base','tuned','context'].every(k=>typeof p[k]==='string')))
+      throw Error('Cần benchmark.json gồm 20 cặp mỗi chế độ.');
+    const section=part(box,'section','');
+    part(section,'h3',id);
+    const scores={raw:[0,0,0],may:[0,0,0]},votes=[];
+    const info=part(section,'p',''), panel=part(section,'div','');
+    function draw(){
+      const i=votes.length,p=pairs[i];
+      info.textContent='Đã chấm '+i+'/40 · '+(i<20?'Không prompt':'Có prompt Mây');
+      panel.replaceChildren();
+      if(!p){
+        for(const [key,title] of [['raw','Không prompt'],['may','Có prompt Mây']]){
+          const [base,tuned,tie]=scores[key];
+          part(panel,'p',title+' · Gốc '+base+' · LoRA '+tuned+' · Hòa '+tie);
+        }
+        part(panel,'button','Tải phiếu').onclick=()=>download([JSON.stringify({id,scores,votes})],'may-votes.json');
+        return;
+      }
+      part(panel,'pre',p.context);
+      if(p.truncated) part(panel,'p','Có câu chạm giới hạn 96 token.');
+      const order=Math.random()<0.5?['base','tuned']:['tuned','base'];
+      function vote(k){
+        if(p.base===p.tuned)k='tie';
+        scores[p.mode][['base','tuned','tie'].indexOf(k)]++;
+        votes.push({index:i,choice:k});draw();
+      }
+      order.forEach((k,j)=>{
+        part(panel,'p',(j?'B · ':'A · ')+(p[k]||'∅'));
+        part(panel,'button',j?'Chọn B':'Chọn A').onclick=()=>vote(k);
+      });
+      part(panel,'button','Ngang nhau').onclick=()=>vote('tie');
+    }
+    draw();
+  }
+});

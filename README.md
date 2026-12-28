@@ -1,6 +1,8 @@
 # Artificial Psyche · Mây
 
-**v0.18.3 · Trò chuyện tiếng Việt trên máy cá nhân**
+**v0.19.0 · Trò chuyện tiếng Việt trên máy cá nhân**
+
+**[Colab T4 v0.19](docs/colab.md)** · Xuất SFT đã duyệt, đánh giá LoRA cũ hoặc huấn luyện QLoRA, chấm mù 40 cặp trong Training Lab.
 
 **[Model Playground v0.18](docs/local-trainer.md#model-playground)** · [So sánh mù](http://127.0.0.1:3210/playground) Qwen3.5-4B gốc và LoRA đã kiểm tra. Có thể lưu cặp DPO dưới dạng nháp.
 

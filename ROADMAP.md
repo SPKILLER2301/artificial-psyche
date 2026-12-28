@@ -183,3 +183,9 @@ Phần mở rộng nhận sự kiện qua bộ chuyển đổi riêng. Chức n�
 - So sánh mù từng lượt giữa Qwen3.5-4B gốc và LoRA đã hoàn tất ở Training Lab. Hai bên dùng chung lịch sử đã chọn.
 - Chỉ giữ một model trong WSL. Nhả GPU theo yêu cầu hoặc sau ba phút chờ.
 - Chuyển lựa chọn thành bản nháp DPO khi người dùng chủ động lưu. Tách điểm thử khỏi lịch sử chat và dữ liệu đã duyệt.
+
+## 0.19 · Colab T4
+
+- Xuất dữ liệu đã duyệt từ Studio hoặc qua Python. Chạy notebook riêng trên Colab.
+- Đánh giá 20 tình huống với và không có prompt Mây. Nhập báo cáo để chấm mù và tải phiếu.
+- Lưu từng adapter ngoài thư mục trainer WSL. Kiểm chứng chuyển đổi sang Ollama là bước tiếp theo.

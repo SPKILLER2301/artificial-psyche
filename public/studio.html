@@ -8,7 +8,7 @@
 <body>
 <header><a href="/">← Trò chuyện với Mây</a><span>● &nbsp; Lưu trên máy</span></header>
 <main>
-<div class="bar"><div><small>ARTIFICIAL PSYCHE &nbsp; / &nbsp; 0.18</small><h1>Dataset Studio</h1></div>
+<div class="bar"><div><small>ARTIFICIAL PSYCHE &nbsp; / &nbsp; 0.19</small><h1>Dataset Studio</h1></div>
 <div class="tools"><a href="/playground" target="_blank" rel="noopener">Model Playground ↗</a><button id="lab">Training Lab</button><button id="import">Nhập ZIP / JSONL</button><button id="export">Xuất dữ liệu</button><button class="primary" id="new">＋ Tạo mẫu</button></div></div>
 <p class="summary" id="summary"></p>
 <details id="importResult" hidden><summary id="reportTitle"></summary><div id="errors"></div></details>
@@ -17,6 +17,13 @@
 <p id="metrics"></p>
 <details><summary id="flags"></summary><div id="inspectRows"></div></details>
 <details><summary>Từ và cụm từ lệch nhiều nhất giữa hai phương án DPO</summary><div id="bias"></div></details>
+<section id="colab">
+<h3>Colab T4 · QLoRA</h3>
+<p>Xuất SFT đã duyệt từ lần phân tích này. Giữ tập kiểm thử trên máy. Chỉ tải lên Colab những mẫu anh có quyền chia sẻ.</p>
+<button id="bundle">Tải may-input.json</button>
+<label>Chấm mù kết quả Colab · chọn một hoặc nhiều benchmark.json<input type="file" id="bench" accept=".json" multiple></label>
+<div id="rating"></div>
+</section>
 <section id="trainer">
 <small>WSL2 · UNSLOTH · SFT</small>
 <h2>Mây Local Trainer</h2>

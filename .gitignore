@@ -25,3 +25,8 @@ training/*.gguf
 training/.ipynb_checkpoints/
 __pycache__/
 unsloth_compiled_cache/
+
+may-input*.json
+may-votes*.json
+benchmark.json
+*.safetensors
