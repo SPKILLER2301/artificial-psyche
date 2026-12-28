@@ -38,3 +38,31 @@ test('Worker crash resolves request',async()=>{
   assert.ok('error' in await play.compare('a',prompt));
   assert.equal(play.active(),'');
 });
+
+test('Third turn reports stage and exit code without stderr, next compare restarts',async()=>{
+  const play=playground(()=>spawn(process.execPath,['-e',`
+    let n=0;
+    require('node:readline').createInterface({input:process.stdin}).on('line',()=>{
+      if(++n===3){
+        console.log('@@STEP@@tuned');
+        console.error('CUDA error private text');
+        process.exitCode=137;
+        process.stdin.destroy();
+      }else console.log('@@MAY@@{"base":"ok","tuned":"ok"}');
+    });`]));
+  try{
+    for(let i=0;i<2;i++) assert.ok('base' in await play.compare('a',prompt));
+    const r=await play.compare('a',prompt);
+    assert.ok('error' in r);
+    assert.match(r.error,/137.*LoRA.*CUDA/);
+    assert.doesNotMatch(r.error,/private/);
+    assert.ok('base' in await play.compare('a',prompt));
+  }finally{play.release();}
+});
+
+test('Timeout is distinct from an early process exit',async()=>{
+  const play=playground(()=>spawn(process.execPath,['-e','setInterval(()=>{},500)']),1000,80);
+  const result=await play.compare('a',prompt);
+  assert.ok('error' in result);
+  assert.match(result.error,/Quá thời gian/);
+});

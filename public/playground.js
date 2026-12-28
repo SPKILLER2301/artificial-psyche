@@ -69,7 +69,10 @@ $('compose').onsubmit=async e=>{
     const dropped=(history.length+1-pair.messages.length)/2;
     note(result.tokens+' token đầu vào'+(dropped?' · Đã bỏ '+dropped+' cặp cũ nhất':'')+(result.truncated?' · Có câu chạm giới hạn 96 token, không lưu DPO.':''));
     $('text').value='';
-  }catch(err){note(err.message);}
+  }catch(err){
+    $('gpu').textContent='Lượt so sánh bị gián đoạn';
+    note(err.message);
+  }
   finally{waiting=false;render();}
 };
 function vote(index){

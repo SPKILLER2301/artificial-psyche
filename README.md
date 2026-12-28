@@ -1,6 +1,6 @@
 # Artificial Psyche · Mây
 
-**v0.18.1 · Trò chuyện tiếng Việt trên máy cá nhân**
+**v0.18.2 · Trò chuyện tiếng Việt trên máy cá nhân**
 
 **[Model Playground v0.18](docs/local-trainer.md#model-playground)** · [So sánh mù](http://127.0.0.1:3210/playground) Qwen3.5-4B gốc và LoRA đã kiểm tra. Có thể lưu cặp DPO dưới dạng nháp.
 

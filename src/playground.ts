@@ -9,11 +9,27 @@ export function validPrompt(messages:unknown) {
 }
 
 type Reply={error:string}|{base:string;tuned:string;tokens:number;dropped:number;truncated:boolean};
-const failure={error:'Không nhận được kết quả. Kiểm tra WSL, GPU và adapter.'};
+const phases=new Map([
+  ['load','nạp model và LoRA'],['prompt','chuẩn bị ngữ cảnh'],
+  ['base','sinh câu gốc'],['tuned','sinh câu LoRA'],
+]);
 
-export function playground(start=launch,idleMs=180000) {
+function hint(log:string) {
+  if(/out of memory|OutOfMemoryError/i.test(log)) return 'Có báo lỗi thiếu bộ nhớ.';
+  if(/segmentation fault/i.test(log)) return 'Tiến trình gặp lỗi truy cập bộ nhớ.';
+  if(/CUDA error/i.test(log)) return 'Có báo lỗi CUDA.';
+  return '';
+}
+
+export function playground(start=launch,idleMs=180000,timeoutMs=300000) {
   let worker:ReturnType<typeof launch>|undefined, id='', idle:NodeJS.Timeout|undefined;
   let pending:((result:Reply)=>void)|undefined;
+  let phase='',log='',started=0;
+  function failure(reason:string) {
+    const seconds=Math.round((Date.now()-started)/1000);
+    return {error:[reason, 'Bước '+phase+' · '+seconds+' giây.', hint(log),
+      'Tin nhắn vẫn còn trong ô nhập.'].filter(Boolean).join(' ')};
+  }
   function release() {
     clearTimeout(idle);
     worker?.stdin.end();
@@ -23,31 +39,47 @@ export function playground(start=launch,idleMs=180000) {
     if(pending || (worker && (worker.stdin.writableEnded || id!==run)))
       return Promise.resolve({error:'Hãy giải phóng GPU và chờ phiên trước đóng.'});
     clearTimeout(idle);
+    started=Date.now();
+    phase=worker?'chờ xử lý':'khởi động WSL/Python';
+    log='';
     if(!worker) {
       id=run;
       const child=worker=start(id,'playground');
-      child.stderr.resume();
-      child.stdin.on('error',()=>child.kill());
-      child.on('error',()=>pending?.(failure));
-      createInterface({input:child.stdout}).on('line',line=>{
-        if(!line.startsWith('@@MAY@@') || child!==worker) return;
-        try { pending?.(JSON.parse(line.slice(7))); }
-        catch { pending?.(failure); }
+      // Classify diagnostics locally. Never send raw logs or prompts to the browser.
+      child.stderr.setEncoding('utf8').on('data',chunk=>{
+        if(child===worker) log=(log+chunk).slice(-4096);
       });
-      child.on('close',()=>{
+      child.stdin.on('error',()=>child.kill());
+      child.on('error',(e:NodeJS.ErrnoException)=>{
+        if(child===worker) pending?.(failure('Không chạy được tiến trình '+(e.code??'')+'.'));
+      });
+      createInterface({input:child.stdout}).on('line',line=>{
+        if(child!==worker || !pending) return;
+        if(line.startsWith('@@STEP@@')){
+          phase=phases.get(line.slice(8))??phase;
+          return;
+        }
+        if(!line.startsWith('@@MAY@@')) return;
+        try { pending?.(JSON.parse(line.slice(7))); }
+        catch { pending?.(failure('Phản hồi Python sai định dạng.')); }
+      });
+      child.on('close',(code,signal)=>{
         if(child!==worker) return;
         worker=undefined;
-        pending?.(failure);
+        pending?.(failure('Tiến trình đã dừng ('+(signal??'mã '+code)+').'));
         clearTimeout(idle);
       });
     }
     return new Promise(resolve=>{
-      const timer=setTimeout(()=>{worker?.kill();pending?.(failure);},300000);
+      const timer=setTimeout(()=>{
+        worker?.kill();
+        pending?.(failure('Quá thời gian chờ phản hồi.'));
+      },timeoutMs);
       pending=result=>{
         clearTimeout(timer);
         pending=undefined;
         if('error' in result) release();
-        else idle=setTimeout(release,idleMs).unref();
+        else if(!worker?.stdin.writableEnded) idle=setTimeout(release,idleMs).unref();
         resolve(result);
       };
       worker!.stdin.write(JSON.stringify(messages)+'\n');

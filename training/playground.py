@@ -85,8 +85,13 @@ def load(folder):
     return model, tok
 
 
+def progress(step):
+    print("\n@@STEP@@" + step, flush=True)
+
+
 def compare(model, tok, messages):
     import torch
+    progress("prompt")
     ids, dropped = context(tok, messages)
     x = torch.tensor([ids], device="cuda")
     stop = tok.encode("<|im_end|>", add_special_tokens=False)
@@ -101,9 +106,13 @@ def compare(model, tok, messages):
         return tok.decode(tokens, skip_special_tokens=True).strip(), tokens[-1] != stop[0]
 
     with torch.inference_mode(), torch.autocast("cuda", dtype=torch.bfloat16):
+        progress("base")
         with model.disable_adapter():
             base, short_base = reply()
+        progress("tuned")
         tuned, short_tuned = reply()
+    # Return unused blocks to the driver between comparisons on small GPUs.
+    torch.cuda.empty_cache()
     return dict(base=base, tuned=tuned, dropped=dropped, tokens=len(ids),
                 truncated=short_base or short_tuned)
 
@@ -118,8 +127,10 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         model = None
         for line in sys.stdin:
-            signal.alarm(290)
+            # Let Node report its 300 s timeout before the WSL watchdog fires.
+            signal.alarm(310)
             if model is None:
+                progress("load")
                 model, tok = load(folder)
             try:
                 send(compare(model, tok, json.loads(line)))
